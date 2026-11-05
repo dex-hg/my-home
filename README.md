@@ -1,6 +1,33 @@
 # My Home
 
-Plataforma de búsqueda de vivienda, publicaciones, visitas y reseñas para San Juan de Lurigancho. Backend Java 17, Spring Boot, Spring MVC, Thymeleaf, Spring Data JPA y PostgreSQL. Se recomienda ejecutar con JDK 17 o 21 y Maven.
+Plataforma de búsqueda de vivienda, publicaciones, visitas y reseñas para San Juan de Lurigancho. Backend Java 21, Spring Boot 4.1.2, Spring MVC, Thymeleaf, Spring Data JPA y PostgreSQL 18.
+
+## Plataforma y herramientas
+
+Spring Boot 4.1.2 es la versión estable seleccionada tras consultar la [documentación oficial](https://docs.spring.io/spring-boot/system-requirements.html). Las versiones de sus dependencias se administran desde el BOM de Spring Boot:
+
+| Componente | Versión |
+| --- | --- |
+| JDK de compilación y ejecución | 21; verificado con 21.0.12. |
+| PostgreSQL | 18; verificado con el servidor 18.6 instalado. |
+| Spring Boot | 4.1.2. |
+| Spring Framework / Spring Security | 7.0.10 / 7.1.2. |
+| Hibernate ORM | 7.4.13.Final. |
+| Jackson | 3.1.7. |
+| Flyway | 12.4.0, con módulo específico para PostgreSQL. |
+| Controlador JDBC PostgreSQL | 42.7.14. |
+| Maven | 3.6.3 o posterior. |
+
+Maven exige JDK 21 y genera bytecode Java 21. Para seleccionar el JDK instalado en esta máquina, sin modificar la configuración global de Windows:
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21.0.12'
+$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+java -version
+mvn -version
+```
+
+Adaptar la ruta si el JDK 21 está en otro directorio. El iniciador comprueba que JAVA_HOME corresponde a JDK 21. NetBeans ejecuta con el mismo Java que utiliza Maven. El verificador PostgreSQL también rechaza un JDK de otra versión o binarios PostgreSQL que no sean de la rama 18.
 
 Esta primera reparación conserva los archivos de interfaz y separa el backend en cuentas, seguridad, inmuebles, visitas y reseñas. No crea cuentas demostrativas ni modifica datos de negocio durante el arranque normal.
 
@@ -29,7 +56,7 @@ La configuración normal utiliza `ddl-auto=validate` y no activa Flyway automát
 Construir el ejecutable:
 
 ```powershell
-mvn package -DskipTests
+mvn clean package -DskipTests
 ```
 
 Para una base vacía, ejecutar desde la raíz del proyecto:
@@ -45,6 +72,8 @@ java -jar target/myhome-sjl-1.0.0-FINAL.jar --spring.main.web-application-type=n
 ```
 
 La línea base 0 permite ejecutar V1, en lugar de darla por aplicada. No conservar esa opción como configuración general. Al finalizar, Flyway deja las versiones 1 y 2 registradas y el proceso sin servidor HTTP termina. El arranque normal comprueba que ambas migraciones estén aplicadas.
+
+Si la base PostgreSQL 18 ya tiene V1 y V2 aplicadas, la actualización a Spring Boot 4.1.2 no requiere volver a ejecutarlas. En el ensayo sobre una base creada con el JAR de Boot 3.2.5, el nuevo Flyway validó las migraciones existentes y el arranque conservó las filas de negocio.
 
 V1 incorpora relaciones persistentes, importes decimales, restricciones de reservas y campos de revisión. No asigna inquilinos o propietarios por semejanza de nombre, DNI o correo. Un conflicto de integridad, como reservas activas duplicadas o correos normalizados repetidos, detiene la migración y revierte V1; hay que conciliarlo en la copia antes de continuar. No se borran filas para superar la migración.
 
@@ -130,4 +159,4 @@ Adaptar las rutas a los binarios instalados. El script crea su propio clúster d
 
 La agenda conserva por compatibilidad los cuatro turnos semanales del formulario actual. Ya impide reservas duplicadas del mismo turno, pero todavía necesita una fecha de calendario concreta para distinguir semanas. La migración de ese recorrido requiere coordinar el formulario en una siguiente etapa.
 
-También quedan la pantalla de acreditación y conciliación, expedientes con archivos privados, historial detallado de decisiones, paginación del catálogo, actualización de la plataforma y revisión visual. El HTML de 1618 líneas se mantuvo intacto por la instrucción de priorizar backend. Esta entrega no supone una autorización ni una validación de despliegue público.
+También quedan la pantalla de acreditación y conciliación, expedientes con archivos privados, historial detallado de decisiones, paginación del catálogo y revisión visual. El HTML de 1618 líneas se mantuvo intacto por la instrucción de priorizar backend. Esta entrega no supone una autorización ni una validación de despliegue público.
