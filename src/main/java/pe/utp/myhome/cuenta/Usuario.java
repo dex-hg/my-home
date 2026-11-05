@@ -1,4 +1,4 @@
-package pe.utp.myhome.model;
+package pe.utp.myhome.cuenta;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;

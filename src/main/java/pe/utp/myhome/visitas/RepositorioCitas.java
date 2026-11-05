@@ -1,13 +1,12 @@
-package pe.utp.myhome.repository;
+package pe.utp.myhome.visitas;
 
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import pe.utp.myhome.model.CitaVisita;
 
-public interface CitaVisitaRepository extends JpaRepository<CitaVisita, Long> {
+public interface RepositorioCitas extends JpaRepository<CitaVisita, Long> {
     @Query("select c from CitaVisita c where c.idInmueble = :inmueble and c.fechaHoraVisita = :horario and (c.estadoCita is null or c.estadoCita <> 'CANCELADA')")
     Optional<CitaVisita> buscarActiva(@Param("inmueble") Long inmueble, @Param("horario") String horario);
 

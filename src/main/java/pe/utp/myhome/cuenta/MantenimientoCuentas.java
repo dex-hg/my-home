@@ -15,15 +15,13 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
-import pe.utp.myhome.model.Usuario;
-import pe.utp.myhome.repository.UsuarioRepository;
 
 /** Herramienta local explícita. Nunca expone altas administrativas por HTTP. */
 @Component
 @Profile("mantenimiento")
 public class MantenimientoCuentas implements ApplicationRunner {
     private static final Logger REGISTRO = LoggerFactory.getLogger(MantenimientoCuentas.class);
-    private final UsuarioRepository usuarios;
+    private final RepositorioUsuarios usuarios;
     private final RepositorioRoles roles;
     private final PasswordEncoder codificador;
     private final ConfigurableApplicationContext contexto;
@@ -33,7 +31,7 @@ public class MantenimientoCuentas implements ApplicationRunner {
     @Value("${MYHOME_CUENTA_NOMBRE:}") private String nombre;
     @Value("${MYHOME_CUENTA_DNI:}") private String dni;
 
-    public MantenimientoCuentas(UsuarioRepository usuarios, RepositorioRoles roles,
+    public MantenimientoCuentas(RepositorioUsuarios usuarios, RepositorioRoles roles,
                                PasswordEncoder codificador, ConfigurableApplicationContext contexto) {
         this.usuarios = usuarios;
         this.roles = roles;

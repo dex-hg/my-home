@@ -7,7 +7,7 @@ import org.springframework.security.core.CredentialsContainer;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
-import pe.utp.myhome.model.Usuario;
+import pe.utp.myhome.cuenta.Usuario;
 
 public final class UsuarioAutenticado implements UserDetails, CredentialsContainer {
     @Serial

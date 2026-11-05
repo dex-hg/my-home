@@ -8,13 +8,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
-import pe.utp.myhome.repository.UsuarioRepository;
+import pe.utp.myhome.cuenta.RepositorioUsuarios;
 
 @Service
 public class ServicioIdentidad implements UserDetailsService {
-    private final UsuarioRepository usuarios;
+    private final RepositorioUsuarios usuarios;
 
-    public ServicioIdentidad(UsuarioRepository usuarios) { this.usuarios = usuarios; }
+    public ServicioIdentidad(RepositorioUsuarios usuarios) { this.usuarios = usuarios; }
 
     @Override
     @Transactional(readOnly = true)

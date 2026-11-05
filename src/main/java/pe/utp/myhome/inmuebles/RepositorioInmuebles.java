@@ -1,4 +1,4 @@
-package pe.utp.myhome.repository;
+package pe.utp.myhome.inmuebles;
 
 import jakarta.persistence.LockModeType;
 import java.util.List;
@@ -7,9 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import pe.utp.myhome.model.Inmueble;
 
-public interface InmuebleRepository extends JpaRepository<Inmueble, Long> {
+public interface RepositorioInmuebles extends JpaRepository<Inmueble, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select i from Inmueble i where i.idInmueble = :identificador")
     Optional<Inmueble> buscarBloqueado(@Param("identificador") Long identificador);

@@ -1,4 +1,4 @@
-package pe.utp.myhome.model;
+package pe.utp.myhome.visitas;
 
 import jakarta.persistence.*;
 

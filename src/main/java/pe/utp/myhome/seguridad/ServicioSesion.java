@@ -4,14 +4,14 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
-import pe.utp.myhome.model.Usuario;
-import pe.utp.myhome.repository.UsuarioRepository;
+import pe.utp.myhome.cuenta.RepositorioUsuarios;
+import pe.utp.myhome.cuenta.Usuario;
 
 @Service
 public class ServicioSesion {
-    private final UsuarioRepository usuarios;
+    private final RepositorioUsuarios usuarios;
 
-    public ServicioSesion(UsuarioRepository usuarios) { this.usuarios = usuarios; }
+    public ServicioSesion(RepositorioUsuarios usuarios) { this.usuarios = usuarios; }
 
     public Usuario actual() {
         Authentication identidad = SecurityContextHolder.getContext().getAuthentication();

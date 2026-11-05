@@ -6,16 +6,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
-import pe.utp.myhome.model.Usuario;
-import pe.utp.myhome.repository.UsuarioRepository;
 
 @Service
 public class ServicioCuenta {
-    private final UsuarioRepository usuarios;
+    private final RepositorioUsuarios usuarios;
     private final RepositorioRoles roles;
     private final PasswordEncoder codificador;
 
-    public ServicioCuenta(UsuarioRepository usuarios, RepositorioRoles roles, PasswordEncoder codificador) {
+    public ServicioCuenta(RepositorioUsuarios usuarios, RepositorioRoles roles, PasswordEncoder codificador) {
         this.usuarios = usuarios;
         this.roles = roles;
         this.codificador = codificador;

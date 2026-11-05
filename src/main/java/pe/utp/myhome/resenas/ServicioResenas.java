@@ -7,23 +7,21 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
+import pe.utp.myhome.cuenta.RepositorioUsuarios;
+import pe.utp.myhome.inmuebles.Inmueble;
+import pe.utp.myhome.inmuebles.RepositorioInmuebles;
 import pe.utp.myhome.inmuebles.ServicioInmuebles;
-import pe.utp.myhome.model.Inmueble;
-import pe.utp.myhome.model.ResenaVerificada;
-import pe.utp.myhome.repository.InmuebleRepository;
-import pe.utp.myhome.repository.ResenaRepository;
-import pe.utp.myhome.repository.UsuarioRepository;
 import pe.utp.myhome.seguridad.ServicioSesion;
 
 @Service
 public class ServicioResenas {
-    private final ResenaRepository resenas;
-    private final InmuebleRepository inmuebles;
-    private final UsuarioRepository usuarios;
+    private final RepositorioResenas resenas;
+    private final RepositorioInmuebles inmuebles;
+    private final RepositorioUsuarios usuarios;
     private final RepositorioAcreditaciones acreditaciones;
     private final ServicioSesion sesiones;
 
-    public ServicioResenas(ResenaRepository resenas, InmuebleRepository inmuebles, UsuarioRepository usuarios,
+    public ServicioResenas(RepositorioResenas resenas, RepositorioInmuebles inmuebles, RepositorioUsuarios usuarios,
                           RepositorioAcreditaciones acreditaciones, ServicioSesion sesiones) {
         this.resenas = resenas;
         this.inmuebles = inmuebles;

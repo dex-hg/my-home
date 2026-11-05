@@ -9,23 +9,21 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
+import pe.utp.myhome.cuenta.Usuario;
+import pe.utp.myhome.inmuebles.Inmueble;
+import pe.utp.myhome.inmuebles.RepositorioInmuebles;
 import pe.utp.myhome.inmuebles.ServicioInmuebles;
-import pe.utp.myhome.model.CitaVisita;
-import pe.utp.myhome.model.Inmueble;
-import pe.utp.myhome.model.Usuario;
-import pe.utp.myhome.repository.CitaVisitaRepository;
-import pe.utp.myhome.repository.InmuebleRepository;
 import pe.utp.myhome.seguridad.ServicioSesion;
 
 @Service
 public class ServicioVisitas {
     private static final Set<String> TURNOS = Set.of("Sábado 10:30 AM - 11:15 AM", "Sábado 03:30 PM - 04:15 PM",
             "Domingo 11:00 AM - 11:45 AM", "Domingo 04:00 PM - 04:45 PM");
-    private final CitaVisitaRepository citas;
-    private final InmuebleRepository inmuebles;
+    private final RepositorioCitas citas;
+    private final RepositorioInmuebles inmuebles;
     private final ServicioSesion sesiones;
 
-    public ServicioVisitas(CitaVisitaRepository citas, InmuebleRepository inmuebles, ServicioSesion sesiones) {
+    public ServicioVisitas(RepositorioCitas citas, RepositorioInmuebles inmuebles, ServicioSesion sesiones) {
         this.citas = citas;
         this.inmuebles = inmuebles;
         this.sesiones = sesiones;

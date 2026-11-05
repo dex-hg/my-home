@@ -1,4 +1,4 @@
-package pe.utp.myhome.model;
+package pe.utp.myhome.resenas;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;

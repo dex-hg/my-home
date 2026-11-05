@@ -10,10 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
-import pe.utp.myhome.model.Inmueble;
-import pe.utp.myhome.model.Usuario;
-import pe.utp.myhome.repository.InmuebleRepository;
-import pe.utp.myhome.repository.UsuarioRepository;
+import pe.utp.myhome.cuenta.RepositorioUsuarios;
+import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.seguridad.ServicioSesion;
 
 @Service
@@ -25,11 +23,11 @@ public class ServicioInmuebles {
             "Las Flores", new double[]{-12.0085, -77.0040}, "Caja de Agua", new double[]{-12.0285, -77.0125},
             "Mangomarca", new double[]{-12.0110, -76.9810}, "San Carlos", new double[]{-11.9860, -76.9950});
     private static final String IMAGEN_PREDETERMINADA = "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80";
-    private final InmuebleRepository inmuebles;
-    private final UsuarioRepository usuarios;
+    private final RepositorioInmuebles inmuebles;
+    private final RepositorioUsuarios usuarios;
     private final ServicioSesion sesiones;
 
-    public ServicioInmuebles(InmuebleRepository inmuebles, UsuarioRepository usuarios, ServicioSesion sesiones) {
+    public ServicioInmuebles(RepositorioInmuebles inmuebles, RepositorioUsuarios usuarios, ServicioSesion sesiones) {
         this.inmuebles = inmuebles;
         this.usuarios = usuarios;
         this.sesiones = sesiones;

@@ -1,12 +1,11 @@
-package pe.utp.myhome.repository;
+package pe.utp.myhome.resenas;
 
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import pe.utp.myhome.model.ResenaVerificada;
 
-public interface ResenaRepository extends JpaRepository<ResenaVerificada, Long> {
+public interface RepositorioResenas extends JpaRepository<ResenaVerificada, Long> {
     @Query("select r from ResenaVerificada r where r.visible = true and r.idAutor is not null order by r.idResena desc")
     List<ResenaVerificada> listarPublicadas();
 

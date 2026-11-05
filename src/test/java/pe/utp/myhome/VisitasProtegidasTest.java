@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContextHolder;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
-import pe.utp.myhome.model.Inmueble;
-import pe.utp.myhome.model.Usuario;
+import pe.utp.myhome.cuenta.Usuario;
+import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.visitas.DatosReserva;
 import pe.utp.myhome.visitas.ServicioVisitas;
 import static org.assertj.core.api.Assertions.*;
@@ -26,7 +26,7 @@ class VisitasProtegidasTest extends PruebasBackendBase {
         return new DatosReserva(inmueble.getIdInmueble(), "900000001", TURNO, "No", "No", null, "No", null);
     }
 
-    private pe.utp.myhome.model.CitaVisita reservar(Usuario inquilino, Inmueble inmueble) {
+    private pe.utp.myhome.visitas.CitaVisita reservar(Usuario inquilino, Inmueble inmueble) {
         actuarComo(inquilino);
         return servicio.reservar(datos(inmueble));
     }

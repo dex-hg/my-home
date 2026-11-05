@@ -1,4 +1,4 @@
-package pe.utp.myhome.controller;
+package pe.utp.myhome.catalogo;
 
 import java.util.List;
 import java.util.Set;
@@ -7,24 +7,23 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
+import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.inmuebles.DatosInmuebleVista;
+import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.ServicioInmuebles;
-import pe.utp.myhome.model.Inmueble;
-import pe.utp.myhome.model.Usuario;
 import pe.utp.myhome.resenas.ServicioResenas;
 import pe.utp.myhome.seguridad.ServicioSesion;
-import pe.utp.myhome.service.MyHomeService;
 import pe.utp.myhome.visitas.ServicioVisitas;
 
 @Controller
-public class MyHomeController {
-    private final MyHomeService catalogo;
+public class ControladorPaginas {
+    private final ServicioCatalogo catalogo;
     private final ServicioInmuebles inmuebles;
     private final ServicioVisitas visitas;
     private final ServicioResenas resenas;
     private final ServicioSesion sesiones;
 
-    public MyHomeController(MyHomeService catalogo, ServicioInmuebles inmuebles, ServicioVisitas visitas,
+    public ControladorPaginas(ServicioCatalogo catalogo, ServicioInmuebles inmuebles, ServicioVisitas visitas,
                             ServicioResenas resenas, ServicioSesion sesiones) {
         this.catalogo = catalogo;
         this.inmuebles = inmuebles;

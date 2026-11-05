@@ -75,11 +75,13 @@ class MigracionesPostgresqlTest {
     }
 
     private void prepararLegado(String url, boolean duplicado) throws Exception {
-        try (Connection conexion = conexion(url); var recurso = getClass().getResourceAsStream("/esquema-heredado.sql")) {
+        try (Connection conexion = conexion(url); var recurso = getClass().getResourceAsStream("/legado/script_bd_myhome_postgresql16.sql")) {
             if (recurso == null) { throw new IllegalStateException("Falta el esquema de prueba."); }
             conexion.setAutoCommit(false);
             try (var sentencia = conexion.createStatement()) {
                 sentencia.execute(new String(recurso.readAllBytes(), StandardCharsets.UTF_8));
+                // Hibernate añadía esta columna al ejecutar la aplicación anterior.
+                sentencia.execute("ALTER TABLE usuarios ADD COLUMN password VARCHAR(255)");
                 sentencia.execute("INSERT INTO roles(id_rol,nombre_rol,descripcion) VALUES (7,'INQUILINO','Prueba'),(13,'PROPIETARIO','Prueba'),(29,'REPRESENTANTE','Prueba'),(31,'ADMIN','Prueba')");
                 try (var insercion = conexion.prepareStatement("INSERT INTO usuarios(id_usuario,id_rol,dni,nombre_completo,correo,password_bcrypt,password,telefono) VALUES (?,?,?,?,?,?,?,?)")) {
                     for (int indice = 1; indice <= 4; indice++) {
