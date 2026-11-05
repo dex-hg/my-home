@@ -4,13 +4,10 @@ title Plataforma Web My Home - San Juan de Lurigancho
 cd /d "%~dp0"
 
 if not exist "pom.xml" (
-    echo ============================================================================
-    echo  [ERROR] ESTAS EJECUTANDO EL ARCHIVO DESDE ADENTRO DEL .ZIP SIN EXTRAERLO
-    echo  Por favor, haz clic derecho al archivo .ZIP y elige "Extraer todo..."
-    echo  antes de abrir INICIAR_APP_MY_HOME.bat
-    echo ============================================================================
+    echo [ERROR] No se encontro pom.xml junto al iniciador.
+    echo Extrae el proyecto completo y abre este archivo desde su carpeta.
     pause
-    exit /b
+    exit /b 1
 )
 
 echo ============================================================================
@@ -71,11 +68,11 @@ if not defined MVN_BIN (
 )
 
 if not defined MVN_BIN (
-    echo [AVISO] No se encontro Maven en el sistema.
+    echo [ERROR] No se encontro Maven en el sistema.
     echo Puedes ejecutar el proyecto abriendo Apache NetBeans y presionando F6.
     echo.
     pause
-    exit /b
+    exit /b 1
 )
 
 set "LOCAL_IP="
@@ -98,6 +95,13 @@ echo Espera a que Spring confirme el arranque antes de abrir la URL indicada.
 echo.
 rem Abre la URL indicada cuando Spring confirme el arranque.
 call "%MVN_BIN%" spring-boot:run
+set "RESULTADO_MYHOME=%ERRORLEVEL%"
 echo.
-echo El servidor se ha detenido.
+if "%RESULTADO_MYHOME%"=="0" (
+    echo El servidor se ha detenido.
+) else (
+    echo [ERROR] My Home termino con el codigo %RESULTADO_MYHOME%.
+    echo Revisa el error de Spring y la seccion "Resolver problemas de arranque" de README.md.
+)
 pause
+exit /b %RESULTADO_MYHOME%

@@ -3,6 +3,7 @@ package pe.utp.myhome.compartido;
 import jakarta.annotation.PostConstruct;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
+import org.springframework.jdbc.BadSqlGrammarException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -16,14 +17,19 @@ public class VerificadorEsquema {
 
     @PostConstruct
     public void verificar() {
+        Integer aplicadas;
         try {
-            Integer aplicadas = consultas.queryForObject(
+            aplicadas = consultas.queryForObject(
                     "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2') AND success = TRUE", Integer.class);
-            if (aplicadas == null || aplicadas != 2) {
-                throw new IllegalStateException("Primero deben aplicarse las migraciones de estructura y credenciales.");
+        } catch (BadSqlGrammarException excepcion) {
+            if ("42P01".equals(excepcion.getSQLException().getSQLState())) {
+                throw new IllegalStateException(
+                        "Falta el historial de Flyway. Sigue la preparación de una base nueva o heredada en README.md.", excepcion);
             }
-        } catch (org.springframework.dao.DataAccessException excepcion) {
-            throw new IllegalStateException("No se encontró un esquema migrado. Consulta el procedimiento de instalación.", excepcion);
+            throw excepcion;
+        }
+        if (aplicadas == null || aplicadas != 2) {
+            throw new IllegalStateException("Faltan migraciones V1 o V2 de Flyway. Consulta el procedimiento en README.md.");
         }
     }
 }
