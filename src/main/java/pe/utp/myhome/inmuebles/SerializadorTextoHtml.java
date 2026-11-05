@@ -1,15 +1,14 @@
 package pe.utp.myhome.inmuebles;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.databind.JsonSerializer;
-import com.fasterxml.jackson.databind.SerializerProvider;
-import java.io.IOException;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.ValueSerializer;
+import tools.jackson.databind.SerializationContext;
 import org.springframework.web.util.HtmlUtils;
 
 /** La plantilla heredada entrega estos valores a un popup que interpreta HTML. */
-public class SerializadorTextoHtml extends JsonSerializer<String> {
+public class SerializadorTextoHtml extends ValueSerializer<String> {
     @Override
-    public void serialize(String valor, JsonGenerator salida, SerializerProvider proveedor) throws IOException {
+    public void serialize(String valor, JsonGenerator salida, SerializationContext proveedor) {
         salida.writeString(HtmlUtils.htmlEscape(valor, java.nio.charset.StandardCharsets.UTF_8.name()));
     }
 }

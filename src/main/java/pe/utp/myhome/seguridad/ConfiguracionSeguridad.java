@@ -24,8 +24,7 @@ public class ConfiguracionSeguridad {
 
     @Bean
     public AuthenticationManager autenticador(ServicioIdentidad identidades, PasswordEncoder codificador) {
-        DaoAuthenticationProvider proveedor = new DaoAuthenticationProvider();
-        proveedor.setUserDetailsService(identidades);
+        DaoAuthenticationProvider proveedor = new DaoAuthenticationProvider(identidades);
         proveedor.setPasswordEncoder(codificador);
         return new ProviderManager(proveedor);
     }

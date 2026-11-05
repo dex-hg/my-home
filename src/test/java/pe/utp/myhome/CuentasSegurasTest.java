@@ -59,8 +59,13 @@ class CuentasSegurasTest extends PruebasBackendBase {
         anterior.setAttribute("idsCitasSesion", java.util.List.of(999L));
         String identificadorAnterior = anterior.getId();
         var resultado = navegador.perform(post("/login").session(anterior).header("Origin", "http://localhost")
+                .with(solicitud -> {
+                    solicitud.setRequestedSessionId(identificadorAnterior);
+                    solicitud.setRequestedSessionIdValid(true);
+                    return solicitud;
+                })
                 .param("correo", usuario.getCorreo()).param("password", CLAVE))
-                .andExpect(status().is3xxRedirection()).andReturn();
+                .andExpect(redirectedUrl("/?vista=buscar")).andReturn();
         var nueva = resultado.getRequest().getSession(false);
         assertThat(nueva.getId()).isNotEqualTo(identificadorAnterior);
         assertThat(nueva.getAttribute("idsCitasSesion")).isNull();

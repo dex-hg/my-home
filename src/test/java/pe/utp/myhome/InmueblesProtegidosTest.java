@@ -1,6 +1,6 @@
 package pe.utp.myhome;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.math.BigDecimal;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -93,9 +93,9 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         var coincidencia = Pattern.compile("var props = (\\[.*\\]);").matcher(pagina);
         assertThat(coincidencia.find()).isTrue();
-        var datos = new ObjectMapper().readTree(coincidencia.group(1)).get(0);
-        assertThat(datos.get("titulo").asText()).startsWith("&lt;img").doesNotContain("<img");
-        assertThat(datos.get("zonaSjl").asText()).isEqualTo("Bayóvar");
+        var datos = JsonMapper.builder().build().readTree(coincidencia.group(1)).get(0);
+        assertThat(datos.get("titulo").asString()).startsWith("&lt;img").doesNotContain("<img");
+        assertThat(datos.get("zonaSjl").asString()).isEqualTo("Bayóvar");
         assertThat(datos.has("codigoDocumento")).isFalse();
         assertThat(datos.has("idPropietario")).isFalse();
         assertThat(datos.has("direccionReferencia")).isFalse();

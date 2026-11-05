@@ -1,7 +1,7 @@
 package pe.utp.myhome.inmuebles;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import tools.jackson.databind.annotation.JsonSerialize;
 import java.math.BigDecimal;
 import pe.utp.myhome.model.Inmueble;
 
