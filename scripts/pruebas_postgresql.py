@@ -49,6 +49,29 @@ def verificar_versiones(binarios, ruta_jdk):
     return versiones
 
 
+def detectar_jdk():
+    if ES_WINDOWS:
+        comando = (
+            "$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; "
+            "$selector = Join-Path ([IO.Directory]::GetCurrentDirectory()) '.mvn/seleccionar-jdk.ps1'; "
+            "& ([ScriptBlock]::Create((Get-Content -LiteralPath $selector -Raw -Encoding UTF8)))"
+        )
+        resultado = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", comando],
+            cwd=RAIZ, capture_output=True, encoding="utf-8", timeout=15, **OPCIONES_PROCESO,
+        )
+        ruta = resultado.stdout.strip()
+        if resultado.returncode == 0 and ruta:
+            return Path(ruta)
+        return None
+
+    java_home = os.environ.get("JAVA_HOME")
+    if java_home:
+        return Path(java_home)
+    javac = shutil.which("javac")
+    return Path(javac).resolve().parent.parent if javac else None
+
+
 def principal():
     opciones = argparse.ArgumentParser(description=__doc__)
     opciones.add_argument("--binarios", type=Path, help="Directorio bin de PostgreSQL 18")
@@ -59,11 +82,7 @@ def principal():
     if binarios is None:
         opciones.error("Indica --binarios con el directorio bin de PostgreSQL 18.")
     binarios = binarios.resolve()
-    java_home = os.environ.get("JAVA_HOME")
-    javac = shutil.which("javac")
-    ruta_jdk = argumentos.jdk or (Path(java_home) if java_home else None)
-    if ruta_jdk is None and javac:
-        ruta_jdk = Path(javac).resolve().parent.parent
+    ruta_jdk = argumentos.jdk or detectar_jdk()
     if ruta_jdk is None:
         opciones.error("Configura JAVA_HOME o indica --jdk con el directorio de JDK 21.")
     ruta_jdk = ruta_jdk.resolve()
@@ -80,14 +99,12 @@ def principal():
     with socket.socket() as conexion:
         conexion.bind(("127.0.0.1", 0))
         puerto = conexion.getsockname()[1]
-    entorno = os.environ.copy()
+    entorno = {variable: valor for variable, valor in os.environ.items() if not variable.startswith("SPRING_")}
     for variable in ("PGPASSWORD", "PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGSERVICE", "PGOPTIONS"):
         entorno.pop(variable, None)
     entorno.update({
         "JAVA_HOME": str(ruta_jdk), "MYHOME_PRUEBAS_URL": f"jdbc:postgresql://127.0.0.1:{puerto}/myhome_pruebas",
         "MYHOME_LEGADO_URL": f"jdbc:postgresql://127.0.0.1:{puerto}/myhome_legado_pruebas",
-        "MYHOME_PRUEBAS_USUARIO": "auditor_pruebas",
-        "MYHOME_PRUEBAS_DDL": "validate", "MYHOME_PRUEBAS_MIGRAR": "true", "MYHOME_PRUEBAS_VERIFICAR": "true",
     })
     iniciado = False
     detenido = False
