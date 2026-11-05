@@ -8,6 +8,7 @@ import argparse
 from datetime import datetime, timezone
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import socket
@@ -28,6 +29,23 @@ def ejecutar(argumentos, registro, entorno=None, limite=60):
         raise RuntimeError(f"Falló {Path(argumentos[0]).name}; consultar el registro local.")
 
 
+def verificar_versiones(binarios, ruta_jdk):
+    versiones = {}
+    for nombre, argumentos, patron in (
+        ("jdk", [ruta_jdk / "bin/java.exe", "-version"], r'version "(21(?:[.][0-9]+)*(?:[^0-9][^\"]*)?)"'),
+        ("postgresql", [binarios / "postgres.exe", "--version"], r"PostgreSQL\) (18(?:[.][0-9]+)*)(?:\s|$)"),
+    ):
+        resultado = subprocess.run(
+            list(map(str, argumentos)), capture_output=True, text=True, errors="replace",
+            timeout=10, creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        coincidencia = re.search(patron, resultado.stdout + resultado.stderr)
+        if resultado.returncode or not coincidencia:
+            raise RuntimeError(f"Se requiere {'JDK 21' if nombre == 'jdk' else 'PostgreSQL 18'} en las rutas indicadas.")
+        versiones[nombre] = coincidencia[1]
+    return versiones
+
+
 def principal():
     opciones = argparse.ArgumentParser(description=__doc__)
     opciones.add_argument("--binarios", type=Path, required=True, help="Directorio bin de PostgreSQL")
@@ -38,9 +56,10 @@ def principal():
     ruta_maven = shutil.which("mvn.cmd")
     if not ruta_maven or not (ruta_jdk / "bin/java.exe").is_file():
         raise RuntimeError("Se requieren Maven y un JDK local.")
-    for herramienta in ("initdb.exe", "pg_ctl.exe", "createdb.exe"):
+    for herramienta in ("initdb.exe", "pg_ctl.exe", "createdb.exe", "postgres.exe"):
         if not (binarios / herramienta).is_file():
             raise RuntimeError(f"Falta {herramienta} en el directorio indicado.")
+    versiones = verificar_versiones(binarios, ruta_jdk)
     directorio = (RAIZ / "target" / ("postgresql-pruebas-" + uuid.uuid4().hex[:12])).resolve()
     if not directorio.is_relative_to((RAIZ / "target").resolve()):
         raise RuntimeError("El directorio temporal debe estar dentro de target.")
@@ -88,7 +107,7 @@ def principal():
                 resultados.append({clave: suite.get(clave) for clave in ("name", "tests", "failures", "errors", "skipped")})
             resumen = {
                 "fecha_utc": datetime.now(timezone.utc).isoformat(), "direccion": "127.0.0.1", "puerto_temporal": puerto,
-                "directorio_temporal": str(directorio), "base_operativa_utilizada": False,
+                "directorio_temporal": str(directorio), "base_operativa_utilizada": False, "versiones": versiones,
                 "servidor_temporal_detenido": detenido, "suites": resultados,
             }
             (directorio / "resultado.json").write_text(json.dumps(resumen, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

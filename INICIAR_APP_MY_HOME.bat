@@ -1,4 +1,5 @@
 @echo off
+setlocal
 title Plataforma Web My Home - San Juan de Lurigancho
 cd /d "%~dp0"
 
@@ -35,7 +36,18 @@ if errorlevel 1 (
 
 if not defined JAVA_HOME for /d %%i in ("C:\Program Files\Java\jdk-21*") do set "JAVA_HOME=%%~i"
 if not defined JAVA_HOME for /d %%i in ("C:\Program Files\Eclipse Adoptium\jdk-21*") do set "JAVA_HOME=%%~i"
-if defined JAVA_HOME set "PATH=%JAVA_HOME%\bin;%PATH%"
+if not defined JAVA_HOME (
+    echo [ERROR] No se encontro JDK 21. Configura JAVA_HOME con su directorio.
+    pause
+    exit /b 1
+)
+powershell -NoProfile -Command "$ErrorActionPreference='Stop'; try { if (!(Test-Path -LiteralPath (Join-Path $env:JAVA_HOME 'bin\javac.exe'))) { exit 1 }; $linea=Get-Content -LiteralPath (Join-Path $env:JAVA_HOME 'release') | Where-Object { $_ -like 'JAVA_VERSION=*' } | Select-Object -First 1; $versionJdk=($linea -split '=',2)[1].Trim([char]34); if ($versionJdk -notmatch '^21([.+-]|$)') { exit 1 }; exit 0 } catch { exit 1 }"
+if errorlevel 1 (
+    echo [ERROR] JAVA_HOME debe apuntar a JDK 21 e incluir javac.
+    pause
+    exit /b 1
+)
+set "PATH=%JAVA_HOME%\bin;%PATH%"
 
 set "MVN_BIN="
 for /f "delims=" %%M in ('where mvn.cmd 2^>nul') do (
@@ -82,7 +94,7 @@ if /I "%MYHOME_DIRECCION%"=="0.0.0.0" if defined LOCAL_IP (
     echo    http://%LOCAL_IP%:%PUERTO_MYHOME%
 )
 echo ----------------------------------------------------------------------------
-echo Espera unos segundos, el navegador se abrira automaticamente...
+echo Espera a que Spring confirme el arranque antes de abrir la URL indicada.
 echo.
 rem Abre la URL indicada cuando Spring confirme el arranque.
 call "%MVN_BIN%" spring-boot:run

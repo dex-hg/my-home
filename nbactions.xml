@@ -14,7 +14,7 @@
             <exec.args>${exec.vmArgs} -classpath %classpath ${exec.mainClass} ${exec.appArgs}</exec.args>
             <exec.appArgs></exec.appArgs>
             <exec.mainClass>pe.utp.myhome.MyHomeApplication</exec.mainClass>
-            <exec.executable>java</exec.executable>
+            <exec.executable>${java.home}/bin/java</exec.executable>
         </properties>
     </action>
 </actions>
