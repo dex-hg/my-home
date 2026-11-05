@@ -1,6 +1,8 @@
 package pe.utp.myhome.model;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Entity
 @Table(name = "resenas_verificadas")
@@ -11,6 +13,8 @@ public class ResenaVerificada {
     private Long idResena;
 
     private Long idInmueble;
+    private Long idAutor;
+    private Boolean visible = true;
     private String tituloInmueble;
     private String nombreAutor;
     private String codigoContratoCerrado;
@@ -20,7 +24,8 @@ public class ResenaVerificada {
     private Integer ptsInstalaciones;
     private Integer ptsSeguridadRuidoSjl;
     private Integer ptsCumplimiento;
-    private Double promedioSeisCriterios;
+    @Column(precision = 3, scale = 2)
+    private BigDecimal promedioSeisCriterios;
     private String comentario;
 
     public ResenaVerificada() {
@@ -44,15 +49,23 @@ public class ResenaVerificada {
         this.comentario = comentario;
     }
 
-    public final Double calcularPromedio() {
-        int suma = (ptsComunicacion != null ? ptsComunicacion : 5)
-                + (ptsVeracidadFotos != null ? ptsVeracidadFotos : 5)
-                + (ptsTratoMascotas != null ? ptsTratoMascotas : 5)
-                + (ptsInstalaciones != null ? ptsInstalaciones : 5)
-                + (ptsSeguridadRuidoSjl != null ? ptsSeguridadRuidoSjl : 5)
-                + (ptsCumplimiento != null ? ptsCumplimiento : 5);
-        return Math.round((suma / 6.0) * 100.0) / 100.0;
+    public final BigDecimal calcularPromedio() {
+        Integer[] notas = {ptsComunicacion, ptsVeracidadFotos, ptsTratoMascotas,
+                ptsInstalaciones, ptsSeguridadRuidoSjl, ptsCumplimiento};
+        int suma = 0;
+        for (Integer nota : notas) {
+            if (nota == null || nota < 1 || nota > 5) {
+                throw new IllegalArgumentException("Las seis calificaciones deben estar entre uno y cinco.");
+            }
+            suma += nota;
+        }
+        return BigDecimal.valueOf(suma).divide(BigDecimal.valueOf(6), 2, RoundingMode.HALF_UP);
     }
+
+    public Long getIdAutor() { return idAutor; }
+    public void setIdAutor(Long idAutor) { this.idAutor = idAutor; }
+    public Boolean getVisible() { return visible; }
+    public void setVisible(Boolean visible) { this.visible = visible; }
 
     public Long getIdResena() { return idResena; }
     public void setIdResena(Long idResena) { this.idResena = idResena; }
@@ -87,8 +100,8 @@ public class ResenaVerificada {
     public Integer getPtsCumplimiento() { return ptsCumplimiento; }
     public void setPtsCumplimiento(Integer ptsCumplimiento) { this.ptsCumplimiento = ptsCumplimiento; }
 
-    public Double getPromedioSeisCriterios() { return promedioSeisCriterios; }
-    public void setPromedioSeisCriterios(Double promedioSeisCriterios) { this.promedioSeisCriterios = promedioSeisCriterios; }
+    public BigDecimal getPromedioSeisCriterios() { return promedioSeisCriterios; }
+    public void setPromedioSeisCriterios(BigDecimal promedioSeisCriterios) { this.promedioSeisCriterios = promedioSeisCriterios; }
 
     public String getComentario() { return comentario; }
     public void setComentario(String comentario) { this.comentario = comentario; }

@@ -1,6 +1,7 @@
 package pe.utp.myhome.model;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "inmuebles")
@@ -10,12 +11,21 @@ public class Inmueble {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idInmueble;
 
+    @Column(name = "id_propietario")
+    private Long idPropietario;
+    private Long idRevisor;
+    private java.time.OffsetDateTime fechaRevision;
+    @Version
+    private Long version;
+
     private String titulo;
     private String tipoOperacion;
     private String zonaSjl;
     private String direccionReferencia;
-    private Double precioMensualSoles;
-    private Double garantiaSoles;
+    @Column(precision = 10, scale = 2)
+    private BigDecimal precioMensualSoles;
+    @Column(precision = 10, scale = 2)
+    private BigDecimal garantiaSoles;
 
     @Column(name = "area_m2")
     private Integer areaM2;
@@ -31,7 +41,9 @@ public class Inmueble {
     private String especiePermitida;
     private Integer cantidadMaxMascotas;
     private String reglaAreasComunes;
-    private Double promedioResenas;
+    @Column(precision = 3, scale = 2)
+    private BigDecimal promedioResenas;
+    @Column(length = 2048)
     private String imagenUrl;
     private Double latitud;
     private Double longitud;
@@ -50,8 +62,8 @@ public class Inmueble {
         this.tipoOperacion = tipoOperacion;
         this.zonaSjl = zonaSjl;
         this.direccionReferencia = direccionReferencia;
-        this.precioMensualSoles = precioMensualSoles;
-        this.garantiaSoles = garantiaSoles;
+        this.precioMensualSoles = precioMensualSoles == null ? null : BigDecimal.valueOf(precioMensualSoles);
+        this.garantiaSoles = garantiaSoles == null ? null : BigDecimal.valueOf(garantiaSoles);
         this.areaM2 = areaM2;
         this.habitaciones = habitaciones;
         this.propietarioNombre = propietarioNombre;
@@ -64,11 +76,19 @@ public class Inmueble {
         this.especiePermitida = especiePermitida;
         this.cantidadMaxMascotas = cantidadMaxMascotas;
         this.reglaAreasComunes = reglaAreasComunes;
-        this.promedioResenas = promedioResenas;
+        this.promedioResenas = promedioResenas == null ? null : BigDecimal.valueOf(promedioResenas);
         this.imagenUrl = imagenUrl;
         this.latitud = latitud;
         this.longitud = longitud;
     }
+
+    public Long getIdPropietario() { return idPropietario; }
+    public void setIdPropietario(Long idPropietario) { this.idPropietario = idPropietario; }
+    public Long getIdRevisor() { return idRevisor; }
+    public void setIdRevisor(Long idRevisor) { this.idRevisor = idRevisor; }
+    public java.time.OffsetDateTime getFechaRevision() { return fechaRevision; }
+    public void setFechaRevision(java.time.OffsetDateTime fechaRevision) { this.fechaRevision = fechaRevision; }
+    public Long getVersion() { return version; }
 
     public Long getIdInmueble() { return idInmueble; }
     public void setIdInmueble(Long idInmueble) { this.idInmueble = idInmueble; }
@@ -85,11 +105,11 @@ public class Inmueble {
     public String getDireccionReferencia() { return direccionReferencia; }
     public void setDireccionReferencia(String direccionReferencia) { this.direccionReferencia = direccionReferencia; }
 
-    public Double getPrecioMensualSoles() { return precioMensualSoles; }
-    public void setPrecioMensualSoles(Double precioMensualSoles) { this.precioMensualSoles = precioMensualSoles; }
+    public BigDecimal getPrecioMensualSoles() { return precioMensualSoles; }
+    public void setPrecioMensualSoles(BigDecimal precioMensualSoles) { this.precioMensualSoles = precioMensualSoles; }
 
-    public Double getGarantiaSoles() { return garantiaSoles; }
-    public void setGarantiaSoles(Double garantiaSoles) { this.garantiaSoles = garantiaSoles; }
+    public BigDecimal getGarantiaSoles() { return garantiaSoles; }
+    public void setGarantiaSoles(BigDecimal garantiaSoles) { this.garantiaSoles = garantiaSoles; }
 
     public Integer getAreaM2() { return areaM2; }
     public void setAreaM2(Integer areaM2) { this.areaM2 = areaM2; }
@@ -127,8 +147,8 @@ public class Inmueble {
     public String getReglaAreasComunes() { return reglaAreasComunes; }
     public void setReglaAreasComunes(String reglaAreasComunes) { this.reglaAreasComunes = reglaAreasComunes; }
 
-    public Double getPromedioResenas() { return promedioResenas; }
-    public void setPromedioResenas(Double promedioResenas) { this.promedioResenas = promedioResenas; }
+    public BigDecimal getPromedioResenas() { return promedioResenas; }
+    public void setPromedioResenas(BigDecimal promedioResenas) { this.promedioResenas = promedioResenas; }
 
     public String getImagenUrl() { return imagenUrl; }
     public void setImagenUrl(String imagenUrl) { this.imagenUrl = imagenUrl; }

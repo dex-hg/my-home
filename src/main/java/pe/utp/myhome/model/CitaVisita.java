@@ -11,6 +11,11 @@ public class CitaVisita {
     private Long idCita;
 
     private Long idInmueble;
+    private Long idInquilino;
+    private Long idCancelador;
+    private java.time.OffsetDateTime fechaCancelacion;
+    @Version
+    private Long version;
     private String tituloInmueble;
     private String direccionInmueble;
     private String nombreInquilino;
@@ -39,6 +44,14 @@ public class CitaVisita {
         this.fechaHoraVisita = fechaHoraVisita;
         this.estadoCita = estadoCita;
     }
+
+    public Long getIdInquilino() { return idInquilino; }
+    public void setIdInquilino(Long idInquilino) { this.idInquilino = idInquilino; }
+
+    public Long getIdCancelador() { return idCancelador; }
+    public void setIdCancelador(Long idCancelador) { this.idCancelador = idCancelador; }
+    public java.time.OffsetDateTime getFechaCancelacion() { return fechaCancelacion; }
+    public void setFechaCancelacion(java.time.OffsetDateTime fechaCancelacion) { this.fechaCancelacion = fechaCancelacion; }
 
     public Long getIdCita() { return idCita; }
     public void setIdCita(Long idCita) { this.idCita = idCita; }
