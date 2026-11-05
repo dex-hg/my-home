@@ -1,9 +1,22 @@
 package pe.utp.myhome.repository;
 
+import jakarta.persistence.LockModeType;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import pe.utp.myhome.model.Inmueble;
 
-@Repository
 public interface InmuebleRepository extends JpaRepository<Inmueble, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select i from Inmueble i where i.idInmueble = :identificador")
+    Optional<Inmueble> buscarBloqueado(@Param("identificador") Long identificador);
+
+    @Query("select i from Inmueble i where i.idPropietario = :propietario order by i.idInmueble desc")
+    List<Inmueble> listarDePropietario(@Param("propietario") Long propietario);
+
+    @Query("select i from Inmueble i where i.selloVerificacion in ('PROPIETARIO VERIFICADO', 'REPRESENTANTE AUTORIZADO', 'PENDIENTE DE VALIDACIÓN') order by i.idInmueble desc")
+    List<Inmueble> listarPublicos();
 }
