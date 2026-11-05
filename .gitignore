@@ -1,0 +1,40 @@
+.vscode
+docs/
+
+# Maven / Gradle
+/target/
+/build/
+/.gradle/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Logs y archivos generados
+*.log
+/logs/
+/out/
+
+# Configuración local y secretos
+.env
+.env.*
+!.env.example
+application-local.properties
+application-local.yml
+application-local.yaml
+
+# IDEs y editores
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Datos locales de PostgreSQL
+/data/
+/pgdata/
+*.dump
+*.backup
