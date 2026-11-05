@@ -18,12 +18,15 @@ import xml.etree.ElementTree as xml
 
 
 RAIZ = Path(__file__).resolve().parents[1]
+ES_WINDOWS = os.name == "nt"
+EXTENSION = ".exe" if ES_WINDOWS else ""
+OPCIONES_PROCESO = {"creationflags": subprocess.CREATE_NO_WINDOW} if ES_WINDOWS else {}
 
 
 def ejecutar(argumentos, registro, entorno=None, limite=60):
     resultado = subprocess.run(
         list(map(str, argumentos)), cwd=RAIZ, env=entorno, stdout=registro,
-        stderr=subprocess.STDOUT, timeout=limite, creationflags=subprocess.CREATE_NO_WINDOW,
+        stderr=subprocess.STDOUT, timeout=limite, **OPCIONES_PROCESO,
     )
     if resultado.returncode:
         raise RuntimeError(f"Falló {Path(argumentos[0]).name}; consultar el registro local.")
@@ -32,12 +35,12 @@ def ejecutar(argumentos, registro, entorno=None, limite=60):
 def verificar_versiones(binarios, ruta_jdk):
     versiones = {}
     for nombre, argumentos, patron in (
-        ("jdk", [ruta_jdk / "bin/java.exe", "-version"], r'version "(21(?:[.][0-9]+)*(?:[^0-9][^\"]*)?)"'),
-        ("postgresql", [binarios / "postgres.exe", "--version"], r"PostgreSQL\) (18(?:[.][0-9]+)*)(?:\s|$)"),
+        ("jdk", [ruta_jdk / "bin" / f"javac{EXTENSION}", "-version"], r"\bjavac (21(?:[.+-]\S+)?)(?:\s|$)"),
+        ("postgresql", [binarios / f"postgres{EXTENSION}", "--version"], r"PostgreSQL\) (18(?:[.][0-9]+)*)(?:\s|$)"),
     ):
         resultado = subprocess.run(
             list(map(str, argumentos)), capture_output=True, text=True, errors="replace",
-            timeout=10, creationflags=subprocess.CREATE_NO_WINDOW,
+            timeout=10, **OPCIONES_PROCESO,
         )
         coincidencia = re.search(patron, resultado.stdout + resultado.stderr)
         if resultado.returncode or not coincidencia:
@@ -48,20 +51,29 @@ def verificar_versiones(binarios, ruta_jdk):
 
 def principal():
     opciones = argparse.ArgumentParser(description=__doc__)
-    opciones.add_argument("--binarios", type=Path, required=True, help="Directorio bin de PostgreSQL")
-    opciones.add_argument("--jdk", type=Path, required=True)
+    opciones.add_argument("--binarios", type=Path, help="Directorio bin de PostgreSQL 18")
+    opciones.add_argument("--jdk", type=Path, help="Directorio de JDK 21, si difiere de JAVA_HOME")
     argumentos = opciones.parse_args()
-    binarios = argumentos.binarios.resolve()
-    ruta_jdk = argumentos.jdk.resolve()
-    ruta_maven = shutil.which("mvn.cmd")
-    if not ruta_maven or not (ruta_jdk / "bin/java.exe").is_file():
-        raise RuntimeError("Se requieren Maven y un JDK local.")
-    for herramienta in ("initdb.exe", "pg_ctl.exe", "createdb.exe", "postgres.exe"):
-        if not (binarios / herramienta).is_file():
-            raise RuntimeError(f"Falta {herramienta} en el directorio indicado.")
+    postgres = shutil.which("postgres")
+    binarios = argumentos.binarios or (Path(postgres).resolve().parent if postgres else None)
+    if binarios is None:
+        opciones.error("Indica --binarios con el directorio bin de PostgreSQL 18.")
+    binarios = binarios.resolve()
+    java_home = os.environ.get("JAVA_HOME")
+    javac = shutil.which("javac")
+    ruta_jdk = argumentos.jdk or (Path(java_home) if java_home else None)
+    if ruta_jdk is None and javac:
+        ruta_jdk = Path(javac).resolve().parent.parent
+    if ruta_jdk is None:
+        opciones.error("Configura JAVA_HOME o indica --jdk con el directorio de JDK 21.")
+    ruta_jdk = ruta_jdk.resolve()
+    herramientas = {nombre: binarios / f"{nombre}{EXTENSION}" for nombre in ("initdb", "pg_ctl", "createdb", "postgres")}
+    for ruta in (*herramientas.values(), ruta_jdk / "bin" / f"javac{EXTENSION}"):
+        if not ruta.is_file():
+            opciones.error(f"No se encontró el ejecutable {ruta}.")
     versiones = verificar_versiones(binarios, ruta_jdk)
     directorio = (RAIZ / "target" / ("postgresql-pruebas-" + uuid.uuid4().hex[:12])).resolve()
-    if not directorio.is_relative_to((RAIZ / "target").resolve()):
+    if directorio.parent != RAIZ / "target":
         raise RuntimeError("El directorio temporal debe estar dentro de target.")
     directorio.mkdir(parents=True)
     datos = directorio / "datos"
@@ -74,35 +86,37 @@ def principal():
     entorno.update({
         "JAVA_HOME": str(ruta_jdk), "MYHOME_PRUEBAS_URL": f"jdbc:postgresql://127.0.0.1:{puerto}/myhome_pruebas",
         "MYHOME_LEGADO_URL": f"jdbc:postgresql://127.0.0.1:{puerto}/myhome_legado_pruebas",
-        "MYHOME_PRUEBAS_CONTROLADOR": "org.postgresql.Driver", "MYHOME_PRUEBAS_USUARIO": "auditor_pruebas",
-        "MYHOME_PRUEBAS_DIALECTO": "org.hibernate.dialect.PostgreSQLDialect",
+        "MYHOME_PRUEBAS_USUARIO": "auditor_pruebas",
         "MYHOME_PRUEBAS_DDL": "validate", "MYHOME_PRUEBAS_MIGRAR": "true", "MYHOME_PRUEBAS_VERIFICAR": "true",
     })
     iniciado = False
     detenido = False
     with (directorio / "verificacion.log").open("w", encoding="utf-8") as registro:
         try:
-            ejecutar([binarios / "initdb.exe", "-D", datos, "-U", "auditor_pruebas", "-A", "trust",
+            ejecutar([herramientas["initdb"], "-D", datos, "-U", "auditor_pruebas", "-A", "trust",
                       "--encoding=UTF8", "--locale=C"], registro, entorno)
             # La autenticación trust solo pertenece al clúster ficticio y al puerto temporal.
-            ejecutar([binarios / "pg_ctl.exe", "-D", datos, "-l", directorio / "servidor.log",
-                      "-o", f"-h 127.0.0.1 -p {puerto} -c max_connections=40", "-w", "-t", "30", "start"], registro, entorno)
+            ejecutar([herramientas["pg_ctl"], "-D", datos, "-l", directorio / "servidor.log", "-o",
+                      f"-h 127.0.0.1 -p {puerto} -c max_connections=40 -c unix_socket_directories=",
+                      "-w", "-t", "30", "start"], registro, entorno)
             iniciado = True
             for nombre in ("myhome_pruebas", "myhome_legado_pruebas", "myhome_conflicto_pruebas",
                            "myhome_mantenimiento_pruebas", "myhome_arranque_pruebas"):
-                ejecutar([binarios / "createdb.exe", "-h", "127.0.0.1", "-p", puerto,
+                ejecutar([herramientas["createdb"], "-h", "127.0.0.1", "-p", puerto,
                           "-U", "auditor_pruebas", nombre], registro, entorno)
-            ejecutar([ruta_maven, "-o", "-B", "test"], registro, entorno, limite=180)
+            maven = [RAIZ / "mvnw.cmd"] if ES_WINDOWS else ["sh", RAIZ / "mvnw"]
+            ejecutar([*maven, "-B", f"-Dsurefire.reportNameSuffix={directorio.name}", "test"],
+                     registro, entorno, limite=600)
         finally:
             if iniciado or (datos / "postmaster.pid").is_file():
                 resultado = subprocess.run(
-                    [str(binarios / "pg_ctl.exe"), "-D", str(datos), "-m", "fast", "-w", "-t", "30", "stop"],
+                    [str(herramientas["pg_ctl"]), "-D", str(datos), "-m", "fast", "-w", "-t", "30", "stop"],
                     cwd=RAIZ, env=entorno, stdout=registro, stderr=subprocess.STDOUT,
-                    timeout=40, creationflags=subprocess.CREATE_NO_WINDOW,
+                    timeout=40, **OPCIONES_PROCESO,
                 )
                 detenido = resultado.returncode == 0
             resultados = []
-            for informe in sorted((RAIZ / "target/surefire-reports").glob("TEST-*.xml")):
+            for informe in sorted((RAIZ / "target/surefire-reports").glob(f"TEST-*-{directorio.name}.xml")):
                 suite = xml.parse(informe).getroot()
                 resultados.append({clave: suite.get(clave) for clave in ("name", "tests", "failures", "errors", "skipped")})
             resumen = {
@@ -119,4 +133,7 @@ def principal():
 
 
 if __name__ == "__main__":
-    principal()
+    try:
+        principal()
+    except (OSError, RuntimeError, subprocess.TimeoutExpired) as excepcion:
+        raise SystemExit(str(excepcion)) from excepcion

@@ -24,7 +24,7 @@ application-local.yaml
 .settings/
 .classpath
 .project
-docs/
+/docs/
 
 # Sistema operativo
 .DS_Store
@@ -36,3 +36,6 @@ Desktop.ini
 /pgdata/
 *.dump
 *.backup
+
+# Caché de Python
+__pycache__/
