@@ -1,0 +1,95 @@
+package pe.utp.myhome;
+
+import java.sql.DriverManager;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import static org.assertj.core.api.Assertions.*;
+
+@EnabledIfEnvironmentVariable(named = "MYHOME_LEGADO_URL", matches = "jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/myhome_legado_pruebas")
+class ArranquePostgresqlTest {
+    @Test
+    void herramientaLocalCreaYRestableceAdministradorSinServidorHttp() throws Exception {
+        String url = direccion("mantenimiento");
+        String primera = UUID.randomUUID().toString();
+        List<String> argumentos = argumentos(url);
+        argumentos.addAll(List.of("--MYHOME_CUENTA_ACCION=crear-admin", "--MYHOME_CUENTA_CORREO=admin-prueba@example.invalid",
+                "--MYHOME_CUENTA_CLAVE=" + primera, "--MYHOME_CUENTA_NOMBRE=Administrador ficticio", "--MYHOME_CUENTA_DNI=89999999"));
+        var contexto = new SpringApplicationBuilder(MyHomeApplication.class).profiles("mantenimiento")
+                .run(argumentos.toArray(String[]::new));
+        assertThat(contexto.isActive()).isFalse();
+        try (var conexion = DriverManager.getConnection(url, "auditor_pruebas", ""); var consulta = conexion.createStatement();
+             var resultado = consulta.executeQuery("SELECT rol,password_bcrypt,estado_cuenta FROM usuarios")) {
+            assertThat(resultado.next()).isTrue();
+            assertThat(resultado.getString(1)).isEqualTo("ADMIN");
+            assertThat(new BCryptPasswordEncoder().matches(primera, resultado.getString(2))).isTrue();
+            assertThat(resultado.getString(3)).isEqualTo("ACTIVO");
+            assertThat(resultado.next()).isFalse();
+        }
+        String segunda = UUID.randomUUID().toString();
+        argumentos = argumentos(url);
+        argumentos.addAll(List.of("--MYHOME_CUENTA_ACCION=restablecer", "--MYHOME_CUENTA_CORREO=admin-prueba@example.invalid",
+                "--MYHOME_CUENTA_CLAVE=" + segunda));
+        contexto = new SpringApplicationBuilder(MyHomeApplication.class).profiles("mantenimiento")
+                .run(argumentos.toArray(String[]::new));
+        assertThat(contexto.isActive()).isFalse();
+        try (var conexion = DriverManager.getConnection(url, "auditor_pruebas", ""); var consulta = conexion.createStatement();
+             var resultado = consulta.executeQuery("SELECT password_bcrypt FROM usuarios")) {
+            resultado.next();
+            assertThat(new BCryptPasswordEncoder().matches(segunda, resultado.getString(1))).isTrue();
+            assertThat(new BCryptPasswordEncoder().matches(primera, resultado.getString(1))).isFalse();
+        }
+    }
+
+    @Test
+    void dosArranquesNoCambianUsuariosNiDatosFamiliaresHeredados() throws Exception {
+        String url = direccion("arranque");
+        try (var contexto = new SpringApplicationBuilder(MyHomeApplication.class).run(argumentos(url).toArray(String[]::new))) {
+            try (var conexion = DriverManager.getConnection(url, "auditor_pruebas", ""); var consulta = conexion.createStatement()) {
+                String hash = new BCryptPasswordEncoder(4).encode(UUID.randomUUID().toString());
+                try (var insercion = conexion.prepareStatement("INSERT INTO usuarios(id_rol,nombre_completo,correo,dni,telefono,password_bcrypt,rol,estado_cuenta) SELECT id_rol,'Cuenta histórica','historica@example.invalid','81111111','',?,'INQUILINO','ACTIVO' FROM roles WHERE nombre_rol='INQUILINO'")) {
+                    insercion.setString(1, hash); insercion.executeUpdate();
+                }
+                consulta.execute("INSERT INTO inmuebles(titulo) VALUES ('Inmueble histórico por conciliar')");
+                consulta.execute("INSERT INTO citas_visita(id_inmueble,nombre_inquilino,detalle_mascota_inquilino) SELECT id_inmueble,'Andrea ficticia de pruebas','Mascota de 4 kg' FROM inmuebles");
+            }
+        }
+        String anterior = huella(url);
+        try (var contexto = new SpringApplicationBuilder(MyHomeApplication.class).run(argumentos(url).toArray(String[]::new))) {
+            assertThat(huella(url)).isEqualTo(anterior);
+        }
+    }
+
+    private String direccion(String tipo) {
+        String origen = System.getenv("MYHOME_LEGADO_URL");
+        if (origen == null || !origen.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/myhome_legado_pruebas")) {
+            throw new IllegalArgumentException("Se requiere la instancia temporal de pruebas.");
+        }
+        return origen.replace("myhome_legado_pruebas", "myhome_" + tipo + "_pruebas");
+    }
+
+    private List<String> argumentos(String url) {
+        return new ArrayList<>(List.of("--spring.main.web-application-type=none", "--spring.datasource.url=" + url,
+                "--spring.datasource.username=auditor_pruebas", "--spring.datasource.password=",
+                "--spring.datasource.driver-class-name=org.postgresql.Driver", "--spring.flyway.enabled=true",
+                "--spring.flyway.baseline-on-migrate=false", "--spring.jpa.hibernate.ddl-auto=validate",
+                "--spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect",
+                "--myhome.verificar-esquema=true", "--logging.level.root=ERROR", "--spring.main.banner-mode=off"));
+    }
+
+    private String huella(String url) throws Exception {
+        StringBuilder huellas = new StringBuilder();
+        try (var conexion = DriverManager.getConnection(url, "auditor_pruebas", ""); var consulta = conexion.createStatement()) {
+            for (String[] tabla : new String[][]{{"usuarios", "id_usuario"}, {"inmuebles", "id_inmueble"}, {"citas_visita", "id_cita"}}) {
+                try (var resultado = consulta.executeQuery("SELECT md5(string_agg(row_to_json(t)::text,'' ORDER BY " + tabla[1] + ")) FROM " + tabla[0] + " t")) {
+                    resultado.next(); huellas.append(resultado.getString(1));
+                }
+            }
+        }
+        return huellas.toString();
+    }
+}
