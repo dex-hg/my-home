@@ -1,4 +1,0 @@
--- Entrada heredada retirada para evitar esquemas divergentes y credenciales demostrativas.
--- La fuente de estructura es db/migration/V1__consolidar_estructura.sql y la migración Java V2.
--- Consultar README.md: respaldo, línea base explícita versión 0 y activación de Flyway.
--- Este archivo ya no crea tablas ni cuentas por separado.
