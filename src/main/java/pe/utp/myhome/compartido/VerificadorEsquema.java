@@ -24,12 +24,12 @@ public class VerificadorEsquema {
         } catch (BadSqlGrammarException excepcion) {
             if ("42P01".equals(excepcion.getSQLException().getSQLState())) {
                 throw new IllegalStateException(
-                        "Falta el historial de Flyway. Sigue la preparación de una base nueva o heredada en README.md.", excepcion);
+                        "Falta el historial de Flyway. Sigue la preparación de una base nueva o heredada en db/README.md.", excepcion);
             }
             throw excepcion;
         }
         if (aplicadas == null || aplicadas != 2) {
-            throw new IllegalStateException("Faltan migraciones V1 o V2 de Flyway. Consulta el procedimiento en README.md.");
+            throw new IllegalStateException("Faltan migraciones V1 o V2 de Flyway. Consulta el procedimiento en db/README.md.");
         }
     }
 }

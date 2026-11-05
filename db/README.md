@@ -9,7 +9,7 @@
 Instala PostgreSQL 18 y arranca su servicio. Conéctate con `psql` usando la cuenta administradora de tu instalación. Cambia `postgres` si tu cuenta tiene otro nombre. En Windows puedes abrir SQL Shell (psql) desde el menú Inicio.
 
 ```sh
-psql -h 127.0.0.1 -U postgres -d postgres
+psql -h 127.0.0.1 -p 5432 -U postgres -d postgres
 ```
 
 Ejecuta estas instrucciones en `psql`. El comando `\password` pide la contraseña sin escribirla en el SQL. Si el rol ya existe, reutilízalo con su contraseña o crea un rol con otro nombre y actualiza la configuración local.
@@ -21,14 +21,20 @@ CREATE DATABASE myhome_sjl OWNER myhome_app ENCODING 'UTF8' TEMPLATE template0;
 \q
 ```
 
-Completa [la conexión local](../README.md#configurar-la-conexión) con la clave del rol. Ese rol es dueño de su propia base y puede aplicar las migraciones.
+Completa [la conexión local](../README.md#configurar-la-conexión) con la clave del rol. Si elegiste otro puerto al instalar PostgreSQL, usa el mismo puerto en `psql` y en la URL JDBC. El rol dueño de la base puede aplicar las migraciones.
 
-Desde la raíz, genera el JAR. En Windows usa `.\mvnw.cmd -DskipTests package`. En Linux o macOS usa `sh ./mvnw -DskipTests package`.
+Desde la raíz, usa el wrapper para aplicar V1 y V2. Flyway prepara las tablas y registra cada versión en `flyway_schema_history`. El proceso termina al completar la preparación.
 
-Aplica V1 y V2 con el JAR. Flyway prepara las tablas y registra cada versión en `flyway_schema_history`.
+**Windows con PowerShell**
+
+```powershell
+.\mvnw.cmd spring-boot:run '-Dspring-boot.run.arguments=--spring.main.web-application-type=none --spring.flyway.enabled=true --spring.flyway.baseline-on-migrate=false'
+```
+
+**Linux o macOS**
 
 ```sh
-java -jar target/myhome-sjl-1.0.0-FINAL.jar --spring.main.web-application-type=none --spring.flyway.enabled=true
+sh ./mvnw spring-boot:run '-Dspring-boot.run.arguments=--spring.main.web-application-type=none --spring.flyway.enabled=true --spring.flyway.baseline-on-migrate=false'
 ```
 
 Vuelve al [arranque de la aplicación](../README.md#arranque-local) para abrir My Home. El catálogo inicia vacío. Crea cuentas desde el registro y, cuando necesites revisar publicaciones, [crea un administrador](../README.md#crear-el-administrador-o-restablecer-una-cuenta).
@@ -37,8 +43,16 @@ Vuelve al [arranque de la aplicación](../README.md#arranque-local) para abrir M
 
 Detén My Home, genera un respaldo y ensaya en una copia restaurada. Para una base con tablas existentes y sin historial de Flyway, ejecuta la migración con línea base 0 sobre la base elegida. La versión 0 permite que Flyway aplique V1 y V2.
 
+**Windows con PowerShell**
+
+```powershell
+.\mvnw.cmd spring-boot:run '-Dspring-boot.run.arguments=--spring.main.web-application-type=none --spring.flyway.enabled=true --spring.flyway.baseline-on-migrate=true --spring.flyway.baseline-version=0'
+```
+
+**Linux o macOS**
+
 ```sh
-java -jar target/myhome-sjl-1.0.0-FINAL.jar --spring.main.web-application-type=none --spring.flyway.enabled=true --spring.flyway.baseline-on-migrate=true --spring.flyway.baseline-version=0
+sh ./mvnw spring-boot:run '-Dspring-boot.run.arguments=--spring.main.web-application-type=none --spring.flyway.enabled=true --spring.flyway.baseline-on-migrate=true --spring.flyway.baseline-version=0'
 ```
 
 Usa la línea base 0 solo en este procedimiento. Si la base ya registra V1 y V2 como aplicadas, arranca la aplicación con la conexión habitual.
