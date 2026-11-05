@@ -1,0 +1,97 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'nosotros'}" class="container py-5">
+
+    <div class="nosotros-hero mb-5">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="badge bg-light text-primary fw-bold px-3 py-2 mb-3">SOBRE NOSOTROS — SAN JUAN DE LURIGANCHO</span>
+                <h2 class="display-6 fw-bold mb-3">Transformamos el alquiler residencial en una experiencia 100% segura para familias, parejas e inquilinos</h2>
+                <p class="lead mb-0" style="color: #e0f2fe; font-size: 1.08rem;">
+                    En <strong>My Home</strong> nacimos para proteger a las familias, parejas e inquilinos de San Juan de Lurigancho frente a los anuncios informales, garantizando que cada propiedad publicada cuente con respaldo legal verificado y filtros claros según tu grupo familiar.
+                </p>
+            </div>
+            <div class="col-lg-5">
+                <div class="row g-3 text-center">
+                    <div class="col-6">
+                        <div class="stat-pill-nosotros">
+                            <div class="fs-2 fw-bold text-white">100%</div>
+                            <div class="small text-light">Filtros reales por familia, hijos y convivencia</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-pill-nosotros">
+                            <div class="fs-2 fw-bold text-white">8 Zonas</div>
+                            <div class="small text-light">Cobertura verificada en todo SJL</div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="stat-pill-nosotros">
+                            <div class="fs-5 fw-bold text-warning">✔ Doble Sello Documental</div>
+                            <div class="small text-light">Verificación previa de titularidad antes de agendar tu visita</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-lg-4">
+            <div class="nosotros-card">
+                <div class="nosotros-icon-badge bg-primary bg-opacity-10 text-primary">🎯</div>
+                <h4 class="fw-bold text-dark mb-3">Nuestra Misión y Visión</h4>
+                <p class="text-secondary mb-3" style="line-height: 1.65;">
+                    <strong>Misión:</strong> Erradicar la estafa inmobiliaria por suplantación o falso adelanto en San Juan de Lurigancho y facilitar el acceso a viviendas adecuadas mediante filtros claros de capacidad familiar, número de hijos, pareja y convivencia.
+                </p>
+                <p class="text-secondary mb-0" style="line-height: 1.65;">
+                    <strong>Visión:</strong> Consolidarnos como la plataforma líder de alquiler residencial seguro en Lima Este, donde cada contrato de arrendamiento se construya sobre confianza documental y respeto mutuo.
+                </p>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="nosotros-card">
+                <div class="nosotros-icon-badge bg-success bg-opacity-10 text-success">📜</div>
+                <h4 class="fw-bold text-dark mb-3">Doble Sello de Confianza Inclusivo</h4>
+                <p class="text-secondary mb-3" style="line-height: 1.65;">
+                    Comprendemos la realidad urbana de nuestro distrito, donde conviven predios inscritos en registros públicos y viviendas familiares administradas por apoderados directos. Por ello, validamos dos niveles oficiales de respaldo:
+                </p>
+                <div class="p-3 rounded-3 bg-light border mb-2">
+                    <span class="badge badge-sello-verde mb-1">PROPIETARIO VERIFICADO</span>
+                    <div class="small text-dark">Titular acreditado directamente con Partida Registral SUNARP vigente.</div>
+                </div>
+                <div class="p-3 rounded-3 bg-light border">
+                    <span class="badge badge-sello-azul mb-1">REPRESENTANTE AUTORIZADO</span>
+                    <div class="small text-dark">Familiar o administrador acreditado con Carta Poder Legalizada y recibo de servicios.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="nosotros-card">
+                <div class="nosotros-icon-badge bg-warning bg-opacity-25 text-dark">👨‍👩‍👧‍👦</div>
+                <h4 class="fw-bold text-dark mb-3">Alquiler Realista para Todas las Familias</h4>
+                <p class="text-secondary mb-3" style="line-height: 1.65;">
+                    Sabemos que buscar departamento con hijos, en pareja o con mascotas suele ser difícil cuando los anuncios no especifican las condiciones reales. En <strong>My Home</strong> cada aviso detalla desde el primer día:
+                </p>
+                <ul class="list-unstyled small text-dark mb-0">
+                    <li class="mb-2">✔ <strong>Perfil familiar claro:</strong> Conoce de antemano si el inmueble recibe familias con hijos, parejas o personas solas.</li>
+                    <li class="mb-2">✔ <strong>Capacidad según número de hijos:</strong> Filtra departamentos acordes al espacio y dormitorios que tu familia necesita.</li>
+                    <li class="mb-0">✔ <strong>Convivencia y mascotas:</strong> Información transparente sobre cuántas mascotas se permiten y normas de áreas comunes.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white p-4 p-md-5 rounded-4 shadow-sm border text-center">
+        <h4 class="fw-bold text-dark mb-2">¿Buscas mudarte con tranquilidad en San Juan de Lurigancho?</h4>
+        <p class="text-muted mb-4 mx-auto" style="max-width: 640px;">
+            Explora departamentos verificados en Zárate, Campoy, Las Flores, Bayóvar, Canto Grande, Mangomarca, San Carlos y Caja de Agua.
+        </p>
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+            <a href="/?vista=buscar" class="btn btn-primary btn-lg fw-bold px-4">Buscar Vivienda Ahora</a>
+            <a href="/?vista=publicar"
+               onclick="return verificarAccesoPropietario(event);"
+               class="btn btn-outline-primary btn-lg fw-bold px-4">Soy Propietario y Quiero Publicar</a>
+        </div>
+    </div>
+</div>

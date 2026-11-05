@@ -1,0 +1,58 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'miscitas'}" class="container py-4">
+    <div class="bg-white p-4 rounded-3 shadow-sm">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom">
+            <div>
+                <span class="badge bg-primary mb-1">APARTADO PERSONAL DEL USUARIO</span>
+                <h4 class="fw-bold text-dark mb-0">📅 Mis Visitas Presenciales Agendadas en San Juan de Lurigancho</h4>
+                <p class="text-muted small mb-0">Aquí puedes consultar únicamente las citas que tú has agendado, dónde queda cada inmueble y en qué horario te esperan.</p>
+            </div>
+            <a href="/?vista=buscar" class="btn btn-outline-primary fw-bold">+ Agendar Otra Visita</a>
+        </div>
+
+        <div th:if="${#lists.isEmpty(misCitas)}" class="alert alert-info text-center py-4 mb-0">
+            <h5 class="fw-bold mb-1">Aún no tienes visitas agendadas en tu cuenta</h5>
+            <p class="small mb-3">Explora las propiedades disponibles en San Juan de Lurigancho y presiona "Agendar Visita" para reservar tu horario.</p>
+            <a href="/?vista=buscar" class="btn btn-primary fw-bold">Ir a Buscar Viviendas en SJL</a>
+        </div>
+
+        <div class="row g-3" th:if="${!#lists.isEmpty(misCitas)}">
+            <div class="col-md-6" th:each="mc : ${misCitas}">
+                <div class="card border-primary border-opacity-25 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="fw-bold text-primary mb-0" th:text="${mc.tituloInmueble}">Inmueble en SJL</h5>
+                            <span class="badge bg-success" th:text="${mc.estadoCita}">CONFIRMADA SIN CRUCE</span>
+                        </div>
+                        <hr class="my-2">
+                        <div class="mb-2">
+                            <strong>📍 ¿Dónde es la cita? (Dirección exacta):</strong><br>
+                            <span class="text-dark" th:text="${mc.direccionInmueble != null ? mc.direccionInmueble : mc.tituloInmueble}">Dirección en SJL</span>
+                        </div>
+                        <div class="mb-2">
+                            <strong>🕒 ¿A qué hora? (Horario reservado):</strong><br>
+                            <span class="badge bg-primary-subtle text-primary fs-6 mt-1" th:text="${mc.fechaHoraVisita}">Sábado 10:30 AM</span>
+                        </div>
+                        <div class="mb-2">
+                            <strong>👨‍👩‍👧‍👦 Grupo familiar con el que ingresarás:</strong><br>
+                            <span class="text-success fw-semibold" th:text="${mc.detalleMascotaInquilino}">Pareja: Sí | Hijos: No | Mascotas: No</span>
+                        </div>
+                        <div class="small text-muted pt-2 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <strong>Registrado a nombre de:</strong> <span th:text="${mc.nombreInquilino}"></span> |
+                                <strong>DNI:</strong> <span th:text="${mc.dniInquilino}"></span> |
+                                <strong>Teléfono:</strong> <span th:text="${mc.telefonoInquilino}"></span>
+                            </div>
+                            <form method="post" action="/visitas/cancelar" class="m-0">
+                                <input type="hidden" name="idCita" th:value="${mc.idCita}">
+                                <input type="hidden" name="origen" value="miscitas">
+                                <button type="submit" class="btn btn-sm btn-outline-danger fw-bold py-1 px-2">
+                                    🗑️ Cancelar Cita
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

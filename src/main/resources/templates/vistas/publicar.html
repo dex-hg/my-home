@@ -1,0 +1,197 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'publicar' and usuarioActual != null and usuarioActual.rol == 'PROPIETARIO'}" class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body p-4">
+                    <span class="badge bg-success mb-2">PANEL EXCLUSIVO — ROL PROPIETARIO</span>
+                    <h4 class="fw-bold text-primary mb-2">Publicar Propiedad en San Juan de Lurigancho</h4>
+                    <p class="text-muted small mb-3">Acredita la titularidad mediante Partida SUNARP o Carta Poder Legalizada y configura el perfil familiar, cantidad de hijos y mascotas permitidas.</p>
+                    <form method="post" action="/publicar" class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label small fw-bold">Título del Anuncio</label>
+                            <input type="text" name="titulo" class="form-control"
+                                   required minlength="5" maxlength="120"
+                                   title="Ingresa el título del anuncio (mínimo 5 caracteres)">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Zona de SJL</label>
+                            <select name="zonaSjl" class="form-select" required>
+                                <option value="Bayóvar">Bayóvar, SJL</option>
+                                <option value="Campoy">Campoy, SJL</option>
+                                <option value="Zárate">Zárate, SJL</option>
+                                <option value="Canto Grande">Canto Grande, SJL</option>
+                                <option value="Las Flores">Las Flores, SJL</option>
+                                <option value="Caja de Agua">Caja de Agua, SJL</option>
+                                <option value="Mangomarca">Mangomarca, SJL</option>
+                                <option value="San Carlos">San Carlos, SJL</option>
+                            </select>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label small fw-bold">Dirección y Referencia Exacta en SJL</label>
+                            <input type="text" name="direccionReferencia" class="form-control"
+                                   required minlength="8" maxlength="180"
+                                   title="Ingresa la dirección y referencia en San Juan de Lurigancho">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Alquiler (S/ /mes)</label>
+                            <input type="number" min="300" max="10000" step="10" name="precioMensualSoles" class="form-control"
+                                   required title="El precio mensual debe estar entre S/ 300 y S/ 10,000">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Garantía (S/)</label>
+                            <input type="number" min="0" max="20000" step="10" name="garantiaSoles" class="form-control"
+                                   required title="Ingresa un monto de garantía válido">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Área (m²)</label>
+                            <input type="number" min="20" max="500" name="areaM2" class="form-control"
+                                   required title="El área debe estar entre 20 m² y 500 m²">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Habitaciones</label>
+                            <input type="number" min="1" max="10" name="habitaciones" class="form-control"
+                                   required title="Ingresa entre 1 y 10 habitaciones">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Propietario o Representante</label>
+                            <input type="text" name="propietarioNombre" class="form-control bg-light"
+                                   th:value="${usuarioActual != null ? usuarioActual.nombreCompleto : ''}"
+                                   required minlength="3" maxlength="80"
+                                   pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ ]{3,80}"
+                                   oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ ]/g, '')"
+                                   title="Ingresa el nombre completo usando solo letras">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Sustento Documental</label>
+                            <select name="tipoAcreditacion" class="form-select" required>
+                                <option value="Partida Registral SUNARP">Partida Registral SUNARP</option>
+                                <option value="Carta Poder Legalizada + Recibo">Carta Poder Legalizada (Representante)</option>
+                                <option value="Hoja Resumen PU Municipal">Hoja Resumen PU Municipal SJL</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">N.° de Partida / Documento</label>
+                            <input type="text" name="codigoDocumento" class="form-control"
+                                   required minlength="4" maxlength="40"
+                                   title="Ingresa el código o número de partida registral / documento">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Perfil Familiar Aceptado</label>
+                            <select name="perfilFamiliar" class="form-select" required>
+                                <option value="Familia con hijos, pareja o persona sola">Familia con hijos, pareja o persona sola</option>
+                                <option value="Pareja o persona sola">Pareja o persona sola</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Máx. Hijos Permitidos</label>
+                            <input type="number" min="0" max="8" name="cantidadMaxHijos" class="form-control"
+                                   required title="Indica entre 0 y 8 hijos permitidos">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Máx. Mascotas</label>
+                            <input type="number" min="0" max="5" name="cantidadMaxMascotas" class="form-control"
+                                   required title="Indica entre 0 y 5 mascotas permitidas">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Tipo de Mascotas</label>
+                            <select name="especiePermitida" class="form-select" required>
+                                <option value="Perros y Gatos">Perros y Gatos</option>
+                                <option value="Solo Perros">Solo Perros</option>
+                                <option value="Solo Gatos">Solo Gatos</option>
+                                <option value="Sin mascotas">Sin mascotas</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small fw-bold">Modalidad de Alquiler</label>
+                            <select name="tipoOperacion" class="form-select" required>
+                                <option value="Alquiler">Alquiler Mensual</option>
+                                <option value="Alquiler Temporal">Estudio / Temporal</option>
+                            </select>
+                        </div>
+                        <div class="col-md-7">
+                            <label class="form-label small fw-bold">Fotografía del Inmueble</label>
+                            <select name="imagenUrl" class="form-select" required>
+                                <option value="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80">Departamento Familiar Moderno (Sala amplia)</option>
+                                <option value="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80">Departamento Iluminado (Acabados en madera)</option>
+                                <option value="https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80">Departamento Residencial en Condominio</option>
+                                <option value="https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=800&q=80">Casa Familiar con Patio Interior</option>
+                                <option value="https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=800&q=80">Dúplex Familiar de Estreno</option>
+                                <option value="https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=800&q=80">Estudio Ejecutivo Independiente</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">Normas de Convivencia en el Inmueble</label>
+                            <input type="text" name="reglaAreasComunes" class="form-control"
+                                   required minlength="6" maxlength="200"
+                                   title="Indica las normas de convivencia del inmueble">
+                        </div>
+                        <div class="col-12 d-grid">
+                            <button type="submit" class="btn btn-primary fw-bold py-2">Registrar Propiedad y Enviar Expediente</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6 d-flex flex-column gap-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="fw-bold text-primary mb-0">🏠 Propiedades Registradas y Estado de Validación</h5>
+                        <a href="/?vista=buscar" class="btn btn-sm btn-outline-primary fw-bold">Ver Catálogo →</a>
+                    </div>
+                    <p class="small text-muted mb-3">Inmuebles publicados en el sistema y estado de su expediente documental:</p>
+                    <div style="max-height: 260px; overflow-y: auto;">
+                        <div th:each="item : ${todosInmuebles}" class="border rounded-3 p-2 mb-2 bg-light small d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong class="text-dark" th:text="${item.titulo}"></strong>
+                                <div class="text-muted" th:text="${item.zonaSjl + ', SJL — S/ ' + item.precioMensualSoles + '/mes | Doc: ' + item.codigoDocumento}"></div>
+                            </div>
+                            <span class="badge"
+                                  th:classappend="${item.selloVerificacion == 'PROPIETARIO VERIFICADO' ? 'bg-success' : (item.selloVerificacion == 'REPRESENTANTE AUTORIZADO' ? 'bg-info text-dark' : 'bg-warning text-dark')}"
+                                  th:text="${item.selloVerificacion}"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="fw-bold text-primary mb-0">📅 Visitas Presenciales Agendadas sin Cruces</h5>
+                        <a href="/?vista=agenda" class="btn btn-sm btn-outline-success fw-bold">Abrir Pestaña Agenda →</a>
+                    </div>
+                    <p class="small text-muted mb-3">Agenda de interesados confirmados para visitar tus inmuebles en San Juan de Lurigancho:</p>
+                    <div th:each="c : ${citas}" class="border rounded-3 p-3 mb-2 bg-light small">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong class="text-dark" th:text="${c.tituloInmueble}"></strong>
+                            <span class="badge bg-success" th:text="${c.estadoCita}"></span>
+                        </div>
+                        <div>👤 <strong>Inquilino:</strong> <span th:text="${c.nombreInquilino + ' (DNI: ' + c.dniInquilino + ' | Tel: ' + c.telefonoInquilino + ')'}"></span></div>
+                        <div>📍 <strong>Dirección:</strong> <span th:text="${c.direccionInmueble != null ? c.direccionInmueble : c.tituloInmueble}"></span></div>
+                        <div>🕒 <strong>Horario reservado:</strong> <span class="fw-bold text-primary" th:text="${c.fechaHoraVisita}"></span></div>
+                        <div>👨‍👩‍👧‍👦 <strong>Grupo familiar declarado:</strong> <span class="text-success fw-semibold" th:text="${c.detalleMascotaInquilino}"></span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="fw-bold text-primary mb-0">⭐ Reseñas Verificadas de Inquilinos</h5>
+                        <span class="badge bg-warning text-dark">Reputación del Propietario</span>
+                    </div>
+                    <p class="small text-muted mb-3">Evaluaciones reales emitidas por inquilinos al finalizar contratos de arrendamiento:</p>
+                    <div th:each="r : ${resenas}" class="border-bottom py-2 small">
+                        <div class="d-flex justify-content-between">
+                            <strong th:text="${r.tituloInmueble}"></strong>
+                            <span class="badge bg-warning text-dark">★ <span th:text="${r.promedioSeisCriterios}"></span> / 5.0</span>
+                        </div>
+                        <div class="text-muted">Autor: <span th:text="${r.nombreAutor}"></span> | Contrato: <code th:text="${r.codigoContratoCerrado}"></code></div>
+                        <div th:text="${r.comentario}" class="fst-italic my-1"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

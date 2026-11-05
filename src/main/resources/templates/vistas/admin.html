@@ -1,0 +1,93 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'admin' and usuarioActual != null and usuarioActual.rol == 'ADMIN'}" class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body p-4">
+                    <span class="badge bg-dark mb-2">PANEL EXCLUSIVO — ROL ADMINISTRADOR</span>
+                    <h4 class="fw-bold text-dark mb-2">🛡️ Mesa de Validación Documental — Administrador</h4>
+                    <p class="small text-muted mb-3">Verifica los expedientes registrales en San Juan de Lurigancho y otorga con un clic el sello <strong>PROPIETARIO VERIFICADO</strong> (SUNARP), <strong>REPRESENTANTE AUTORIZADO</strong> (Carta Poder) o <strong>Rechaza</strong> documentos inválidos:</p>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered align-middle small">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Inmueble / Zona SJL</th>
+                                    <th>Sustento Documental</th>
+                                    <th>Estado Actual</th>
+                                    <th>Acción Documental</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="item : ${todosInmuebles}">
+                                    <td>
+                                        <strong th:text="${item.titulo}"></strong><br>
+                                        <span class="text-muted" th:text="${item.zonaSjl + ' — S/ ' + item.precioMensualSoles + '/mes'}"></span>
+                                    </td>
+                                    <td>
+                                        <span th:text="${item.tipoAcreditacion}"></span><br>
+                                        <code th:text="${item.codigoDocumento}"></code>
+                                    </td>
+                                    <td>
+                                        <span class="badge"
+                                              th:classappend="${item.selloVerificacion == 'PROPIETARIO VERIFICADO' ? 'bg-success' : (item.selloVerificacion == 'REPRESENTANTE AUTORIZADO' ? 'bg-info text-dark' : 'bg-warning text-dark')}"
+                                              th:text="${item.selloVerificacion}"></span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex gap-1 flex-wrap">
+                                            <form method="post" action="/admin/aprobar">
+                                                <input type="hidden" name="idInmueble" th:value="${item.idInmueble}">
+                                                <input type="hidden" name="sello" value="PROPIETARIO VERIFICADO">
+                                                <button type="submit" class="btn btn-xs btn-success py-1 px-2 small fw-bold">SUNARP</button>
+                                            </form>
+                                            <form method="post" action="/admin/aprobar">
+                                                <input type="hidden" name="idInmueble" th:value="${item.idInmueble}">
+                                                <input type="hidden" name="sello" value="REPRESENTANTE AUTORIZADO">
+                                                <button type="submit" class="btn btn-xs btn-info py-1 px-2 small fw-bold">Poder</button>
+                                            </form>
+                                            <form method="post" action="/admin/rechazar">
+                                                <input type="hidden" name="idInmueble" th:value="${item.idInmueble}">
+                                                <button type="submit" class="btn btn-xs btn-danger py-1 px-2 small fw-bold" title="Rechazar y eliminar por documento falso o inválido">Rechazar</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="fw-bold text-dark mb-0">⭐ Auditoría de Reseñas Verificadas</h5>
+                        <span class="badge bg-danger">Moderación Admin</span>
+                    </div>
+                    <p class="small text-muted mb-3">Supervisa las reseñas registradas y elimina cualquier reseña falsa o que incumpla las normas de convivencia:</p>
+
+                    <div th:if="${#lists.isEmpty(resenas)}" class="alert alert-light border small text-center">
+                        No hay reseñas registradas en este momento.
+                    </div>
+
+                    <div th:each="r : ${resenas}" class="border rounded-3 p-3 mb-3 bg-light small">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong class="text-primary" th:text="${r.tituloInmueble}"></strong>
+                            <span class="badge bg-warning text-dark">★ <span th:text="${r.promedioSeisCriterios}"></span> / 5.0</span>
+                        </div>
+                        <div class="text-muted mb-1">
+                            Autor: <strong th:text="${r.nombreAutor}"></strong> | Contrato: <code th:text="${r.codigoContratoCerrado}"></code>
+                        </div>
+                        <div th:text="${r.comentario}" class="fst-italic mb-2 text-dark"></div>
+                        <form method="post" action="/admin/resenas/eliminar" class="text-end">
+                            <input type="hidden" name="idResena" th:value="${r.idResena}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger fw-bold py-0 px-2">
+                                🗑️ Eliminar por reseña falsa
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

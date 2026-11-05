@@ -1,0 +1,479 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'buscar'}" class="container-fluid px-4 py-4">
+    <div class="row g-4">
+
+        <div class="col-lg-3">
+            <div class="sidebar-filtros shadow-sm">
+                <h4 class="fw-bold mb-3">Filtros</h4>
+                <form method="get" action="/">
+                    <input type="hidden" name="vista" value="buscar">
+
+                    <div class="mb-3">
+                        <label class="fw-bold mb-2 d-block">Tipo de Operación</label>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" name="tipoOp" id="opAlq" value="Alquiler"
+                                   th:checked="${tipoOpSel == 'Alquiler'}">
+                            <label class="form-check-label fw-bold" for="opAlq">Alquiler Mensual</label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" name="tipoOp" id="opTemp" value="Alquiler Temporal"
+                                   th:checked="${tipoOpSel == 'Alquiler Temporal'}">
+                            <label class="form-check-label fw-bold" for="opTemp">Estudio / Temporal</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="tipoOp" id="opTodos" value="TODOS"
+                                   th:checked="${tipoOpSel == 'TODOS'}">
+                            <label class="form-check-label fw-bold" for="opTodos">Ver Todos</label>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="fw-bold mb-1">Ubicación (Zona de SJL)</label>
+                        <select name="zona" class="form-select input-filtro-celeste">
+                            <option value="TODAS" th:selected="${zonaSel == 'TODAS'}">Todas las Zonas de SJL</option>
+                            <option value="Bayóvar" th:selected="${zonaSel == 'Bayóvar'}">Bayóvar, SJL</option>
+                            <option value="Campoy" th:selected="${zonaSel == 'Campoy'}">Urb. Campoy, SJL</option>
+                            <option value="Zárate" th:selected="${zonaSel == 'Zárate'}">Urb. Zárate, SJL</option>
+                            <option value="Canto Grande" th:selected="${zonaSel == 'Canto Grande'}">Canto Grande, SJL</option>
+                            <option value="Las Flores" th:selected="${zonaSel == 'Las Flores'}">Las Flores, SJL</option>
+                            <option value="Caja de Agua" th:selected="${zonaSel == 'Caja de Agua'}">Caja de Agua, SJL</option>
+                            <option value="Mangomarca" th:selected="${zonaSel == 'Mangomarca'}">Mangomarca, SJL</option>
+                            <option value="San Carlos" th:selected="${zonaSel == 'San Carlos'}">San Carlos, SJL</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="fw-bold mb-1">Precio Máximo (S/ /mes)</label>
+                        <input type="number" min="300" max="10000" step="50" name="presupuestoMax"
+                               class="form-control input-filtro-celeste"
+                               title="Ingresa un monto entre S/ 300 y S/ 10,000"
+                               th:value="${presupuestoSel}">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="fw-bold mb-1">Habitaciones</label>
+                        <select name="habitaciones" class="form-select input-filtro-celeste">
+                            <option value="" th:selected="${habitacionesSel == null}">Cualquiera</option>
+                            <option value="1" th:selected="${habitacionesSel == 1}">1 Habitación</option>
+                            <option value="2" th:selected="${habitacionesSel == 2}">2 Habitaciones</option>
+                            <option value="3" th:selected="${habitacionesSel == 3}">3 o más Habitaciones</option>
+                        </select>
+                    </div>
+
+                    <hr>
+                    <div class="small fw-bold text-primary mb-2">👨‍👩‍👧‍👦 PERFIL FAMILIAR Y CONVIVENCIA</div>
+
+                    <div class="mb-3">
+                        <label class="fw-bold small mb-1">¿Con quiénes ingresas?</label>
+                        <select name="perfilFamiliar" class="form-select form-select-sm input-filtro-celeste">
+                            <option value="TODOS" th:selected="${perfilSel == 'TODOS'}">Cualquier perfil (Solo, Pareja o Familia)</option>
+                            <option value="persona sola" th:selected="${perfilSel == 'persona sola'}">Persona sola</option>
+                            <option value="pareja" th:selected="${perfilSel == 'pareja'}">En pareja</option>
+                            <option value="Familia con hijos" th:selected="${perfilSel == 'Familia con hijos'}">En pareja o familia con hijos</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="fw-bold small mb-1">¿Cuántos hijos ingresarán?</label>
+                        <select name="cantidadHijos" class="form-select form-select-sm input-filtro-celeste">
+                            <option value="" th:selected="${hijosSel == null}">Cualquiera</option>
+                            <option value="0" th:selected="${hijosSel == 0}">Sin hijos (0)</option>
+                            <option value="1" th:selected="${hijosSel == 1}">1 hijo</option>
+                            <option value="2" th:selected="${hijosSel == 2}">2 hijos</option>
+                            <option value="3" th:selected="${hijosSel == 3}">3 o más hijos</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="fw-bold small mb-1">¿Cuántas mascotas tienen?</label>
+                        <select name="cantidadMascotas" class="form-select form-select-sm input-filtro-celeste">
+                            <option value="" th:selected="${mascotasSel == null}">Cualquiera</option>
+                            <option value="0" th:selected="${mascotasSel == 0}">Sin mascotas (0)</option>
+                            <option value="1" th:selected="${mascotasSel == 1}">1 mascota</option>
+                            <option value="2" th:selected="${mascotasSel == 2}">2 o más mascotas</option>
+                        </select>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="soloVerificados" value="true" id="chkVerif"
+                               th:checked="${soloVerificadosSel}">
+                        <label class="form-check-label small fw-bold" for="chkVerif">
+                            Solo con sello SUNARP / Carta Poder
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn-aplicar-filtros mb-2">Aplicar Filtros</button>
+                    <a href="/?vista=buscar&tipoOp=TODOS" class="btn btn-outline-secondary btn-sm w-100 fw-bold">Restablecer Filtros</a>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-9">
+            <div class="bg-white p-4 rounded-3 shadow-sm">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                    <h4 class="fw-bold mb-0">
+                        Resultados (<span th:text="${totalFiltrados}">15</span> de <span th:text="${totalInmuebles}">15</span> Propiedades en San Juan de Lurigancho)
+                    </h4>
+                    <span class="badge bg-success px-3 py-2">
+                        ✔ Alquiler Mensual Real en Soles (S/) y Verificación Documental SJL
+                    </span>
+                </div>
+
+                <div th:if="${#lists.isEmpty(inmuebles)}" class="alert alert-warning text-center py-4">
+                    <h5 class="fw-bold mb-1">No se encontraron propiedades con esos criterios exactos</h5>
+                    <p class="small mb-2">Prueba ampliando el presupuesto máximo o seleccionando "Todas las Zonas de SJL".</p>
+                    <a href="/?vista=buscar&tipoOp=TODOS" class="btn btn-sm btn-primary fw-bold">Ver las 15 Propiedades Disponibles</a>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-md-6 col-xl-4" th:each="inm : ${inmuebles}">
+                        <div class="prop-card-boceto">
+                            <div class="position-relative">
+                                <img th:src="${inm.imagenUrl}" class="prop-card-img" alt="Foto Inmueble SJL">
+                                <span class="position-absolute top-0 start-0 m-2 badge rounded-pill px-2 py-1 shadow-sm"
+                                      th:classappend="${inm.selloVerificacion == 'PROPIETARIO VERIFICADO' ? 'badge-sello-verde' : (inm.selloVerificacion == 'REPRESENTANTE AUTORIZADO' ? 'badge-sello-azul' : 'badge-sello-ambar')}"
+                                      th:text="${inm.selloVerificacion}">PROPIETARIO VERIFICADO</span>
+                                <span class="position-absolute bottom-0 end-0 m-2 badge bg-dark bg-opacity-75 text-warning">
+                                    ★ <span th:text="${inm.promedioResenas}">4.9</span>
+                                </span>
+                            </div>
+
+                            <div class="prop-card-body">
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div class="precio-boceto">
+                                            S/ <span th:text="${#numbers.formatDecimal(inm.precioMensualSoles, 1, 'COMMA', 0, 'POINT')}">1,250</span> /mes
+                                        </div>
+                                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle"
+                                              th:text="${inm.tipoOperacion}">Alquiler</span>
+                                    </div>
+                                    <div class="titulo-boceto mt-1" th:text="${inm.titulo}">Departamento en Bayóvar</div>
+                                    <div class="ubicacion-boceto mb-2">
+                                        <span>📍</span>
+                                        <span th:text="${inm.zonaSjl + ', SJL'}">Bayóvar, SJL</span>
+                                        <span class="ms-auto badge bg-secondary bg-opacity-25 text-dark"
+                                              th:text="${inm.habitaciones + ' Hab. | ' + inm.areaM2 + ' m²'}">3 Hab.</span>
+                                    </div>
+                                    <div class="small text-primary fw-semibold mb-1">
+                                        👨‍👩‍👧‍👦 <span th:text="${inm.perfilFamiliar + (inm.cantidadMaxHijos > 0 ? ' (Hasta ' + inm.cantidadMaxHijos + (inm.cantidadMaxHijos == 1 ? ' hijo)' : ' hijos)') : ' (Sin hijos)')}"></span>
+                                    </div>
+                                    <div class="small text-success fw-semibold mb-2">
+                                        🐾 <span th:text="${inm.cantidadMaxMascotas > 0 ? 'Acepta hasta ' + inm.cantidadMaxMascotas + (inm.cantidadMaxMascotas == 1 ? ' mascota (' : ' mascotas (') + inm.especiePermitida + ')' : 'Sin mascotas'}"></span>
+                                    </div>
+                                    <div class="small text-muted mb-3">
+                                        📄 <span th:text="${inm.tipoAcreditacion}"></span> (<code th:text="${inm.codigoDocumento}"></code>)
+                                    </div>
+                                </div>
+
+                                <div class="d-flex gap-1 pt-2 border-top">
+                                    <button type="button" class="btn btn-sm btn-outline-primary fw-bold flex-fill"
+                                            data-bs-toggle="modal"
+                                            th:data-bs-target="${'#modalDetalle' + inm.idInmueble}">
+                                        Ver Ficha
+                                    </button>
+                                    <button th:if="${inm.selloVerificacion.contains('PENDIENTE')}"
+                                            type="button" class="btn btn-sm btn-secondary fw-bold flex-fill"
+                                            onclick="alert('Atención: Este inmueble aún está Pendiente de Validación por el Administrador. Solo se podrán agendar visitas cuando el Administrador verifique su documento.');">
+                                        🔒 En Validación
+                                    </button>
+                                    <button th:if="${!inm.selloVerificacion.contains('PENDIENTE') and usuarioActual != null}"
+                                            type="button" class="btn btn-sm btn-primary fw-bold flex-fill"
+                                            data-bs-toggle="modal"
+                                            th:data-bs-target="${'#modalVisita' + inm.idInmueble}">
+                                        Agendar Visita
+                                    </button>
+                                    <button th:if="${!inm.selloVerificacion.contains('PENDIENTE') and usuarioActual == null}"
+                                            type="button" class="btn btn-sm btn-primary fw-bold flex-fill"
+                                            onclick="return exigirInicioSesionParaCita(event);">
+                                        Agendar Visita
+                                    </button>
+                                    <button th:if="${!inm.selloVerificacion.contains('PENDIENTE') and usuarioActual != null}"
+                                            type="button" class="btn btn-sm btn-warning fw-bold"
+                                            title="Calificar en 6 criterios"
+                                            data-bs-toggle="modal"
+                                            th:data-bs-target="${'#modalResena' + inm.idInmueble}">
+                                        ★ Calificar
+                                    </button>
+                                    <button th:if="${!inm.selloVerificacion.contains('PENDIENTE') and usuarioActual == null}"
+                                            type="button" class="btn btn-sm btn-warning fw-bold"
+                                            title="Calificar en 6 criterios"
+                                            onclick="return exigirInicioSesionParaCita(event);">
+                                        ★ Calificar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="modal fade" th:id="${'modalDetalle' + inm.idInmueble}" tabindex="-1">
+                            <div class="modal-dialog modal-lg modal-dialog-centered">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-primary text-white">
+                                        <h5 class="modal-title fw-bold" th:text="${inm.titulo + ' — ' + inm.zonaSjl + ', SJL'}"></h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <img th:src="${inm.imagenUrl}" class="img-fluid rounded-3 mb-2" alt="Foto">
+                                                <div class="p-2 bg-light rounded border small">
+                                                    <strong>Dirección Referencial en SJL:</strong><br>
+                                                    <span th:text="${inm.direccionReferencia}"></span>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <span class="badge mb-2"
+                                                      th:classappend="${inm.selloVerificacion.contains('PENDIENTE') ? 'bg-warning text-dark' : 'bg-success'}"
+                                                      th:text="${inm.selloVerificacion}"></span>
+                                                <h4 class="fw-bold text-primary">S/ <span th:text="${inm.precioMensualSoles}"></span> /mes</h4>
+                                                <p class="small text-muted mb-2">Garantía solicitada: S/ <span th:text="${inm.garantiaSoles}"></span> (1x1 transparente)</p>
+                                                <ul class="list-group list-group-flush small mb-3">
+                                                    <li class="list-group-item px-0"><strong>Titular / Representante:</strong> <span th:text="${inm.propietarioNombre}"></span></li>
+                                                    <li class="list-group-item px-0"><strong>Sustento Documental:</strong> <span th:text="${inm.tipoAcreditacion}"></span> (<code th:text="${inm.codigoDocumento}"></code>)</li>
+                                                    <li class="list-group-item px-0"><strong>Distribución:</strong> <span th:text="${inm.areaM2 + ' m² | ' + inm.habitaciones + ' Habitaciones'}"></span></li>
+                                                    <li class="list-group-item px-0"><strong>Perfil Familiar Aceptado:</strong> <span th:text="${inm.perfilFamiliar + (inm.cantidadMaxHijos > 0 ? ' (Hasta ' + inm.cantidadMaxHijos + (inm.cantidadMaxHijos == 1 ? ' hijo)' : ' hijos)') : ' (Sin hijos)')}"></span></li>
+                                                    <li class="list-group-item px-0"><strong>Mascotas Permitidas:</strong> <span th:text="${inm.cantidadMaxMascotas > 0 ? 'Hasta ' + inm.cantidadMaxMascotas + ' (' + inm.especiePermitida + ')' : 'Sin mascotas'}"></span></li>
+                                                    <li class="list-group-item px-0"><strong>Normas de Convivencia:</strong> <span th:text="${inm.reglaAreasComunes}"></span></li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                        <div class="mt-3 pt-3 border-top">
+                                            <h6 class="fw-bold text-dark mb-2">⭐ Reseñas Verificadas de Inquilinos sobre este Inmueble</h6>
+                                            <div th:each="r : ${resenas}" th:if="${r.idInmueble == inm.idInmueble}" class="p-2 mb-2 bg-light rounded border small">
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <strong class="text-primary" th:text="${r.nombreAutor}">Autor</strong>
+                                                    <span class="badge bg-warning text-dark">★ <span th:text="${r.promedioSeisCriterios}"></span> / 5.0</span>
+                                                </div>
+                                                <div class="text-muted" style="font-size: 0.78rem;">Contrato verificado: <code th:text="${r.codigoContratoCerrado}"></code></div>
+                                                <div class="fst-italic text-dark mt-1" th:text="${r.comentario}">Comentario</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                                        <button th:if="${inm.selloVerificacion.contains('PENDIENTE')}"
+                                                type="button" class="btn btn-secondary fw-bold" disabled>
+                                            🔒 Pendiente de aprobación por el Administrador
+                                        </button>
+                                        <button th:if="${!inm.selloVerificacion.contains('PENDIENTE') and usuarioActual != null}"
+                                                type="button" class="btn btn-primary fw-bold" data-bs-toggle="modal"
+                                                th:data-bs-target="${'#modalVisita' + inm.idInmueble}">
+                                            Agendar Visita Presencial
+                                        </button>
+                                        <button th:if="${!inm.selloVerificacion.contains('PENDIENTE') and usuarioActual == null}"
+                                                type="button" class="btn btn-primary fw-bold"
+                                                onclick="return exigirInicioSesionParaCita(event);">
+                                            Agendar Visita Presencial
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="modal fade" th:id="${'modalVisita' + inm.idInmueble}" tabindex="-1">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content">
+                                    <form method="post" action="/visitas/agendar">
+                                        <div class="modal-header bg-primary text-white">
+                                            <h5 class="modal-title fw-bold">Agendar Visita Sin Cruces</h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <input type="hidden" name="idInmueble" th:value="${inm.idInmueble}">
+                                            <input type="hidden" name="tituloInmueble" th:value="${inm.titulo + ' (' + inm.zonaSjl + ', SJL)'}">
+                                            <input type="hidden" name="direccionInmueble" th:value="${inm.direccionReferencia + ' — ' + inm.zonaSjl + ', SJL'}">
+                                            <div class="alert alert-info py-2 small">
+                                                Inmueble: <strong th:text="${inm.titulo + ' - S/ ' + inm.precioMensualSoles + '/mes'}"></strong><br>
+                                                <span>📍 <span th:text="${inm.direccionReferencia}"></span></span>
+                                            </div>
+                                            <div class="mb-2">
+                                                <label class="form-label small fw-bold">Tu Nombre Completo (Cuenta verificada)</label>
+                                                <input type="text" name="nombreInquilino" class="form-control bg-light"
+                                                       th:value="${usuarioActual != null ? usuarioActual.nombreCompleto : ''}"
+                                                       th:readonly="${usuarioActual != null and usuarioActual.nombreCompleto != null}"
+                                                       required minlength="3" maxlength="80"
+                                                       pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ ]{3,80}"
+                                                       oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ ]/g, '')"
+                                                       title="Ingresa tu nombre y apellidos usando solo letras">
+                                            </div>
+                                            <div class="row g-2 mb-2">
+                                                <div class="col-6">
+                                                    <label class="form-label small fw-bold">DNI (8 dígitos)</label>
+                                                    <input type="text" name="dniInquilino" class="form-control bg-light"
+                                                           th:value="${usuarioActual != null and usuarioActual.dni != null and #strings.length(usuarioActual.dni) == 8 ? usuarioActual.dni : ''}"
+                                                           th:readonly="${usuarioActual != null and usuarioActual.dni != null and #strings.length(usuarioActual.dni) == 8}"
+                                                           required minlength="8" maxlength="8"
+                                                           pattern="[0-9]{8}" inputmode="numeric"
+                                                           oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 8)"
+                                                           title="El DNI debe contener exactamente 8 números">
+                                                </div>
+                                                <div class="col-6">
+                                                    <label class="form-label small fw-bold">Teléfono / WhatsApp (9 dígitos)</label>
+                                                    <input type="text" name="telefonoInquilino" class="form-control"
+                                                           required minlength="9" maxlength="9"
+                                                           pattern="[0-9]{9}" inputmode="numeric"
+                                                           oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 9)"
+                                                           title="El teléfono debe tener exactamente 9 dígitos numéricos">
+                                                </div>
+                                            </div>
+                                            <div class="mb-2">
+                                                <label class="form-label small fw-bold">Horario Disponible (Reserva Exclusiva)</label>
+                                                <select name="fechaHoraVisita" class="form-select" required>
+                                                    <option value="Sábado 10:30 AM - 11:15 AM">Sábado 10:30 AM - 11:15 AM</option>
+                                                    <option value="Sábado 03:30 PM - 04:15 PM">Sábado 03:30 PM - 04:15 PM</option>
+                                                    <option value="Domingo 11:00 AM - 11:45 AM">Domingo 11:00 AM - 11:45 AM</option>
+                                                    <option value="Domingo 04:00 PM - 04:45 PM">Domingo 04:00 PM - 04:45 PM</option>
+                                                </select>
+                                            </div>
+
+                                            <div class="p-3 bg-light rounded-3 border mt-3">
+                                                <div class="small fw-bold text-primary mb-2">👨‍👩‍👧‍👦 ¿Con quiénes habitarás el inmueble?</div>
+
+                                                <div class="row g-2 align-items-center mb-2">
+                                                    <div class="col-6">
+                                                        <label class="form-label small fw-bold mb-0">¿Ingresarás con pareja?</label>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <select name="conPareja" class="form-select form-select-sm">
+                                                            <option value="No">No</option>
+                                                            <option value="Sí">Sí</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+
+                                                <div class="row g-2 align-items-center mb-2">
+                                                    <div class="col-6">
+                                                        <label class="form-label small fw-bold mb-0">¿Ingresarás con hijos?</label>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <select name="tieneHijos" class="form-select form-select-sm"
+                                                                onchange="mostrarOcultarCantidad(this, '.bloque-cantidad-hijos')">
+                                                            <option value="No">No</option>
+                                                            <option value="Sí">Sí</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+
+                                                <div class="row g-2 align-items-center mb-2 bloque-cantidad-hijos" style="display: none;">
+                                                    <div class="col-6 ps-3">
+                                                        <label class="form-label small text-primary fw-bold mb-0">↳ ¿Cuántos hijos?</label>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <select name="cantidadHijosCita" class="form-select form-select-sm border-primary">
+                                                            <option value="1">1 hijo</option>
+                                                            <option value="2">2 hijos</option>
+                                                            <option value="3">3 hijos</option>
+                                                            <option value="4">4 o más hijos</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+
+                                                <div class="row g-2 align-items-center">
+                                                    <div class="col-6">
+                                                        <label class="form-label small fw-bold mb-0">¿Ingresarás con mascotas?</label>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <select name="tieneMascotas" class="form-select form-select-sm"
+                                                                onchange="mostrarOcultarCantidad(this, '.bloque-cantidad-mascotas')">
+                                                            <option value="No">No</option>
+                                                            <option value="Sí">Sí</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+
+                                                <div class="row g-2 align-items-center mt-2 bloque-cantidad-mascotas" style="display: none;">
+                                                    <div class="col-6 ps-3">
+                                                        <label class="form-label small text-success fw-bold mb-0">↳ ¿Cuántas mascotas?</label>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <select name="cantidadMascotasCita" class="form-select form-select-sm border-success">
+                                                            <option value="1">1 mascota</option>
+                                                            <option value="2">2 mascotas</option>
+                                                            <option value="3">3 mascotas</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                            <button type="submit" class="btn btn-primary fw-bold">Confirmar Visita en SJL</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="modal fade" th:id="${'modalResena' + inm.idInmueble}" tabindex="-1">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content">
+                                    <form method="post" action="/resenas/publicar">
+                                        <div class="modal-header bg-warning text-dark">
+                                            <h5 class="modal-title fw-bold">★ Evaluar Alquiler en 6 Criterios</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <input type="hidden" name="idInmueble" th:value="${inm.idInmueble}">
+                                            <input type="hidden" name="tituloInmueble" th:value="${inm.titulo + ' (' + inm.zonaSjl + ')'}">
+                                            <div class="row g-2 mb-2">
+                                                <div class="col-7">
+                                                    <label class="form-label small fw-bold">Autor de la Reseña</label>
+                                                    <input type="text" name="nombreAutor" class="form-control form-control-sm bg-light"
+                                                           th:value="${usuarioActual != null ? usuarioActual.nombreCompleto : ''}"
+                                                           th:readonly="${usuarioActual != null and usuarioActual.nombreCompleto != null}"
+                                                           required minlength="3" maxlength="80"
+                                                           pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ ]{3,80}"
+                                                           oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ ]/g, '')"
+                                                           title="Ingresa tu nombre usando solo letras">
+                                                </div>
+                                                <div class="col-5">
+                                                    <label class="form-label small fw-bold">Código de Contrato</label>
+                                                    <input type="text" name="codigoContratoCerrado" class="form-control form-control-sm"
+                                                           required minlength="4" maxlength="30"
+                                                           title="Ingresa el código del contrato">
+                                                </div>
+                                            </div>
+                                            <div class="row g-2 mb-2">
+                                                <div class="col-4">
+                                                    <label class="small">1. Comunicación (1-5)</label>
+                                                    <input type="number" min="1" max="5" name="ptsComunicacion" class="form-control form-control-sm" required title="Califica del 1 al 5">
+                                                </div>
+                                                <div class="col-4">
+                                                    <label class="small">2. Veracidad Fotos (1-5)</label>
+                                                    <input type="number" min="1" max="5" name="ptsVeracidadFotos" class="form-control form-control-sm" required title="Califica del 1 al 5">
+                                                </div>
+                                                <div class="col-4">
+                                                    <label class="small">3. Trato Familiar (1-5)</label>
+                                                    <input type="number" min="1" max="5" name="ptsTratoMascotas" class="form-control form-control-sm" required title="Califica del 1 al 5">
+                                                </div>
+                                                <div class="col-4">
+                                                    <label class="small">4. Instalaciones (1-5)</label>
+                                                    <input type="number" min="1" max="5" name="ptsInstalaciones" class="form-control form-control-sm" required title="Califica del 1 al 5">
+                                                </div>
+                                                <div class="col-4">
+                                                    <label class="small">5. Seguridad SJL (1-5)</label>
+                                                    <input type="number" min="1" max="5" name="ptsSeguridadRuidoSjl" class="form-control form-control-sm" required title="Califica del 1 al 5">
+                                                </div>
+                                                <div class="col-4">
+                                                    <label class="small">6. Cumplimiento (1-5)</label>
+                                                    <input type="number" min="1" max="5" name="ptsCumplimiento" class="form-control form-control-sm" required title="Califica del 1 al 5">
+                                                </div>
+                                            </div>
+                                            <div class="mb-2">
+                                                <label class="form-label small fw-bold">Comentario Verificado</label>
+                                                <textarea name="comentario" rows="2" class="form-control form-control-sm"
+                                                          required minlength="10" maxlength="300"
+                                                          title="Escribe un comentario de al menos 10 caracteres"></textarea>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="submit" class="btn btn-warning fw-bold w-100">Publicar Reseña Verificada</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

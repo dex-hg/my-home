@@ -91,7 +91,7 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         inmuebles.saveAndFlush(inmueble);
         String pagina = navegador.perform(get("/"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
-        var coincidencia = Pattern.compile("var props = (\\[.*\\]);").matcher(pagina);
+        var coincidencia = Pattern.compile("const inmueblesMapa = (\\[.*\\]);").matcher(pagina);
         assertThat(coincidencia.find()).isTrue();
         var datos = JsonMapper.builder().build().readTree(coincidencia.group(1)).get(0);
         assertThat(datos.get("titulo").asString()).startsWith("&lt;img").doesNotContain("<img");

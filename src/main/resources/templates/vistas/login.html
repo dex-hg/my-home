@@ -1,0 +1,38 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'login'}" class="container py-4">
+    <div class="auth-card-boceto">
+        <div class="d-flex align-items-center justify-content-center gap-3 mb-3">
+            <span class="brand-logo-circle" style="width: 58px; height: 58px;">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 3L2 12h3v8h5v-6h4v6h5v-8h3L12 3z"/>
+                </svg>
+            </span>
+            <span class="fs-4 fw-bold text-secondary">My Home</span>
+        </div>
+
+        <h2 class="auth-title">Inicia sesión</h2>
+        <div class="auth-subtitle">Accede según tu rol en San Juan de Lurigancho</div>
+
+        <form method="post" action="/login">
+            <label class="fw-bold small mb-1">Correo Electrónico</label>
+            <div class="input-group-boceto">
+                <span class="icon-box-white">✉️</span>
+                <input type="email" name="correo" id="loginCorreo" required
+                       title="Ingresa un correo electrónico válido con @">
+            </div>
+
+            <label class="fw-bold small mb-1">Contraseña</label>
+            <div class="input-group-boceto">
+                <span class="icon-box-white">🔒</span>
+                <input type="password" name="password" id="loginPass" required minlength="4"
+                       title="Ingresa tu contraseña">
+            </div>
+
+            <button type="submit" class="btn-auth-submit">Ingresar</button>
+        </form>
+
+        <div class="text-center mt-3 fw-bold">
+            <span>¿No tienes cuenta aún?</span>
+            <a href="/?vista=registro" class="ms-2 text-primary text-decoration-none">Crea una cuenta</a>
+        </div>
+    </div>
+</div>

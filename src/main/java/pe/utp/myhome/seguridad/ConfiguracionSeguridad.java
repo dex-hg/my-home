@@ -41,7 +41,8 @@ public class ConfiguracionSeguridad {
                 .csrf(configuracion -> configuracion.requireCsrfProtectionMatcher(origen::requiereToken))
                 .authorizeHttpRequests(permisos -> permisos
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/", "/sesion/csrf", "/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/", "/sesion/csrf", "/css/**", "/js/**",
+                                "/images/**", "/webjars/**", "/favicon.ico").permitAll()
                         .requestMatchers(HttpMethod.POST, "/registro", "/login").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/publicar").hasRole("PROPIETARIO")

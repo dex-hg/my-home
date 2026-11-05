@@ -1,0 +1,75 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'inicio'}">
+    <section class="hero-panoramico">
+        <div class="container">
+            <span class="badge bg-primary px-3 py-2 mb-2 fs-6">ALQUILER RESIDENCIAL VERIFICADO — SAN JUAN DE LURIGANCHO</span>
+            <h1 class="display-5 fw-bold mb-3">Alquiler Seguro, Verificado y para Toda la Familia en SJL</h1>
+            <p class="lead mb-4 mx-auto" style="max-width: 780px;">
+                Conectamos propietarios acreditados con Partida SUNARP o Carta Poder Legalizada con familias, parejas e inquilinos en Zárate, Las Flores, Bayóvar, Canto Grande, Campoy, Mangomarca, San Carlos y Caja de Agua.
+            </p>
+            <div class="d-flex justify-content-center gap-3">
+                <a href="/?vista=buscar" class="btn btn-primary btn-lg fw-bold px-4 shadow">Explorar Propiedades en SJL</a>
+                <a href="/?vista=publicar"
+                   onclick="return verificarAccesoPropietario(event);"
+                   class="btn btn-light btn-lg fw-bold px-4 shadow">Publicar mi Inmueble</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="bg-white py-5 border-bottom">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-3">
+                    <a href="/?vista=buscar" class="text-decoration-none d-block feature-box-boceto">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="#111827">
+                            <path d="M12 3L2 12h3v9h5v-6h4v6h5v-9h3L12 3zm0 2.84L18 11.2V19h-2v-6H8v6H6v-7.8l6-5.36z"/>
+                        </svg>
+                        <div class="feature-title-serif">Propiedades verificadas</div>
+                        <div class="feature-sub-bold">en todo San Juan de Lurigancho</div>
+                    </a>
+                </div>
+                <div class="col-md-3">
+                    <a href="/?vista=buscar" class="text-decoration-none d-block feature-box-boceto">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            <path d="M9 12l2 2 4-4"/>
+                        </svg>
+                        <div class="feature-title-serif">Filtros Personalizados</div>
+                        <div class="feature-sub-bold">Por familia, hijos, pareja y convivencia</div>
+                    </a>
+                </div>
+                <div class="col-md-3">
+                    <a href="#seccionMapaSjl" class="text-decoration-none d-block feature-box-boceto">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2">
+                            <path d="M12 21s-7-6.5-7-12a7 7 0 1 1 14 0c0 5.5-7 12-7 12z"/>
+                            <circle cx="12" cy="9" r="2.5"/>
+                        </svg>
+                        <div class="feature-title-serif">Mapa interactivo</div>
+                        <div class="feature-sub-bold">y ubicación exacta en SJL</div>
+                    </a>
+                </div>
+                <div class="col-md-3">
+                    <a href="/?vista=publicar"
+                       onclick="return verificarAccesoPropietario(event);"
+                       class="text-decoration-none d-block feature-box-boceto">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2">
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                        </svg>
+                        <div class="feature-title-serif">Publica tu propiedad</div>
+                        <div class="feature-sub-bold">de forma fácil y rápida</div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="seccionMapaSjl" class="container py-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+            <div>
+                <h4 class="fw-bold mb-1">📍 Mapa Interactivo de Propiedades Verificadas en San Juan de Lurigancho</h4>
+                <p class="text-muted small mb-0">Haz clic sobre cualquier marcador en Bayóvar, Canto Grande, Las Flores, Zárate, Campoy, Mangomarca, San Carlos o Caja de Agua para ver el alquiler mensual, perfil familiar e información de convivencia.</p>
+            </div>
+            <a href="/?vista=buscar" class="btn btn-outline-primary fw-bold">Ir al Buscador Completo →</a>
+        </div>
+        <div id="mapaSjl" class="shadow-sm"></div>
+    </section>
+</div>
