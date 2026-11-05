@@ -75,9 +75,8 @@ class ArranquePostgresqlTest {
     private List<String> argumentos(String url) {
         return new ArrayList<>(List.of("--spring.main.web-application-type=none", "--spring.datasource.url=" + url,
                 "--spring.datasource.username=auditor_pruebas", "--spring.datasource.password=",
-                "--spring.datasource.driver-class-name=org.postgresql.Driver", "--spring.flyway.enabled=true",
+                "--spring.flyway.enabled=true",
                 "--spring.flyway.baseline-on-migrate=false", "--spring.jpa.hibernate.ddl-auto=validate",
-                "--spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect",
                 "--myhome.verificar-esquema=true", "--logging.level.root=ERROR", "--spring.main.banner-mode=off"));
     }
 

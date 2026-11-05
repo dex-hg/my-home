@@ -11,7 +11,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -24,26 +23,28 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import pe.utp.myhome.cuenta.RepositorioRoles;
-import pe.utp.myhome.model.Inmueble;
-import pe.utp.myhome.model.Usuario;
-import pe.utp.myhome.repository.*;
+import pe.utp.myhome.cuenta.RepositorioUsuarios;
+import pe.utp.myhome.cuenta.Usuario;
+import pe.utp.myhome.inmuebles.Inmueble;
+import pe.utp.myhome.inmuebles.RepositorioInmuebles;
 import pe.utp.myhome.resenas.RepositorioAcreditaciones;
+import pe.utp.myhome.resenas.RepositorioResenas;
 import pe.utp.myhome.seguridad.UsuarioAutenticado;
+import pe.utp.myhome.visitas.RepositorioCitas;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 
-@SpringBootTest
+@SpringBootTest(classes = {MyHomeApplication.class, PruebasBackendBase.CodificacionPruebas.class})
 @ActiveProfiles("pruebas")
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
-@Import(PruebasBackendBase.CodificacionPruebas.class)
 public abstract class PruebasBackendBase {
     protected static final String CLAVE = UUID.randomUUID().toString();
     private static final AtomicInteger DOCUMENTOS = new AtomicInteger(90000000);
     @Autowired protected MockMvc navegador;
     @Autowired protected JdbcTemplate consultas;
-    @Autowired protected UsuarioRepository usuarios;
-    @Autowired protected InmuebleRepository inmuebles;
-    @Autowired protected CitaVisitaRepository citas;
-    @Autowired protected ResenaRepository resenas;
+    @Autowired protected RepositorioUsuarios usuarios;
+    @Autowired protected RepositorioInmuebles inmuebles;
+    @Autowired protected RepositorioCitas citas;
+    @Autowired protected RepositorioResenas resenas;
     @Autowired protected RepositorioAcreditaciones acreditaciones;
     @Autowired protected RepositorioRoles roles;
     @Autowired protected PasswordEncoder codificador;
