@@ -1,0 +1,61 @@
+package pe.utp.myhome.seguridad;
+
+import jakarta.servlet.DispatcherType;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.savedrequest.NullRequestCache;
+
+@Configuration
+public class ConfiguracionSeguridad {
+    @Bean
+    public PasswordEncoder codificadorContrasenas() { return new BCryptPasswordEncoder(12); }
+
+    @Bean
+    public AuthenticationManager autenticador(ServicioIdentidad identidades, PasswordEncoder codificador) {
+        DaoAuthenticationProvider proveedor = new DaoAuthenticationProvider();
+        proveedor.setUserDetailsService(identidades);
+        proveedor.setPasswordEncoder(codificador);
+        return new ProviderManager(proveedor);
+    }
+
+    @Bean
+    public SecurityContextRepository repositorioContexto() { return new HttpSessionSecurityContextRepository(); }
+
+    @Bean
+    @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+    public SecurityFilterChain filtros(HttpSecurity http, ProteccionOrigen origen,
+                                      SecurityContextRepository contexto) throws Exception {
+        return http
+                .securityContext(configuracion -> configuracion.securityContextRepository(contexto))
+                .csrf(configuracion -> configuracion.requireCsrfProtectionMatcher(origen::requiereToken))
+                .authorizeHttpRequests(permisos -> permisos
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/", "/sesion/csrf", "/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/registro", "/login").permitAll()
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/publicar").hasRole("PROPIETARIO")
+                        .requestMatchers(HttpMethod.POST, "/visitas/agendar", "/visitas/cancelar", "/resenas/publicar").authenticated()
+                        .requestMatchers("/logout").authenticated()
+                        .anyRequest().denyAll())
+                .exceptionHandling(configuracion -> configuracion
+                        .authenticationEntryPoint((solicitud, respuesta, excepcion) ->
+                                respuesta.sendRedirect(solicitud.getContextPath() + "/?vista=login")))
+                .requestCache(configuracion -> configuracion.requestCache(new NullRequestCache()))
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
+                .build();
+    }
+}

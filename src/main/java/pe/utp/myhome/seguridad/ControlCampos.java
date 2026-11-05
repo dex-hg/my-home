@@ -1,0 +1,43 @@
+package pe.utp.myhome.seguridad;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.util.Map;
+import java.util.Set;
+import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import pe.utp.myhome.compartido.ExcepcionOperacion;
+
+@Component
+public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
+    private static final Map<String, Set<String>> CAMPOS = Map.of(
+            "/registro", Set.of("nombreCompleto", "correo", "password", "dni", "rol"),
+            "/publicar", Set.of("titulo", "zonaSjl", "direccionReferencia", "precioMensualSoles", "garantiaSoles",
+                    "areaM2", "habitaciones", "propietarioNombre", "tipoAcreditacion", "codigoDocumento",
+                    "perfilFamiliar", "cantidadMaxHijos", "cantidadMaxMascotas", "especiePermitida",
+                    "tipoOperacion", "imagenUrl", "reglaAreasComunes"),
+            "/visitas/agendar", Set.of("idInmueble", "tituloInmueble", "direccionInmueble", "nombreInquilino",
+                    "dniInquilino", "telefonoInquilino", "fechaHoraVisita", "conPareja", "tieneHijos",
+                    "cantidadHijosCita", "tieneMascotas", "cantidadMascotasCita"),
+            "/resenas/publicar", Set.of("idInmueble", "tituloInmueble", "nombreAutor", "codigoContratoCerrado",
+                    "ptsComunicacion", "ptsVeracidadFotos", "ptsTratoMascotas", "ptsInstalaciones",
+                    "ptsSeguridadRuidoSjl", "ptsCumplimiento", "comentario"));
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registro) { registro.addInterceptor(this); }
+
+    @Override
+    public boolean preHandle(HttpServletRequest solicitud, HttpServletResponse respuesta, Object manejador) {
+        Set<String> permitidos = CAMPOS.get(solicitud.getRequestURI().substring(solicitud.getContextPath().length()));
+        if (permitidos != null && "POST".equals(solicitud.getMethod())) {
+            solicitud.getParameterMap().forEach((nombre, valores) -> {
+                if ((!permitidos.contains(nombre) && !"_csrf".equals(nombre)) || valores.length != 1) {
+                    throw ExcepcionOperacion.datosInvalidos("El formulario contiene campos no permitidos o repetidos.");
+                }
+            });
+        }
+        return true;
+    }
+}
