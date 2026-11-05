@@ -73,9 +73,13 @@ class ArranquePostgresqlTest {
     }
 
     private List<String> argumentos(String url) {
-        return new ArrayList<>(List.of("--spring.main.web-application-type=none", "--spring.datasource.url=" + url,
+        return new ArrayList<>(List.of("--spring.main.web-application-type=none",
+                "--spring.config.location=classpath:/application-pruebas.properties",
+                "--spring.datasource.url=" + url, "--spring.datasource.hikari.jdbc-url=" + url,
                 "--spring.datasource.username=auditor_pruebas", "--spring.datasource.password=",
-                "--spring.flyway.enabled=true",
+                "--spring.datasource.hikari.username=auditor_pruebas", "--spring.datasource.hikari.password=",
+                "--spring.flyway.enabled=true", "--spring.flyway.url=" + url,
+                "--spring.flyway.user=auditor_pruebas", "--spring.flyway.password=",
                 "--spring.flyway.baseline-on-migrate=false", "--spring.jpa.hibernate.ddl-auto=validate",
                 "--myhome.verificar-esquema=true", "--logging.level.root=ERROR", "--spring.main.banner-mode=off"));
     }

@@ -1,5 +1,6 @@
 package pe.utp.myhome;
 
+import com.zaxxer.hikari.HikariDataSource;
 import java.math.BigDecimal;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -18,6 +19,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.util.LinkedMultiValueMap;
@@ -33,11 +36,14 @@ import pe.utp.myhome.seguridad.UsuarioAutenticado;
 import pe.utp.myhome.visitas.RepositorioCitas;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 
-@SpringBootTest(classes = {MyHomeApplication.class, PruebasBackendBase.CodificacionPruebas.class})
+@SpringBootTest(classes = {MyHomeApplication.class, PruebasBackendBase.ConfiguracionPruebas.class},
+        properties = "spring.config.location=classpath:/application-pruebas.properties")
 @ActiveProfiles("pruebas")
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 public abstract class PruebasBackendBase {
     protected static final String CLAVE = UUID.randomUUID().toString();
+    private static final String URL_H2 = "jdbc:h2:mem:myhome_pruebas";
+    private static final String USUARIO_POSTGRESQL = "auditor_pruebas";
     private static final AtomicInteger DOCUMENTOS = new AtomicInteger(90000000);
     @Autowired protected MockMvc navegador;
     @Autowired protected JdbcTemplate consultas;
@@ -49,10 +55,36 @@ public abstract class PruebasBackendBase {
     @Autowired protected RepositorioRoles roles;
     @Autowired protected PasswordEncoder codificador;
 
+    @DynamicPropertySource
+    static void configurarBaseTemporal(DynamicPropertyRegistry propiedades) {
+        String direccion = direccionTemporal();
+        boolean postgresql = direccion.startsWith("jdbc:postgresql:");
+        propiedades.add("spring.jpa.hibernate.ddl-auto", () -> postgresql ? "validate" : "create-drop");
+        propiedades.add("spring.flyway.enabled", () -> postgresql);
+        propiedades.add("spring.flyway.baseline-on-migrate", () -> false);
+        propiedades.add("spring.flyway.url", () -> direccion);
+        propiedades.add("spring.flyway.user", () -> postgresql ? USUARIO_POSTGRESQL : "sa");
+        propiedades.add("spring.flyway.password", () -> "");
+        propiedades.add("spring.sql.init.mode", () -> "never");
+        propiedades.add("myhome.verificar-esquema", () -> postgresql);
+    }
+
+    private static String direccionTemporal() {
+        String direccion = System.getenv("MYHOME_PRUEBAS_URL");
+        if (direccion == null || direccion.isBlank()) {
+            return URL_H2 + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1";
+        }
+        if (!direccion.matches("jdbc:postgresql://127\\.0\\.0\\.1:[1-9][0-9]{0,4}/myhome_pruebas")) {
+            throw new IllegalStateException("MYHOME_PRUEBAS_URL debe apuntar al PostgreSQL temporal del verificador.");
+        }
+        return direccion;
+    }
+
     @BeforeEach
     void prepararDatosAislados() {
         String url = consultas.execute((java.sql.Connection conexion) -> conexion.getMetaData().getURL());
-        if (url == null || !url.contains("myhome_pruebas")) {
+        String esperada = direccionTemporal();
+        if (!esperada.equals(url) && !(URL_H2.equals(url) && esperada.startsWith(URL_H2 + ";"))) {
             throw new IllegalStateException("Las pruebas solo pueden limpiar una base dedicada myhome_pruebas.");
         }
         SecurityContextHolder.clearContext();
@@ -139,7 +171,17 @@ public abstract class PruebasBackendBase {
     }
 
     @TestConfiguration(proxyBeanMethods = false)
-    static class CodificacionPruebas {
+    static class ConfiguracionPruebas {
+        @Bean
+        HikariDataSource datosAislados() {
+            String direccion = direccionTemporal();
+            var fuente = new HikariDataSource();
+            fuente.setJdbcUrl(direccion);
+            fuente.setUsername(direccion.startsWith("jdbc:postgresql:") ? USUARIO_POSTGRESQL : "sa");
+            fuente.setPassword("");
+            return fuente;
+        }
+
         @Bean @Primary PasswordEncoder codificadorRapido() { return new BCryptPasswordEncoder(4); }
     }
 }
