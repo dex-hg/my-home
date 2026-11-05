@@ -33,7 +33,7 @@ La plataforma usa Spring Boot 4.1.2, Spring MVC, Thymeleaf, Spring Data JPA y Fl
 
 ## Configurar la conexión
 
-Copia [el ejemplo](config/application-local.example.properties) a `config/application-local.properties` y completa la conexión. Git excluye el archivo privado. Si ya tienes `application-local.properties` en la raíz, My Home también lo lee. Cuando están presentes ambos archivos, el de `config/` tiene prioridad. Como alternativa, configura la conexión por variables de entorno.
+Copia [el ejemplo](config/application-local.example.properties) a `config/application-local.properties` y guarda el archivo en UTF-8. Puedes reemplazar las referencias por tus valores locales o definir las variables de entorno de la tabla. Git excluye el archivo privado. Si ya tienes `application-local.properties` en la raíz, My Home también lo lee. Cuando están presentes ambos archivos, el de `config/` tiene prioridad.
 
 | Variable | Uso |
 | --- | --- |
@@ -63,7 +63,7 @@ $env:MYHOME_CUENTA_DNI = Read-Host 'DNI de ocho digitos'
 $claveCuenta = Read-Host 'Nueva contraseña' -AsSecureString
 $env:MYHOME_CUENTA_CLAVE = [System.Net.NetworkCredential]::new('', $claveCuenta).Password
 try {
-    java -jar target/myhome-sjl-1.0.0-FINAL.jar --spring.profiles.active=mantenimiento --spring.main.web-application-type=none
+    .\mvnw.cmd spring-boot:run '-Dspring-boot.run.arguments=--spring.profiles.active=mantenimiento --spring.main.web-application-type=none'
 } finally {
     Remove-Item Env:MYHOME_CUENTA_CLAVE
     $claveCuenta = $null
@@ -77,10 +77,11 @@ Las claves nuevas necesitan al menos ocho caracteres y hasta 72 bytes UTF-8. Se 
 ## Resolver problemas de arranque
 
 - En la terminal de PowerShell de VS Code, comprueba el Java que utiliza My Home con `.\mvnw.cmd -v`. La salida debe indicar Java 21. El wrapper selecciona Java para Maven y los procesos que este inicia.
+- Si Windows PowerShell 5.1 abre otra carpeta al iniciar en una ruta con corchetes, entra al proyecto con `Set-Location -LiteralPath 'C:\ruta\My Home [equipo]'`, usando tu ruta.
 - Si falla la conexión, comprueba que PostgreSQL esté en ejecución y que la URL JDBC del archivo privado apunte a tu base. El ejemplo usa `jdbc:postgresql://127.0.0.1:5432/myhome_sjl`.
 - Si PostgreSQL rechaza la clave, revisa la cuenta y la contraseña del rol PostgreSQL configurado. El inicio de sesión web utiliza su propia cuenta de My Home.
 - Si el puerto HTTP está ocupado, elige otro con `MYHOME_PUERTO` o revisa el valor de `server.port` en tu configuración privada.
-- Si falta el historial de Flyway o alguna versión, sigue [la guía de la base de datos](db/README.md) para el caso que corresponda.
+- Si Spring indica que falta una tabla o el historial de Flyway, revisa el nombre de la base en tu URL JDBC y sigue [la guía de la base de datos](db/README.md).
 
 ## Controles del backend
 
@@ -109,7 +110,7 @@ La acreditación exige que la administración haya comprobado la relación por f
 
 Para ejecutar las pruebas aisladas con H2, usa `.\mvnw.cmd test` en Windows o `sh ./mvnw test` en Linux o macOS. Los casos de migración y arranque de PostgreSQL se ejecutan con el verificador temporal.
 
-El verificador requiere Python 3, JDK 21 y los binarios de PostgreSQL 18. Si `JAVA_HOME` y `PATH` permiten encontrarlos, ejecuta `python scripts/pruebas_postgresql.py`. En Windows, puedes indicar la carpeta de PostgreSQL de tu instalación.
+El verificador requiere Python 3, JDK 21 y los binarios de PostgreSQL 18. En Windows usa la misma detección de JDK que `mvnw.cmd`. Si los binarios de PostgreSQL están en el `PATH`, ejecuta `python scripts/pruebas_postgresql.py`. También puedes indicar la carpeta de PostgreSQL de tu instalación.
 
 ```powershell
 python scripts/pruebas_postgresql.py --binarios 'C:\Program Files\PostgreSQL\18\bin'
