@@ -108,13 +108,19 @@ Las claves nuevas necesitan al menos ocho caracteres y hasta 72 bytes UTF-8. Se 
 
 ## Ejecutar
 
-Con la conexión configurada y las migraciones aplicadas:
+Con la conexión configurada y las migraciones aplicadas, abrir `INICIAR_APP_MY_HOME.bat`. También puede ejecutarse desde la raíz con Maven.
 
 ```powershell
 mvn spring-boot:run
 ```
 
 También puede ejecutarse el JAR generado. La dirección predeterminada es [My Home local](http://localhost:8080). El catálogo estará vacío en una instalación nueva; registrar cuentas y publicar desde ellas. Un administrador debe aprobar el inmueble antes de que acepte visitas.
+
+### Resolver problemas de arranque
+
+- Si falla la conexión, comprobar que el servicio PostgreSQL 18 esté iniciado y que la URL del archivo privado incluya el prefijo JDBC, por ejemplo `jdbc:postgresql://127.0.0.1:5432/myhome_sjl`.
+- Si PostgreSQL rechaza la contraseña, verificar que las credenciales sean las de un rol del servidor configurado. La contraseña de una cuenta de My Home pertenece al inicio de sesión web.
+- Si falta el historial de Flyway o alguna de las migraciones V1 y V2, seguir el procedimiento de [migración](#migrar-una-base-nueva-o-heredada). Una base con tablas existentes y sin historial se trata como heredada y requiere respaldo y ensayo antes de utilizar la línea base 0.
 
 ## Controles del backend
 
