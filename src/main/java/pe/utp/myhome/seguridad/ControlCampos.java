@@ -13,17 +13,17 @@ import pe.utp.myhome.compartido.ExcepcionOperacion;
 @Component
 public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
     private static final Map<String, Set<String>> CAMPOS = Map.of(
-            "/registro", Set.of("nombreCompleto", "correo", "password", "dni", "rol"),
+            "/registro", Set.of("nombreCompleto", "correo", "password", "dni", "rol", "regreso"),
             "/publicar", Set.of("titulo", "zonaSjl", "direccionReferencia", "precioMensualSoles", "garantiaSoles",
                     "areaM2", "habitaciones", "propietarioNombre", "tipoAcreditacion", "codigoDocumento",
                     "perfilFamiliar", "cantidadMaxHijos", "cantidadMaxMascotas", "especiePermitida",
                     "tipoOperacion", "imagenUrl", "reglaAreasComunes"),
             "/visitas/agendar", Set.of("idInmueble", "tituloInmueble", "direccionInmueble", "nombreInquilino",
                     "dniInquilino", "telefonoInquilino", "fechaHoraVisita", "conPareja", "tieneHijos",
-                    "cantidadHijosCita", "tieneMascotas", "cantidadMascotasCita"),
+                    "cantidadHijosCita", "tieneMascotas", "cantidadMascotasCita", "regreso"),
             "/resenas/publicar", Set.of("idInmueble", "tituloInmueble", "nombreAutor", "codigoContratoCerrado",
                     "ptsComunicacion", "ptsVeracidadFotos", "ptsTratoMascotas", "ptsInstalaciones",
-                    "ptsSeguridadRuidoSjl", "ptsCumplimiento", "comentario"));
+                    "ptsSeguridadRuidoSjl", "ptsCumplimiento", "comentario", "regreso"));
 
     @Override
     public void addInterceptors(InterceptorRegistry registro) { registro.addInterceptor(this); }

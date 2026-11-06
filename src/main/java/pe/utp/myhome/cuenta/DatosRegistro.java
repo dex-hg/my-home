@@ -7,11 +7,18 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /** El contrato HTML conserva "password"; el dominio utiliza "contrasena". */
-public record DatosRegistro(@NotBlank @Size(min = 3, max = 150) String nombreCompleto,
-                            @NotBlank @Email @Size(max = 120) String correo,
-                            @BindParam("password") @NotBlank @Size(min = 8) String contrasena,
-                            @NotBlank @Pattern(regexp = "[0-9]{8}") String dni,
-                            @NotBlank @Pattern(regexp = "INQUILINO|PROPIETARIO") String rol) {
+public record DatosRegistro(
+        @NotBlank(message = "Escribe tu nombre completo.")
+        @Size(min = 3, max = 150, message = "El nombre debe tener entre 3 y 150 caracteres.") String nombreCompleto,
+        @NotBlank(message = "Escribe tu correo.")
+        @Email(message = "Ingresa un correo válido.")
+        @Size(max = 120, message = "El correo admite hasta 120 caracteres.") String correo,
+        @BindParam("password") @NotBlank(message = "Escribe una contraseña.")
+        @Size(min = 8, message = "La contraseña debe tener al menos 8 caracteres.") String contrasena,
+        @NotBlank(message = "Escribe tu DNI.")
+        @Pattern(regexp = "[0-9]{8}", message = "El DNI debe tener ocho dígitos.") String dni,
+        @NotBlank(message = "Selecciona un rol.")
+        @Pattern(regexp = "INQUILINO|PROPIETARIO", message = "Selecciona inquilino o propietario.") String rol) {
     public DatosRegistro {
         nombreCompleto = nombreCompleto == null ? null : nombreCompleto.strip();
         correo = correo == null ? null : correo.strip();

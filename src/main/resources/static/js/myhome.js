@@ -10,43 +10,89 @@ function verificarAccesoPropietario(evento) {
     return true;
 }
 
-function exigirInicioSesionParaCita(evento) {
-    if (evento) {
-        evento.preventDefault();
+function ajustarPerfilPublicacion() {
+    const perfil = document.getElementById('publicacionPerfil');
+    const hijos = document.getElementById('publicacionHijos');
+    if (!perfil || !hijos) return;
+
+    const actualizar = () => {
+        const sinHijos = perfil.value === 'Pareja o persona sola';
+        hijos.readOnly = sinHijos;
+        hijos.min = sinHijos ? '0' : '1';
+        if (sinHijos) {
+            hijos.value = '0';
+        } else if (hijos.value === '0') {
+            hijos.value = '';
+        }
+    };
+    perfil.addEventListener('change', actualizar);
+    actualizar();
+}
+
+function contenidoZona(zona, inmuebles) {
+    const contenido = document.createElement('section');
+    const titulo = document.createElement('h3');
+    titulo.className = 'h6 fw-bold';
+    titulo.textContent = zona + ', SJL';
+    const lista = document.createElement('ul');
+    lista.className = 'ps-3 mb-0';
+    for (const inmueble of inmuebles) {
+        const fila = document.createElement('li');
+        const enlace = document.createElement('a');
+        enlace.textContent = inmueble.titulo;
+        const parametros = new URLSearchParams({
+            vista: 'buscar',
+            zona,
+            soloVerificados: 'true',
+            inmueble: inmueble.idInmueble,
+            accion: 'ficha'
+        });
+        enlace.href = '/?' + parametros.toString();
+        const precio = document.createElement('span');
+        precio.className = 'd-block text-muted';
+        precio.textContent = 'S/ ' + inmueble.precioMensualSoles + ' al mes';
+        fila.append(enlace, precio);
+        lista.append(fila);
     }
-    alert("Atención: Para agendar una visita presencial o calificar un inmueble, primero debes iniciar sesión o crear tu cuenta de usuario en My Home.");
-    window.location.href = "/?vista=login";
-    return false;
+    contenido.append(titulo, lista);
+    return contenido;
 }
 
-function mostrarOcultarCantidad(selector, selectorContenedor) {
-    const contenidoModal = selector.closest('.modal-body');
-    if (!contenidoModal) return;
-    const bloque = contenidoModal.querySelector(selectorContenedor);
-    if (!bloque) return;
-    bloque.style.display = selector.value === 'Sí' ? 'flex' : 'none';
-}
-
-document.addEventListener("DOMContentLoaded", function () {
+function mostrarMapa() {
     const contenedorMapa = document.getElementById('mapaSjl');
-    if (!contenedorMapa) return;
-
+    if (!contenedorMapa || typeof L === 'undefined') return;
     const mapa = L.map(contenedorMapa).setView([-11.9995, -76.9960], 13);
     L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
         maxZoom: 20,
         attribution: '© Google Maps | My Home SJL'
     }).addTo(mapa);
 
-    for (const inmueble of inmueblesMapa) {
-        if (!inmueble.latitud || !inmueble.longitud) continue;
-        const marcador = L.marker([inmueble.latitud, inmueble.longitud]).addTo(mapa);
-        marcador.bindPopup(
-            "<strong>" + inmueble.titulo + "</strong><br>" +
-            "📍 " + inmueble.zonaSjl + ", SJL<br>" +
-            "<span style='color:#1e5be0;font-weight:bold;'>S/ " + inmueble.precioMensualSoles + " /mes</span><br>" +
-            "👨‍👩‍👧‍👦 Hasta " + inmueble.cantidadMaxHijos + " hijos | 🐾 Hasta " + inmueble.cantidadMaxMascotas + " mascotas<br>" +
-            "<span style='color:#059669;font-weight:bold;'>" + inmueble.selloVerificacion + "</span><br>" +
-            "<a href='/?vista=buscar&zona=" + encodeURIComponent(inmueble.zonaSjl) + "' class='btn btn-sm btn-primary text-white mt-2'>Ver en Buscador</a>"
-        );
+    const zonas = new Map();
+    for (const inmueble of inmueblesMapa ?? []) {
+        if (!zonas.has(inmueble.zonaSjl)) zonas.set(inmueble.zonaSjl, []);
+        zonas.get(inmueble.zonaSjl).push(inmueble);
     }
+    const marcadores = L.featureGroup().addTo(mapa);
+    for (const [zona, inmuebles] of zonas) {
+        const referencia = inmuebles[0];
+        L.marker([referencia.latitud, referencia.longitud], { alt: 'Propiedades en ' + zona, title: zona })
+            .addTo(marcadores).bindPopup(contenidoZona(zona, inmuebles), { maxHeight: 220 });
+    }
+    const limites = marcadores.getBounds();
+    if (limites.isValid()) mapa.fitBounds(limites, { padding: [40, 45], maxZoom: 14, animate: false });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const inicial = document.querySelector('[data-modal-inicial]');
+    if (inicial && typeof bootstrap !== 'undefined') {
+        const modal = document.getElementById(inicial.dataset.modalInicial);
+        if (modal) bootstrap.Modal.getOrCreateInstance(modal).show();
+    }
+    for (const formulario of document.querySelectorAll('form[data-confirmar-retiro]')) {
+        formulario.addEventListener('submit', evento => {
+            if (!window.confirm('¿Rechazar el anuncio y cancelar sus visitas futuras?')) evento.preventDefault();
+        });
+    }
+    ajustarPerfilPublicacion();
+    mostrarMapa();
 });

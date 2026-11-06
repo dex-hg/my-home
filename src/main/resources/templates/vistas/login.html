@@ -10,20 +10,22 @@
         </div>
 
         <h2 class="auth-title">Inicia sesión</h2>
-        <div class="auth-subtitle">Accede según tu rol en San Juan de Lurigancho</div>
+        <div class="auth-subtitle" th:text="${regreso != null ? 'Inicia sesión para continuar con el anuncio que elegiste.' : 'Accede según tu rol en San Juan de Lurigancho'}"></div>
 
-        <form method="post" action="/login">
-            <label class="fw-bold small mb-1">Correo Electrónico</label>
+        <form method="post" th:action="@{/login}">
+            <input th:if="${regreso != null}" type="hidden" name="regreso" th:value="${regreso}">
+            <label for="loginCorreo" class="fw-bold small mb-1">Correo electrónico</label>
             <div class="input-group-boceto">
                 <span class="icon-box-white">✉️</span>
-                <input type="email" name="correo" id="loginCorreo" required
+                <input type="email" name="correo" id="loginCorreo" required maxlength="120" autocomplete="username"
+                       th:value="${correoPrevio}"
                        title="Ingresa un correo electrónico válido con @">
             </div>
 
-            <label class="fw-bold small mb-1">Contraseña</label>
+            <label for="loginPass" class="fw-bold small mb-1">Contraseña</label>
             <div class="input-group-boceto">
                 <span class="icon-box-white">🔒</span>
-                <input type="password" name="password" id="loginPass" required minlength="4"
+                <input type="password" name="password" id="loginPass" required minlength="8" autocomplete="current-password"
                        title="Ingresa tu contraseña">
             </div>
 
@@ -32,7 +34,7 @@
 
         <div class="text-center mt-3 fw-bold">
             <span>¿No tienes cuenta aún?</span>
-            <a href="/?vista=registro" class="ms-2 text-primary text-decoration-none">Crea una cuenta</a>
+            <a th:href="@{/(vista='registro',regreso=${regreso})}" class="ms-2 text-primary text-decoration-none">Crea una cuenta</a>
         </div>
     </div>
 </div>

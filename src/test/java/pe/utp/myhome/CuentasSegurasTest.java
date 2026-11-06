@@ -2,6 +2,7 @@ package pe.utp.myhome;
 
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.context.SecurityContext;
 import pe.utp.myhome.seguridad.UsuarioAutenticado;
@@ -10,6 +11,35 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class CuentasSegurasTest extends PruebasBackendBase {
+    @Test
+    void registroWebConClaveCortaMuestraElErrorYConservaLosOtrosCampos() throws Exception {
+        String clave = CLAVE.substring(0, 7);
+        var resultado = navegador.perform(post("/registro").header("Origin", "http://localhost")
+                .accept(MediaType.TEXT_HTML).param("nombreCompleto", "Cuenta para corregir")
+                .param("correo", "corregir@example.invalid").param("password", clave)
+                .param("dni", "81111111").param("rol", "INQUILINO"))
+                .andExpect(redirectedUrl("/?vista=registro")).andReturn();
+        String html = navegador.perform(get("/?vista=registro").flashAttrs(resultado.getFlashMap()))
+                .andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(html).contains("al menos 8 caracteres", "corregir@example.invalid", "minlength=\"8\"")
+                .doesNotContain(clave);
+        assertThat(usuarios.count()).isZero();
+    }
+
+    @Test
+    void loginRetomaUnaVisitaLocalEIgnoraUnDestinoExterno() throws Exception {
+        var usuario = cuenta("Cuenta con reserva", "INQUILINO");
+        String destino = "/?vista=buscar&zona=Bay%C3%B3var&inmueble=123&accion=visita";
+        navegador.perform(post("/login").header("Origin", "http://localhost")
+                .param("correo", usuario.getCorreo()).param("password", CLAVE).param("regreso", destino))
+                .andExpect(redirectedUrl(destino));
+        navegador.perform(post("/login").header("Origin", "http://localhost")
+                .param("correo", usuario.getCorreo()).param("password", CLAVE)
+                .param("regreso", "//externo.example.invalid/?vista=buscar"))
+                .andExpect(redirectedUrl("/?vista=buscar"));
+    }
+
     @Test
     void registroPublicoRechazaAdministrador() throws Exception {
         navegador.perform(post("/registro").header("Origin", "http://localhost")
