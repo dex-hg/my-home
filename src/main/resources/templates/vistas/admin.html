@@ -43,9 +43,10 @@
                                                 <input type="hidden" name="sello" value="REPRESENTANTE AUTORIZADO">
                                                 <button type="submit" class="btn btn-xs btn-info py-1 px-2 small fw-bold">Poder</button>
                                             </form>
-                                            <form method="post" action="/admin/rechazar">
+                                            <form method="post" th:action="@{/admin/rechazar}" data-confirmar-retiro>
                                                 <input type="hidden" name="idInmueble" th:value="${item.idInmueble}">
-                                                <button type="submit" class="btn btn-xs btn-danger py-1 px-2 small fw-bold" title="Rechazar y eliminar por documento falso o inválido">Rechazar</button>
+                                                <button type="submit" class="btn btn-xs btn-danger py-1 px-2 small fw-bold"
+                                                        title="Retira el anuncio y cancela sus visitas futuras">Rechazar</button>
                                             </form>
                                         </div>
                                     </td>
@@ -57,8 +58,48 @@
             </div>
         </div>
 
-        <div class="col-lg-5">
-            <div class="card shadow-sm border-0 h-100">
+        <div class="col-lg-5 d-flex flex-column gap-4">
+            <section class="card shadow-sm border-0" id="acreditar-resena">
+                <div class="card-body p-4">
+                    <h2 class="h5 fw-bold">Acreditar un contrato para reseña</h2>
+                    <p class="small text-muted">Registra la acreditación después de comprobar el contrato. El código se usa para validar la reseña.</p>
+                    <p th:if="${resultadoAcreditacion != null}" class="alert alert-success" role="status" th:text="${resultadoAcreditacion}"></p>
+                    <p th:if="${errorAcreditacion != null}" class="alert alert-danger" role="alert" th:text="${errorAcreditacion}"></p>
+                    <p th:if="${#lists.isEmpty(inmueblesAcreditables)}" class="alert alert-info small mb-0">
+                        Primero debes aprobar un inmueble.
+                    </p>
+                    <form th:unless="${#lists.isEmpty(inmueblesAcreditables)}" method="post" th:action="@{/admin/resenas/acreditar-formulario}" class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label" for="acreditarInmueble">Inmueble verificado</label>
+                            <select class="form-select" name="idInmueble" id="acreditarInmueble" required>
+                                <option value="">Selecciona un inmueble</option>
+                                <option th:each="item : ${inmueblesAcreditables}" th:value="${item.idInmueble}"
+                                        th:text="|${item.titulo} · ${item.zonaSjl} · #${item.idInmueble}|"
+                                        th:selected="${acreditacionPrevia?.get('idInmueble') == item.idInmueble}"></option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="acreditarCorreo">Correo de la cuenta arrendataria</label>
+                            <input class="form-control" type="email" id="acreditarCorreo" name="correoInquilino"
+                                   th:value="${acreditacionPrevia?.get('correo')}" maxlength="120" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="acreditarCodigo">Código del contrato</label>
+                            <input class="form-control" type="text" id="acreditarCodigo" name="codigoContrato"
+                                   minlength="4" maxlength="40" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="acreditarObservacion">Sustento de la revisión</label>
+                            <textarea class="form-control" id="acreditarObservacion" name="observacion" rows="2"
+                                      minlength="10" maxlength="500" required th:text="${acreditacionPrevia?.get('observacion')}"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <button class="btn btn-primary" type="submit">Acreditar contrato</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+            <div class="card shadow-sm border-0">
                 <div class="card-body p-4">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <h5 class="fw-bold text-dark mb-0">⭐ Auditoría de Reseñas Verificadas</h5>

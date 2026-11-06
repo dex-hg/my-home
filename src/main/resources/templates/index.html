@@ -21,21 +21,21 @@
             <span class="fs-5 fw-bold text-dark">My Home</span>
         </a>
 
-        <nav class="d-flex align-items-center my-2 my-lg-0">
+        <nav class="d-flex flex-wrap align-items-center my-2 my-lg-0" aria-label="Navegación principal">
             <a class="nav-link-boceto text-decoration-none"
                th:classappend="${vistaActiva == 'inicio' ? 'active' : ''}"
                href="/?vista=inicio">Inicio</a>
             <a class="nav-link-boceto text-decoration-none"
                th:classappend="${vistaActiva == 'buscar' ? 'active' : ''}"
                href="/?vista=buscar">Buscar</a>
-            <a th:if="${usuarioActual != null and usuarioActual.rol == 'INQUILINO'}"
+            <a th:if="${usuarioActual != null}"
                class="nav-link-boceto text-decoration-none"
                th:classappend="${vistaActiva == 'miscitas' ? 'active' : ''}"
                href="/?vista=miscitas">
                 Mis Citas
-                <span th:if="${misCitas != null and !#lists.isEmpty(misCitas)}"
+                <span th:if="${cantidadCitasPropias > 0}"
                       class="badge rounded-pill bg-primary ms-1"
-                      th:text="${#lists.size(misCitas)}">1</span>
+                      th:text="${cantidadCitasPropias}">1</span>
             </a>
             <a class="nav-link-boceto text-decoration-none"
                th:classappend="${vistaActiva == 'publicar' ? 'active' : ''}"
@@ -46,9 +46,9 @@
                th:classappend="${vistaActiva == 'agenda' ? 'active' : ''}"
                href="/?vista=agenda">
                 Agenda de Visitas
-                <span th:if="${citas != null and !#lists.isEmpty(citas)}"
+                <span th:if="${cantidadCitasAgenda > 0}"
                       class="badge rounded-pill bg-success ms-1"
-                      th:text="${#lists.size(citas)}">1</span>
+                      th:text="${cantidadCitasAgenda}">1</span>
             </a>
             <a class="nav-link-boceto text-decoration-none"
                th:classappend="${vistaActiva == 'nosotros' ? 'active' : ''}"
@@ -68,7 +68,7 @@
                 <span class="badge px-3 py-2"
                       th:classappend="${usuarioActual.rol == 'PROPIETARIO' ? 'bg-success' : (usuarioActual.rol == 'ADMIN' ? 'bg-dark' : 'bg-primary')}"
                       th:text="${usuarioActual.rol}">ROL</span>
-                <span class="fw-bold small text-dark" th:text="${usuarioActual.nombreCompleto}">Usuario</span>
+                <span class="fw-bold small text-dark text-break" th:text="${usuarioActual.nombreCompleto}">Usuario</span>
                 <a href="/logout" class="btn btn-sm btn-outline-danger fw-bold">Salir</a>
             </div>
         </div>
@@ -78,11 +78,11 @@
 <div class="container mt-3" th:if="${mensajeExito != null or mensajeError != null}">
     <div th:if="${mensajeExito}" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
         <strong>✔ Operación procesada en My Home:</strong> <span th:text="${mensajeExito}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar aviso"></button>
     </div>
     <div th:if="${mensajeError}" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
         <strong>⚠ Atención:</strong> <span th:text="${mensajeError}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar aviso"></button>
     </div>
 </div>
 
@@ -108,7 +108,7 @@
 <script th:src="@{/webjars/leaflet/1.9.4/dist/leaflet.js}"></script>
 <script th:inline="javascript">
     const rolUsuarioActual = /*[[${usuarioActual != null ? usuarioActual.rol : 'NINGUNO'}]]*/ 'NINGUNO';
-    const inmueblesMapa = /*[[${todosInmuebles}]]*/ [];
+    const inmueblesMapa = /*[[${inmueblesMapa}]]*/ [];
 </script>
 <script th:src="@{/js/myhome.js}"></script>
 </body>

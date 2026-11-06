@@ -1,62 +1,64 @@
-<div th:fragment="contenido" th:if="${vistaActiva == 'agenda' and usuarioActual != null and usuarioActual.rol == 'PROPIETARIO'}" class="container py-4">
-    <div class="bg-white p-4 rounded-3 shadow-sm">
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-3 border-bottom">
+<main th:fragment="contenido" th:if="${vistaActiva == 'agenda'}" class="container py-4">
+    <div class="bg-white p-3 p-md-4 rounded-3 shadow-sm">
+        <header class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 border-bottom">
             <div>
-                <span class="badge bg-success mb-1">PESTAÑA EXCLUSIVA — ROL PROPIETARIO</span>
-                <h4 class="fw-bold text-dark mb-0">📅 ¿Quiénes Agendaron Visita a las Propiedades en SJL?</h4>
-                <p class="text-muted small mb-0">Listado completo de interesados confirmados sin cruce de horario, datos de contacto, inmueble a visitar y grupo familiar declarado.</p>
+                <h1 class="h4 fw-bold mb-1">Agenda de visitas</h1>
+                <p class="text-muted small mb-0">Visitas a tus inmuebles. Los horarios están en hora de Lima.</p>
             </div>
-            <a href="/?vista=publicar" class="btn btn-primary fw-bold">+ Publicar Otra Propiedad</a>
-        </div>
+            <a href="/?vista=publicar" class="btn btn-outline-primary">Mis publicaciones</a>
+        </header>
 
-        <div th:if="${#lists.isEmpty(citas)}" class="alert alert-info text-center py-4 mb-0">
-            No hay visitas presenciales agendadas en este momento.
-        </div>
-
-        <div class="table-responsive" th:if="${!#lists.isEmpty(citas)}">
-            <table class="table table-bordered table-hover align-middle small mb-0">
-                <thead class="table-dark">
-                    <tr>
-                        <th>¿Quién agendó? (Inquilino)</th>
-                        <th>DNI y Teléfono / WhatsApp</th>
-                        <th>¿Qué inmueble visitará?</th>
-                        <th>¿Dónde queda? (Dirección SJL)</th>
-                        <th>¿A qué hora? (Horario)</th>
-                        <th>¿Con quiénes ingresará?</th>
-                        <th>Estado</th>
-                        <th>Acción</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="c : ${citas}">
-                        <td class="fw-bold text-dark" th:text="${c.nombreInquilino}">Nombre</td>
-                        <td>
-                            <div><strong>DNI:</strong> <span th:text="${c.dniInquilino}"></span></div>
-                            <div><strong>Tel:</strong> <span class="text-primary fw-semibold" th:text="${c.telefonoInquilino}"></span></div>
-                        </td>
-                        <td class="fw-bold text-primary" th:text="${c.tituloInmueble}">Inmueble</td>
-                        <td th:text="${c.direccionInmueble != null ? c.direccionInmueble : c.tituloInmueble}">Dirección</td>
-                        <td>
-                            <span class="badge bg-primary-subtle text-primary fs-6" th:text="${c.fechaHoraVisita}">Horario</span>
-                        </td>
-                        <td>
-                            <span class="text-success fw-semibold" th:text="${c.detalleMascotaInquilino}">Grupo familiar</span>
-                        </td>
-                        <td>
-                            <span class="badge bg-success" th:text="${c.estadoCita}">CONFIRMADA SIN CRUCE</span>
-                        </td>
-                        <td>
-                            <form method="post" action="/visitas/cancelar" class="m-0">
-                                <input type="hidden" name="idCita" th:value="${c.idCita}">
-                                <input type="hidden" name="origen" value="agenda">
-                                <button type="submit" class="btn btn-sm btn-outline-danger fw-bold py-0 px-2">
-                                    Liberar
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+        <section class="mt-3">
+            <h2 class="h5">Próximas visitas</h2>
+            <p th:if="${#lists.isEmpty(citasActivas)}" class="alert alert-info">No tienes visitas próximas.</p>
+            <th:block th:unless="${#lists.isEmpty(citasActivas)}">
+                <th:block th:replace="~{vistas/agenda :: tabla(${citasActivas}, true)}"></th:block>
+            </th:block>
+        </section>
+        <section th:unless="${#lists.isEmpty(citasHistorial)}" class="mt-4">
+            <h2 class="h5">Historial de visitas</h2>
+            <th:block th:replace="~{vistas/agenda :: tabla(${citasHistorial}, false)}"></th:block>
+        </section>
     </div>
+</main>
+
+<div th:fragment="tabla(registros, permiteCancelar)" class="table-responsive">
+    <table class="table table-bordered table-hover align-middle small mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th scope="col">Visitante</th>
+                <th scope="col">Inmueble</th>
+                <th scope="col">Fecha y hora</th>
+                <th scope="col">Grupo declarado</th>
+                <th scope="col">Estado</th>
+                <th scope="col" th:if="${permiteCancelar}">Acción</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="c : ${registros}">
+                <td>
+                    <strong th:text="${c.nombreInquilino}"></strong>
+                    <div th:if="${c.dniInquilino != null}">DNI <span th:text="${c.dniInquilino}"></span></div>
+                    <div th:if="${c.telefonoInquilino != null}">Tel. <span th:text="${c.telefonoInquilino}"></span></div>
+                </td>
+                <td>
+                    <strong th:text="${c.tituloInmueble}"></strong>
+                    <div class="text-muted" th:text="${c.direccionInmueble}"></div>
+                </td>
+                <td th:text="${c.horarioVisible}"></td>
+                <td th:text="${c.detalleMascotaInquilino}"></td>
+                <td>
+                    <span class="badge text-wrap text-start" th:classappend="${permiteCancelar ? 'bg-success' : 'bg-secondary'}"
+                          th:text="${c.estadoVisible(ahora)}"></span>
+                </td>
+                <td th:if="${permiteCancelar}">
+                    <form method="post" th:action="@{/visitas/cancelar}" class="m-0">
+                        <input type="hidden" name="idCita" th:value="${c.idCita}">
+                        <input type="hidden" name="origen" value="agenda">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar visita</button>
+                    </form>
+                </td>
+            </tr>
+        </tbody>
+    </table>
 </div>
