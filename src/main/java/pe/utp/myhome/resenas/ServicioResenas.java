@@ -3,6 +3,7 @@ package pe.utp.myhome.resenas;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
@@ -69,6 +70,20 @@ public class ServicioResenas {
 
     @Transactional(readOnly = true)
     public List<ResenaVerificada> listarPublicas() { return resenas.listarPublicadas(); }
+
+    @Transactional(readOnly = true)
+    public Set<Long> inmueblesQuePuedeCalificar(Long idCuenta) {
+        return acreditaciones.inmueblesDisponibles(idCuenta);
+    }
+
+    @Transactional
+    public void acreditarPorCorreo(Long idInmueble, String correo, String codigo, String observacion) {
+        sesiones.exigirRol("ADMIN");
+        Long idInquilino = usuarios.buscarPorCorreo(Validaciones.correo(correo))
+                .orElseThrow(() -> ExcepcionOperacion.datosInvalidos("No hay una cuenta registrada con ese correo."))
+                .getIdUsuario();
+        acreditar(idInmueble, idInquilino, codigo, observacion);
+    }
 
     @Transactional
     public AcreditacionResena acreditar(Long idInmueble, Long idInquilino, String codigo, String observacion) {

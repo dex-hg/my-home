@@ -130,6 +130,26 @@ body {
     background-color: #174a9e;
     color: #fff;
 }
+.acciones-propiedad > * {
+    flex: 1 1 7rem;
+}
+#acreditar-resena {
+    scroll-margin-top: 5rem;
+}
+@media (max-width: 991.98px) {
+    .navbar-boceto {
+        position: static;
+    }
+    .nav-link-boceto {
+        margin: 0 8px;
+    }
+    .sidebar-filtros {
+        padding: 12px;
+    }
+    #filtrosCatalogo form {
+        margin-top: 1rem;
+    }
+}
 .prop-card-boceto {
     background-color: var(--myhome-card-bg);
     border: 1px solid #dbe5f3;

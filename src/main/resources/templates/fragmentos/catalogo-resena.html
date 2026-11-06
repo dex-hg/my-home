@@ -1,0 +1,65 @@
+<div th:fragment="modal(inm, urlBusqueda)"
+     th:with="previa=${resenaPrevia != null and resenaPrevia.idInmueble() == inm.idInmueble ? resenaPrevia : null}"
+     class="modal fade" th:id="|modalResena${inm.idInmueble}|" tabindex="-1"
+     th:attr="aria-labelledby=|resena-titulo-${inm.idInmueble}|">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" th:id="|resena-titulo-${inm.idInmueble}|">Calificar inmueble</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="fw-semibold" th:text="${inm.titulo}"></p>
+                <p th:if="${previa != null and errorResena != null}" class="alert alert-danger" role="alert" th:text="${errorResena}"></p>
+                <form method="post" th:action="@{/resenas/publicar}" class="row g-3">
+                    <input type="hidden" name="idInmueble" th:value="${inm.idInmueble}">
+                    <input type="hidden" name="regreso" th:value="${urlBusqueda}">
+                    <div class="col-12">
+                        <label th:for="|resena-codigo-${inm.idInmueble}|" class="form-label">Código del contrato acreditado</label>
+                        <input type="text" name="codigoContratoCerrado" th:id="|resena-codigo-${inm.idInmueble}|"
+                               class="form-control" minlength="4" maxlength="40" autocomplete="off" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label th:for="|resena-comunicacion-${inm.idInmueble}|" class="form-label">Comunicación (1 a 5)</label>
+                        <input type="number" min="1" max="5" name="ptsComunicacion" th:id="|resena-comunicacion-${inm.idInmueble}|"
+                               class="form-control" th:value="${previa?.ptsComunicacion()}" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label th:for="|resena-fotos-${inm.idInmueble}|" class="form-label">Veracidad de las fotos (1 a 5)</label>
+                        <input type="number" min="1" max="5" name="ptsVeracidadFotos" th:id="|resena-fotos-${inm.idInmueble}|"
+                               class="form-control" th:value="${previa?.ptsVeracidadFotos()}" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label th:for="|resena-familia-${inm.idInmueble}|" class="form-label">Trato familiar (1 a 5)</label>
+                        <input type="number" min="1" max="5" name="ptsTratoMascotas" th:id="|resena-familia-${inm.idInmueble}|"
+                               class="form-control" th:value="${previa?.ptsTratoMascotas()}" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label th:for="|resena-instalaciones-${inm.idInmueble}|" class="form-label">Instalaciones (1 a 5)</label>
+                        <input type="number" min="1" max="5" name="ptsInstalaciones" th:id="|resena-instalaciones-${inm.idInmueble}|"
+                               class="form-control" th:value="${previa?.ptsInstalaciones()}" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label th:for="|resena-seguridad-${inm.idInmueble}|" class="form-label">Seguridad (1 a 5)</label>
+                        <input type="number" min="1" max="5" name="ptsSeguridadRuidoSjl" th:id="|resena-seguridad-${inm.idInmueble}|"
+                               class="form-control" th:value="${previa?.ptsSeguridadRuidoSjl()}" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label th:for="|resena-cumplimiento-${inm.idInmueble}|" class="form-label">Cumplimiento (1 a 5)</label>
+                        <input type="number" min="1" max="5" name="ptsCumplimiento" th:id="|resena-cumplimiento-${inm.idInmueble}|"
+                               class="form-control" th:value="${previa?.ptsCumplimiento()}" required>
+                    </div>
+                    <div class="col-12">
+                        <label th:for="|resena-comentario-${inm.idInmueble}|" class="form-label">Comentario</label>
+                        <textarea name="comentario" th:id="|resena-comentario-${inm.idInmueble}|" class="form-control"
+                                  minlength="10" maxlength="300" rows="3" required th:text="${previa?.comentario()}"></textarea>
+                    </div>
+                    <div class="col-12 d-flex flex-wrap justify-content-end gap-2">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Volver</button>
+                        <button type="submit" class="btn btn-primary">Publicar reseña</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
