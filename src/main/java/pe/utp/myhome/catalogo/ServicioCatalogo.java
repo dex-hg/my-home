@@ -41,10 +41,10 @@ public class ServicioCatalogo {
                 .filter(inmueble -> maximo == null || maximo.signum() == 0 || inmueble.getPrecioMensualSoles().compareTo(maximo) <= 0)
                 .filter(inmueble -> habitaciones == null || habitaciones == 0
                         || (habitaciones >= 3 ? inmueble.getHabitaciones() >= habitaciones : habitaciones.equals(inmueble.getHabitaciones())))
-                .filter(inmueble -> cualquiera(perfil, "TODOS") || inmueble.getPerfilFamiliar() != null
-                        && inmueble.getPerfilFamiliar().toLowerCase(Locale.ROOT).contains(perfil.toLowerCase(Locale.ROOT)))
-                .filter(inmueble -> hijos == null || inmueble.getCantidadMaxHijos() != null && inmueble.getCantidadMaxHijos() >= hijos)
-                .filter(inmueble -> mascotas == null || inmueble.getCantidadMaxMascotas() != null && inmueble.getCantidadMaxMascotas() >= mascotas)
+                .filter(inmueble -> cualquiera(perfil, "TODOS")
+                        || inmueble.perfilVisible().toLowerCase(Locale.ROOT).contains(perfil.toLowerCase(Locale.ROOT)))
+                .filter(inmueble -> hijos == null || inmueble.capacidadHijos() >= hijos)
+                .filter(inmueble -> mascotas == null || inmueble.capacidadMascotas() >= mascotas)
                 .filter(inmueble -> !soloVerificados || ServicioInmuebles.aprobado(inmueble))
                 .toList();
     }

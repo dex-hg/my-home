@@ -2,10 +2,14 @@ package pe.utp.myhome.inmuebles;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.util.Locale;
 
 @Entity
 @Table(name = "inmuebles")
 public class Inmueble {
+    static final String PERFIL_SIN_HIJOS = "Pareja o persona sola";
+    static final String PERFIL_FAMILIAR = "Familia con hijos, pareja o persona sola";
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -47,6 +51,22 @@ public class Inmueble {
     private String imagenUrl;
     private Double latitud;
     private Double longitud;
+
+    public int capacidadHijos() {
+        String perfil = perfilFamiliar == null ? "" : perfilFamiliar.strip();
+        if (cantidadMaxHijos == null || PERFIL_SIN_HIJOS.equalsIgnoreCase(perfil)) { return 0; }
+        return Math.clamp(cantidadMaxHijos, 0, 8);
+    }
+
+    public int capacidadMascotas() {
+        return cantidadMaxMascotas == null ? 0 : Math.clamp(cantidadMaxMascotas, 0, 5);
+    }
+
+    public String perfilVisible() {
+        if (perfilFamiliar == null) { return ""; }
+        return capacidadHijos() == 0 && perfilFamiliar.toLowerCase(Locale.ROOT).contains("familia con hijos")
+                ? PERFIL_SIN_HIJOS : perfilFamiliar;
+    }
 
     public Inmueble() {
     }
