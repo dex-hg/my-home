@@ -13,6 +13,7 @@ import pe.utp.myhome.compartido.Validaciones;
 import pe.utp.myhome.cuenta.RepositorioUsuarios;
 import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.seguridad.ServicioSesion;
+import pe.utp.myhome.visitas.ServicioVisitas;
 
 @Service
 public class ServicioInmuebles {
@@ -26,11 +27,14 @@ public class ServicioInmuebles {
     private final RepositorioInmuebles inmuebles;
     private final RepositorioUsuarios usuarios;
     private final ServicioSesion sesiones;
+    private final ServicioVisitas visitas;
 
-    public ServicioInmuebles(RepositorioInmuebles inmuebles, RepositorioUsuarios usuarios, ServicioSesion sesiones) {
+    public ServicioInmuebles(RepositorioInmuebles inmuebles, RepositorioUsuarios usuarios, ServicioSesion sesiones,
+                            ServicioVisitas visitas) {
         this.inmuebles = inmuebles;
         this.usuarios = usuarios;
         this.sesiones = sesiones;
+        this.visitas = visitas;
     }
 
     @Transactional
@@ -58,8 +62,12 @@ public class ServicioInmuebles {
         if ((datos.cantidadMaxMascotas() == 0) != "Sin mascotas".equals(datos.especiePermitida())) {
             throw ExcepcionOperacion.datosInvalidos("La cantidad y el tipo de mascotas no coinciden.");
         }
-        nuevo.setPerfilFamiliar(Validaciones.opcion(datos.perfilFamiliar(),
-                Set.of("Familia con hijos, pareja o persona sola", "Pareja o persona sola"), "perfil familiar"));
+        String perfil = Validaciones.opcion(datos.perfilFamiliar(),
+                Set.of(Inmueble.PERFIL_FAMILIAR, Inmueble.PERFIL_SIN_HIJOS), "perfil familiar");
+        if (Inmueble.PERFIL_FAMILIAR.equals(perfil) != (datos.cantidadMaxHijos() > 0)) {
+            throw ExcepcionOperacion.datosInvalidos("La cantidad de hijos debe coincidir con el perfil familiar seleccionado.");
+        }
+        nuevo.setPerfilFamiliar(perfil);
         nuevo.setTipoAcreditacion(Validaciones.opcion(datos.tipoAcreditacion(), Set.of(
                 "Partida Registral SUNARP", "Carta Poder Legalizada + Recibo", "Hoja Resumen PU Municipal"), "acreditación"));
         nuevo.setCodigoDocumento(Validaciones.texto(datos.codigoDocumento(), 4, 60, "documento"));
@@ -94,6 +102,9 @@ public class ServicioInmuebles {
         inmueble.setSelloVerificacion(sello);
         inmueble.setIdRevisor(administrador.getIdUsuario());
         inmueble.setFechaRevision(java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC));
+        if ("RECHAZADO".equals(sello)) {
+            visitas.cancelarPorRechazo(identificador, administrador.getIdUsuario());
+        }
     }
 
     @Transactional
@@ -111,7 +122,12 @@ public class ServicioInmuebles {
     }
 
     public static boolean aprobado(Inmueble inmueble) {
-        return inmueble != null && SELLOS_APROBADOS.contains(inmueble.getSelloVerificacion());
+        return inmueble != null && inmueble.getSelloVerificacion() != null
+                && SELLOS_APROBADOS.contains(inmueble.getSelloVerificacion());
+    }
+
+    public static boolean habilitadoParaVisitas(Inmueble inmueble) {
+        return aprobado(inmueble) && inmueble.getIdPropietario() != null;
     }
 
     private BigDecimal importe(BigDecimal valor, boolean admiteCero) {

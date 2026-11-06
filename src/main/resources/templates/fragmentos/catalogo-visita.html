@@ -1,0 +1,68 @@
+<div th:fragment="modal(inm, turnos, urlBusqueda)"
+     th:with="previa=${datosVisita != null and datosVisita.idInmueble() == inm.idInmueble ? datosVisita : null}"
+     class="modal fade" th:id="|modalVisita${inm.idInmueble}|" tabindex="-1"
+     th:attr="aria-labelledby=|visita-titulo-${inm.idInmueble}|">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h2 class="modal-title fs-5" th:id="|visita-titulo-${inm.idInmueble}|">Agendar visita</h2>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="fw-semibold" th:text="${inm.titulo}"></p>
+                <p th:if="${previa != null and errorVisita != null}" class="alert alert-danger" role="alert" th:text="${errorVisita}"></p>
+                <p th:if="${#lists.isEmpty(turnos)}" class="alert alert-info mb-0">
+                    No hay turnos disponibles para tu cuenta en las próximas cuatro semanas.
+                </p>
+                <form th:unless="${#lists.isEmpty(turnos)}" method="post" th:action="@{/visitas/agendar}" class="row g-3">
+                    <input type="hidden" name="idInmueble" th:value="${inm.idInmueble}">
+                    <input type="hidden" name="regreso" th:value="${urlBusqueda}">
+                    <p class="small text-muted mb-0">Reserva a nombre de <strong th:text="${usuarioActual.nombreCompleto}"></strong>.</p>
+                    <div class="col-12">
+                        <label class="form-label" th:for="|visita-turno-${inm.idInmueble}|">Fecha y hora disponibles (Lima)</label>
+                        <select name="fechaHoraVisita" th:id="|visita-turno-${inm.idInmueble}|" class="form-select" required>
+                            <option value="">Selecciona un turno</option>
+                            <option th:each="turno : ${turnos}" th:value="${turno.valor()}" th:text="${turno.etiqueta()}"
+                                    th:selected="${previa != null and previa.fechaHoraVisita() == turno.valor()}"></option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" th:for="|visita-telefono-${inm.idInmueble}|">Teléfono de contacto</label>
+                        <input name="telefonoInquilino" type="tel" th:id="|visita-telefono-${inm.idInmueble}|"
+                               class="form-control" pattern="[0-9]{9}" maxlength="9" inputmode="numeric"
+                               autocomplete="tel-national" required th:value="${previa?.telefonoInquilino()}">
+                    </div>
+                    <div class="col-sm-4">
+                        <label class="form-label" th:for="|visita-pareja-${inm.idInmueble}|">¿Con pareja?</label>
+                        <select name="conPareja" th:id="|visita-pareja-${inm.idInmueble}|" class="form-select">
+                            <option value="No">No</option>
+                            <option value="Sí" th:selected="${previa?.conPareja() == 'Sí'}">Sí</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-4" th:if="${inm.cantidadMaxHijos > 0}">
+                        <label class="form-label" th:for="|visita-hijos-${inm.idInmueble}|">Hijos</label>
+                        <select name="cantidadHijosCita" th:id="|visita-hijos-${inm.idInmueble}|" class="form-select">
+                            <option th:each="cantidad : ${#numbers.sequence(0, inm.cantidadMaxHijos)}" th:value="${cantidad}"
+                                    th:text="${cantidad}" th:selected="${previa?.cantidadHijosCita() == cantidad}"></option>
+                        </select>
+                    </div>
+                    <div class="col-sm-4" th:if="${inm.cantidadMaxMascotas > 0}">
+                        <label class="form-label" th:for="|visita-mascotas-${inm.idInmueble}|">Mascotas</label>
+                        <select name="cantidadMascotasCita" th:id="|visita-mascotas-${inm.idInmueble}|" class="form-select">
+                            <option th:each="cantidad : ${#numbers.sequence(0, inm.cantidadMaxMascotas)}" th:value="${cantidad}"
+                                    th:text="${cantidad}" th:selected="${previa?.cantidadMascotasCita() == cantidad}"></option>
+                        </select>
+                        <div class="form-text" th:text="${inm.especiePermitida}"></div>
+                    </div>
+                    <p th:if="${inm.cantidadMaxHijos == 0 or inm.cantidadMaxMascotas == 0}" class="small text-muted mb-0"
+                       th:text="${inm.cantidadMaxHijos == 0 and inm.cantidadMaxMascotas == 0 ? 'El anuncio no admite hijos ni mascotas.' :
+                           (inm.cantidadMaxHijos == 0 ? 'El anuncio no admite hijos.' : 'El anuncio no admite mascotas.')}"></p>
+                    <div class="col-12 d-flex flex-wrap justify-content-end gap-2">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Volver</button>
+                        <button type="submit" class="btn btn-primary">Confirmar visita</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,10 +1,14 @@
 package pe.utp.myhome.visitas;
 
 import jakarta.persistence.*;
+import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "citas_visita")
 public class CitaVisita {
+    public static final String CONFIRMADA = "CONFIRMADA";
+    public static final String CANCELADA = "CANCELADA";
+    static final String INMUEBLE_RECHAZADO = "INMUEBLE_RECHAZADO";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -13,7 +17,9 @@ public class CitaVisita {
     private Long idInmueble;
     private Long idInquilino;
     private Long idCancelador;
-    private java.time.OffsetDateTime fechaCancelacion;
+    private OffsetDateTime fechaCancelacion;
+    @Column(length = 40)
+    private String motivoCancelacion;
     @Version
     private Long version;
     private String tituloInmueble;
@@ -24,6 +30,7 @@ public class CitaVisita {
     private String correoInquilino;
     private String detalleMascotaInquilino;
     private String fechaHoraVisita;
+    private OffsetDateTime inicioVisita;
     private String estadoCita;
 
     public CitaVisita() {
@@ -50,8 +57,8 @@ public class CitaVisita {
 
     public Long getIdCancelador() { return idCancelador; }
     public void setIdCancelador(Long idCancelador) { this.idCancelador = idCancelador; }
-    public java.time.OffsetDateTime getFechaCancelacion() { return fechaCancelacion; }
-    public void setFechaCancelacion(java.time.OffsetDateTime fechaCancelacion) { this.fechaCancelacion = fechaCancelacion; }
+    public OffsetDateTime getFechaCancelacion() { return fechaCancelacion; }
+    public String getMotivoCancelacion() { return motivoCancelacion; }
 
     public Long getIdCita() { return idCita; }
     public void setIdCita(Long idCita) { this.idCita = idCita; }
@@ -83,6 +90,34 @@ public class CitaVisita {
     public String getFechaHoraVisita() { return fechaHoraVisita; }
     public void setFechaHoraVisita(String fechaHoraVisita) { this.fechaHoraVisita = fechaHoraVisita; }
 
+    public OffsetDateTime getInicioVisita() { return inicioVisita; }
+    public void setInicioVisita(OffsetDateTime inicioVisita) { this.inicioVisita = inicioVisita; }
+
     public String getEstadoCita() { return estadoCita; }
     public void setEstadoCita(String estadoCita) { this.estadoCita = estadoCita; }
+
+    public boolean estaActiva(OffsetDateTime ahora) {
+        return CONFIRMADA.equals(estadoCita) && inicioVisita != null && inicioVisita.isAfter(ahora);
+    }
+
+    public String getHorarioVisible() {
+        if (inicioVisita != null) { return CalendarioVisitas.etiqueta(inicioVisita); }
+        return fechaHoraVisita == null || fechaHoraVisita.isBlank()
+                ? "Sin fecha registrada" : fechaHoraVisita + " (sin fecha registrada)";
+    }
+
+    public String estadoVisible(OffsetDateTime ahora) {
+        if (CANCELADA.equals(estadoCita)) {
+            return INMUEBLE_RECHAZADO.equals(motivoCancelacion) ? "Cancelada por retiro del anuncio" : "Cancelada";
+        }
+        if (inicioVisita == null) { return "Histórica"; }
+        return estaActiva(ahora) ? "Confirmada" : "Horario transcurrido";
+    }
+
+    void cancelar(Long identificadorActor, OffsetDateTime fecha, String motivo) {
+        estadoCita = CANCELADA;
+        idCancelador = identificadorActor;
+        fechaCancelacion = fecha;
+        motivoCancelacion = motivo;
+    }
 }

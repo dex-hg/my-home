@@ -1,14 +1,20 @@
 package pe.utp.myhome.visitas;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
+import pe.utp.myhome.cuenta.RepositorioUsuarios;
 import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.RepositorioInmuebles;
@@ -17,40 +23,48 @@ import pe.utp.myhome.seguridad.ServicioSesion;
 
 @Service
 public class ServicioVisitas {
-    private static final Set<String> TURNOS = Set.of("Sábado 10:30 AM - 11:15 AM", "Sábado 03:30 PM - 04:15 PM",
-            "Domingo 11:00 AM - 11:45 AM", "Domingo 04:00 PM - 04:45 PM");
     private final RepositorioCitas citas;
     private final RepositorioInmuebles inmuebles;
+    private final RepositorioUsuarios usuarios;
     private final ServicioSesion sesiones;
 
-    public ServicioVisitas(RepositorioCitas citas, RepositorioInmuebles inmuebles, ServicioSesion sesiones) {
+    public ServicioVisitas(RepositorioCitas citas, RepositorioInmuebles inmuebles, RepositorioUsuarios usuarios,
+                           ServicioSesion sesiones) {
         this.citas = citas;
         this.inmuebles = inmuebles;
+        this.usuarios = usuarios;
         this.sesiones = sesiones;
     }
+
+    public record TurnoDisponible(String valor, String etiqueta) { }
 
     @Transactional
     public CitaVisita reservar(DatosReserva datos) {
         Usuario inquilino = sesiones.exigirUsuario();
         Validaciones.identificador(datos.idInmueble());
-        String turno = Validaciones.opcion(datos.fechaHoraVisita(), TURNOS, "horario");
         String telefono = Validaciones.texto(datos.telefonoInquilino(), 9, 9, "teléfono");
         if (!telefono.matches("[0-9]{9}")) { throw ExcepcionOperacion.datosInvalidos("El teléfono debe tener nueve dígitos."); }
         Inmueble inmueble = inmuebles.buscarBloqueado(datos.idInmueble()).orElseThrow(ExcepcionOperacion::noEncontrado);
-        if (!ServicioInmuebles.aprobado(inmueble) || inmueble.getIdPropietario() == null) {
+        if (!ServicioInmuebles.habilitadoParaVisitas(inmueble)) {
             throw ExcepcionOperacion.conflicto("El inmueble no está habilitado para recibir visitas.");
         }
         if (inquilino.getIdUsuario().equals(inmueble.getIdPropietario())) { throw ExcepcionOperacion.prohibido(); }
+
+        // Todas las reservas adquieren los bloqueos en orden: inmueble, luego visitante.
+        usuarios.buscarBloqueado(inquilino.getIdUsuario()).orElseThrow(ExcepcionOperacion::prohibido);
+        OffsetDateTime inicio = CalendarioVisitas.validar(datos.fechaHoraVisita(), CalendarioVisitas.ahora());
         int hijos = cantidad(datos.tieneHijos(), datos.cantidadHijosCita(), 8, "hijos");
         int mascotas = cantidad(datos.tieneMascotas(), datos.cantidadMascotasCita(), 5, "mascotas");
-        if (inmueble.getCantidadMaxHijos() == null || inmueble.getCantidadMaxMascotas() == null
-                || hijos > inmueble.getCantidadMaxHijos() || mascotas > inmueble.getCantidadMaxMascotas()) {
-            throw ExcepcionOperacion.datosInvalidos("La composición declarada supera la capacidad publicada.");
+        if (hijos > inmueble.capacidadHijos() || mascotas > inmueble.capacidadMascotas()) {
+            throw ExcepcionOperacion.datosInvalidos("La composición declarada no coincide con lo admitido en este anuncio.");
         }
-        var existente = citas.buscarActiva(datos.idInmueble(), turno);
+        var existente = citas.findByIdInmuebleAndInicioVisitaAndEstadoCita(datos.idInmueble(), inicio, CitaVisita.CONFIRMADA);
         if (existente.isPresent()) {
             if (inquilino.getIdUsuario().equals(existente.get().getIdInquilino())) { return existente.get(); }
             throw ExcepcionOperacion.conflicto("Ese turno acaba de ser reservado. Elige otro horario.");
+        }
+        if (citas.existsByIdInquilinoAndInicioVisitaAndEstadoCita(inquilino.getIdUsuario(), inicio, CitaVisita.CONFIRMADA)) {
+            throw ExcepcionOperacion.conflicto("Ya tienes una visita en ese horario. Elige otro turno.");
         }
         CitaVisita nueva = new CitaVisita();
         nueva.setIdInmueble(inmueble.getIdInmueble());
@@ -61,8 +75,8 @@ public class ServicioVisitas {
         nueva.setDniInquilino(inquilino.getDni());
         nueva.setCorreoInquilino(inquilino.getCorreo());
         nueva.setTelefonoInquilino(telefono);
-        nueva.setFechaHoraVisita(turno);
-        nueva.setEstadoCita("CONFIRMADA SIN CRUCE");
+        nueva.setInicioVisita(inicio);
+        nueva.setEstadoCita(CitaVisita.CONFIRMADA);
         nueva.setDetalleMascotaInquilino("Pareja: " + (afirmativo(datos.conPareja()) ? "Sí" : "No")
                 + " | Hijos: " + hijos + " | Mascotas: " + mascotas);
         return citas.saveAndFlush(nueva);
@@ -72,16 +86,55 @@ public class ServicioVisitas {
     public void cancelar(Long identificador) {
         Usuario actor = sesiones.exigirUsuario();
         Validaciones.identificador(identificador);
+        Long idInmueble = citas.buscarIdInmueble(identificador).orElseThrow(ExcepcionOperacion::noEncontrado);
+        Inmueble inmueble = inmuebles.buscarBloqueado(idInmueble).orElseThrow(ExcepcionOperacion::noEncontrado);
         CitaVisita cita = citas.findById(identificador).orElseThrow(ExcepcionOperacion::noEncontrado);
-        Inmueble inmueble = inmuebles.buscarBloqueado(cita.getIdInmueble()).orElseThrow(ExcepcionOperacion::noEncontrado);
         if (!Objects.equals(actor.getIdUsuario(), cita.getIdInquilino())
                 && !Objects.equals(actor.getIdUsuario(), inmueble.getIdPropietario())
                 && !"ADMIN".equals(actor.getRol())) { throw ExcepcionOperacion.prohibido(); }
-        if (!"CANCELADA".equals(cita.getEstadoCita())) {
-            cita.setEstadoCita("CANCELADA");
-            cita.setIdCancelador(actor.getIdUsuario());
-            cita.setFechaCancelacion(OffsetDateTime.now(ZoneOffset.UTC));
+        if (CitaVisita.CANCELADA.equals(cita.getEstadoCita())) { return; }
+        OffsetDateTime ahora = CalendarioVisitas.ahora();
+        if (!cita.estaActiva(ahora)) {
+            throw ExcepcionOperacion.conflicto("Esta cita ya está en el historial.");
         }
+        cita.cancelar(actor.getIdUsuario(), ahora, null);
+    }
+
+    /** Se ejecuta dentro de la decisión administrativa con el inmueble bloqueado. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void cancelarPorRechazo(Long idInmueble, Long administrador) {
+        OffsetDateTime ahora = CalendarioVisitas.ahora();
+        citas.findByIdInmuebleAndEstadoCitaAndInicioVisitaAfter(idInmueble, CitaVisita.CONFIRMADA, ahora)
+                .forEach(cita -> cita.cancelar(administrador, ahora, CitaVisita.INMUEBLE_RECHAZADO));
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, List<TurnoDisponible>> disponibilidad(List<Inmueble> resultados, Long visitante, OffsetDateTime ahora) {
+        List<Long> identificadores = resultados.stream()
+                .filter(ServicioInmuebles::habilitadoParaVisitas)
+                .filter(inmueble -> !visitante.equals(inmueble.getIdPropietario()))
+                .map(Inmueble::getIdInmueble).toList();
+        if (identificadores.isEmpty()) { return Map.of(); }
+
+        List<OffsetDateTime> turnos = CalendarioVisitas.turnos(ahora);
+        OffsetDateTime hasta = turnos.getLast();
+        Set<Instant> agendaPersonal = citas.horariosOcupados(visitante, ahora, hasta).stream()
+                .map(OffsetDateTime::toInstant).collect(Collectors.toSet());
+        Map<Long, Set<Instant>> ocupados = new HashMap<>();
+        for (RepositorioCitas.Ocupacion ocupacion : citas.ocupaciones(identificadores, ahora, hasta)) {
+            ocupados.computeIfAbsent(ocupacion.getIdInmueble(), clave -> new HashSet<>())
+                    .add(ocupacion.getInicioVisita().toInstant());
+        }
+
+        Map<Long, List<TurnoDisponible>> disponibles = new HashMap<>();
+        for (Long identificador : identificadores) {
+            Set<Instant> agendaInmueble = ocupados.getOrDefault(identificador, Set.of());
+            disponibles.put(identificador, turnos.stream()
+                    .filter(turno -> !agendaPersonal.contains(turno.toInstant()) && !agendaInmueble.contains(turno.toInstant()))
+                    .map(turno -> new TurnoDisponible(turno.toString(), CalendarioVisitas.etiqueta(turno)))
+                    .toList());
+        }
+        return disponibles;
     }
 
     @Transactional(readOnly = true)
@@ -98,7 +151,23 @@ public class ServicioVisitas {
         return "PROPIETARIO".equals(actor.getRol()) ? citas.listarDePropietario(actor.getIdUsuario()) : List.of();
     }
 
+    @Transactional(readOnly = true)
+    public long contarAgendaActiva(Long propietario, OffsetDateTime ahora) {
+        return citas.contarActivasDePropietario(propietario, ahora);
+    }
+
+    @Transactional(readOnly = true)
+    public long contarPropiasActivas(Long visitante, OffsetDateTime ahora) {
+        return citas.countByIdInquilinoAndEstadoCitaAndInicioVisitaAfter(visitante, CitaVisita.CONFIRMADA, ahora);
+    }
+
     private int cantidad(String opcion, Integer valor, int maximo, String campo) {
+        // El formulario actual envía la cantidad. Las solicitudes anteriores podían incluir el indicador.
+        if (opcion == null) {
+            if (valor == null) { return 0; }
+            Validaciones.numero(valor, 0, maximo, campo);
+            return valor;
+        }
         if (!afirmativo(opcion)) { return 0; }
         Validaciones.numero(valor, 1, maximo, campo);
         return valor;
