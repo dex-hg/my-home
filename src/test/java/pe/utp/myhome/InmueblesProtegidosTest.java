@@ -83,10 +83,11 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
     }
 
     @Test
-    void mapaCodificaHtmlHeredadoYNoSerializaCamposPrivados() throws Exception {
+    void mapaProtegeElBloqueDeScriptYNoSerializaCamposPrivados() throws Exception {
         var propietario = cuenta("Propietario de prueba", "PROPIETARIO");
         var inmueble = propiedad(propietario);
-        inmueble.setTitulo("<img src=x onerror=alert(1)>");
+        String titulo = "</script><img src=x onerror=alert(1)>";
+        inmueble.setTitulo(titulo);
         inmueble.setZonaSjl("Bayóvar");
         inmuebles.saveAndFlush(inmueble);
         String pagina = navegador.perform(get("/"))
@@ -94,11 +95,36 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         var coincidencia = Pattern.compile("const inmueblesMapa = (\\[.*\\]);").matcher(pagina);
         assertThat(coincidencia.find()).isTrue();
         var datos = JsonMapper.builder().build().readTree(coincidencia.group(1)).get(0);
-        assertThat(datos.get("titulo").asString()).startsWith("&lt;img").doesNotContain("<img");
+        assertThat(coincidencia.group(1)).doesNotContain("</script>");
+        assertThat(datos.get("titulo").asString()).isEqualTo(titulo);
         assertThat(datos.get("zonaSjl").asString()).isEqualTo("Bayóvar");
         assertThat(datos.has("codigoDocumento")).isFalse();
         assertThat(datos.has("idPropietario")).isFalse();
         assertThat(datos.has("direccionReferencia")).isFalse();
+    }
+
+    @Test
+    void catalogoPublicoOcultaSustentoInclusoDeUnAnuncioPendiente() throws Exception {
+        var inmueble = propiedad(cuenta("Propietario", "PROPIETARIO"));
+        inmueble.setSelloVerificacion("PENDIENTE DE VALIDACIÓN");
+        inmuebles.saveAndFlush(inmueble);
+        String html = navegador.perform(get("/?vista=buscar")).andExpect(status().isOk()).andReturn()
+                .getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(html).contains(inmueble.getTitulo(), "PENDIENTE DE VALIDACIÓN")
+                .doesNotContain(inmueble.getCodigoDocumento(), "1x1");
+        String verificados = navegador.perform(get("/?vista=buscar").param("soloVerificados", "true"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(verificados).doesNotContain(inmueble.getTitulo());
+    }
+
+    @Test
+    void publicacionRechazaUnPerfilSinHijosConCapacidadPositiva() throws Exception {
+        var propietario = cuenta("Propietario", "PROPIETARIO");
+        var datos = datosPublicacion();
+        datos.set("perfilFamiliar", "Pareja o persona sola");
+        navegador.perform(post("/publicar").with(como(propietario)).header("Origin", "http://localhost").params(datos))
+                .andExpect(status().isBadRequest());
+        assertThat(inmuebles.count()).isZero();
     }
 
     @Test
