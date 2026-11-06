@@ -20,7 +20,7 @@ public class VerificadorEsquema {
         Integer aplicadas;
         try {
             aplicadas = consultas.queryForObject(
-                    "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2') AND success = TRUE", Integer.class);
+                    "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3') AND success = TRUE", Integer.class);
         } catch (BadSqlGrammarException excepcion) {
             if ("42P01".equals(excepcion.getSQLException().getSQLState())) {
                 throw new IllegalStateException(
@@ -28,8 +28,8 @@ public class VerificadorEsquema {
             }
             throw excepcion;
         }
-        if (aplicadas == null || aplicadas != 2) {
-            throw new IllegalStateException("Faltan migraciones V1 o V2 de Flyway. Consulta el procedimiento en db/README.md.");
+        if (aplicadas == null || aplicadas != 3) {
+            throw new IllegalStateException("Faltan migraciones de Flyway hasta V3. Consulta el procedimiento en db/README.md.");
         }
     }
 }

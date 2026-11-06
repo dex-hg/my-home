@@ -6,6 +6,7 @@ import java.sql.DriverManager;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.FlywayException;
+import org.flywaydb.core.api.MigrationVersion;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -19,8 +20,11 @@ class MigracionesPostgresqlTest {
     void convierteEsquemaHeredadoSinInventarPertenenciaNiPerderFilas() throws Exception {
         String url = System.getenv("MYHOME_LEGADO_URL");
         prepararLegado(url, false);
+        var anterior = Flyway.configure().dataSource(url, "auditor_pruebas", "")
+                .baselineOnMigrate(true).baselineVersion("0").target(MigrationVersion.fromVersion("2")).load();
+        assertThat(anterior.migrate().migrationsExecuted).isEqualTo(2);
         Flyway migrador = migrador(url);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(2);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(1);
         try (Connection conexion = conexion(url)) {
             assertThat(numero(conexion, "SELECT count(*) FROM usuarios")).isEqualTo(4);
             assertThat(numero(conexion, "SELECT count(*) FROM inmuebles")).isEqualTo(1);
@@ -34,6 +38,12 @@ class MigracionesPostgresqlTest {
             assertThat(numero(conexion, "SELECT id_propietario FROM inmuebles WHERE id_inmueble=201")).isEqualTo(102);
             assertThat(numero(conexion, "SELECT count(*) FROM citas_visita WHERE id_inquilino IS NULL")).isEqualTo(1);
             assertThat(texto(conexion, "SELECT detalle_mascota_inquilino FROM citas_visita")).isEqualTo("Gato de 4 kg; dato histórico");
+            assertThat(texto(conexion, "SELECT fecha_hora_visita FROM citas_visita")).isEqualTo("Sábado 10:30 AM - 11:15 AM");
+            assertThat(numero(conexion, "SELECT count(*) FROM citas_visita WHERE inicio_visita IS NOT NULL")).isZero();
+            assertThat(texto(conexion, "SELECT is_nullable FROM information_schema.columns WHERE table_name='citas_visita' AND column_name='fecha_hora_visita'"))
+                    .isEqualTo("YES");
+            assertThat(numero(conexion, "SELECT count(*) FROM pg_indexes WHERE indexname IN ('uq_myhome_turno_inmueble', 'uq_myhome_turno_visitante')"))
+                    .isEqualTo(2);
             assertThat(numero(conexion, "SELECT count(*) FROM resenas_verificadas WHERE visible=FALSE")).isEqualTo(1);
             assertThat(texto(conexion, "SELECT promedio_resenas_legado::text FROM inmuebles")).isEqualTo("4.80");
             assertThat(texto(conexion, "SELECT data_type FROM information_schema.columns WHERE table_name='usuarios' AND column_name='id_usuario'"))
