@@ -5,7 +5,7 @@ Plataforma de búsqueda de vivienda, publicaciones, visitas y reseñas para San 
 ## Arranque local
 
 1. Instala JDK 21 y PostgreSQL 18. En Windows, `mvnw.cmd` usa un `JAVA_HOME` válido de JDK 21 o lo busca en el equipo. Si lo instalaste en una carpeta personalizada, indica esa carpeta en `JAVA_HOME`. En Linux y macOS, configura `JAVA_HOME` antes de ejecutar el wrapper.
-2. Si partes de una instalación nueva, crea la base y aplica las migraciones siguiendo [la guía de PostgreSQL de My Home](db/README.md#crear-una-instalación-nueva). Para una instalación existente, revisa [el procedimiento de actualización](db/README.md#actualizar-una-base-heredada).
+2. Si partes de una instalación nueva, crea la base y aplica las migraciones siguiendo [la guía de PostgreSQL de My Home](db/README.md#crear-una-instalación-nueva). Para una instalación existente con historial de Flyway, [aplica las migraciones pendientes](db/README.md#actualizar-una-base-que-ya-usa-flyway). Las bases sin historial siguen [el procedimiento heredado](db/README.md#actualizar-una-base-heredada).
 3. Desde la raíz, ejecuta uno de estos comandos. En Windows también puedes abrir `INICIAR_APP_MY_HOME.bat`. En NetBeans, abre el proyecto Maven y selecciona el JDK 21 para la ejecución.
 
 | Sistema | Comando |
@@ -87,17 +87,21 @@ Las claves nuevas necesitan al menos ocho caracteres y hasta 72 bytes UTF-8. Se 
 
 Las escrituras utilizan objetos de entrada específicos. Identificadores de cuenta, propietario, sello y promedio no son campos editables desde el registro o la publicación. La identidad de inquilinos y autores se obtiene de la cuenta autenticada. Los paneles y acciones privadas se limitan por identificadores persistentes.
 
-Las reservas del mismo inmueble y turno se serializan mediante una transacción y bloqueo del inmueble, con una restricción adicional en PostgreSQL. Un reenvío del mismo usuario devuelve su cita existente. Cancelar conserva estado, actor y fecha; el GET de cancelación está bloqueado. Rechazar un inmueble tampoco elimina sus visitas ni opiniones.
+La agenda ofrece turnos de fin de semana durante las próximas cuatro semanas, en hora de Lima. El buscador omite los horarios ocupados del inmueble y del visitante. La reserva verifica ambas agendas en una transacción y PostgreSQL impide duplicados del mismo horario. Un reenvío del mismo usuario devuelve la cita que ya confirmó.
+
+El historial conserva las citas canceladas y los horarios heredados sin fecha. Si la administración rechaza un inmueble, las citas futuras pasan al historial con el motivo de cancelación. La cancelación conserva quién la realizó y cuándo.
 
 Los formularios existentes se conservan. Las solicitudes de modificación necesitan un origen exacto comprobado mediante Origin o Referer, o un token CSRF válido de Spring Security. Origen ausente, nulo, diferente o metadatos de otro sitio no habilitan la excepción por mismo origen. Los clientes programáticos pueden obtener un token en `GET /sesion/csrf`, conservar su cookie y enviar la cabecera indicada. El criterio de origen sigue la [guía de OWASP sobre CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#using-standard-headers-to-verify-origin).
 
 El enlace GET de cierre de sesión se conserva transitoriamente para mantener el HTML intacto: también exige origen interno comprobado o token. No acepta un cierre desde un sitio externo. Cuando se autorice trabajar en la interfaz, debe sustituirse por un formulario POST con token. La aplicación no confía automáticamente en cabeceras Forwarded de un proxy.
 
-Los textos del mapa se codifican al serializarse para el popup heredado y la proyección JSON omite datos privados. Los valores usados directamente por Thymeleaf mantienen su escape habitual.
+El mapa agrupa las publicaciones verificadas por zona aproximada y enlaza a cada ficha. Su proyección JSON omite los datos privados y el navegador presenta títulos y zonas como texto. Los códigos de sustento y contrato se usan en la revisión correspondiente y se omiten del catálogo público.
 
-## Operaciones administrativas nuevas sin pantalla
+## Operaciones administrativas
 
-Son POST de formulario y necesitan una sesión ADMIN y la protección CSRF anterior:
+La Mesa de Validación permite acreditar un contrato indicando el inmueble verificado, el correo de la cuenta arrendataria, el código y el sustento. El botón de calificación aparece en el catálogo de la cuenta acreditada cuando tiene un contrato disponible para reseñar.
+
+Los siguientes endpoints también aceptan POST de formulario con sesión ADMIN y protección CSRF.
 
 | Ruta | Parámetros | Resultado |
 | --- | --- | --- |
@@ -122,6 +126,4 @@ El script inicia su propio clúster en un puerto temporal de `127.0.0.1`, ejecut
 
 ## Trabajo pendiente
 
-La agenda conserva por compatibilidad los cuatro turnos semanales del formulario actual. Ya impide reservas duplicadas del mismo turno, pero todavía necesita una fecha de calendario concreta para distinguir semanas. La migración de ese recorrido requiere coordinar el formulario en una siguiente etapa.
-
-También quedan la pantalla de acreditación y conciliación, expedientes con archivos privados, historial detallado de decisiones, paginación del catálogo y revisión visual.
+Quedan la pantalla de conciliación de titulares, expedientes con archivos privados, historial detallado de decisiones y paginación del catálogo.
