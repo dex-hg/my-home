@@ -24,7 +24,7 @@ application-local.yaml
 .settings/
 .classpath
 .project
-/docs/
+/docs/*
 
 # Sistema operativo
 .DS_Store

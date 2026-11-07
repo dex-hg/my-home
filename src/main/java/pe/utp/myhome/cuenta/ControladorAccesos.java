@@ -1,0 +1,111 @@
+package pe.utp.myhome.cuenta;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import pe.utp.myhome.compartido.ExcepcionOperacion;
+import pe.utp.myhome.seguridad.LimiteAcceso;
+
+@Controller
+public class ControladorAccesos {
+    private static final String ACCESOS = "redirect:/?vista=admin&seccion=accesos";
+    private final ServicioInvitaciones invitaciones;
+    private final ServicioPerfil perfiles;
+    private final LimiteAcceso limite;
+
+    public ControladorAccesos(ServicioInvitaciones invitaciones, ServicioPerfil perfiles, LimiteAcceso limite) {
+        this.invitaciones = invitaciones;
+        this.perfiles = perfiles;
+        this.limite = limite;
+    }
+
+    @PostMapping("/admin/invitaciones")
+    public String invitar(@RequestParam(defaultValue = "") String correo, RedirectAttributes redireccion) {
+        try {
+            var creada = invitaciones.crear(correo);
+            redireccion.addFlashAttribute("invitacionCreada", creada);
+        } catch (ExcepcionOperacion excepcion) {
+            redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
+        } catch (DataIntegrityViolationException excepcion) {
+            redireccion.addFlashAttribute("mensajeError", "No pudimos generar la invitación. Revisa el correo e inténtalo otra vez.");
+        }
+        return ACCESOS;
+    }
+
+    @PostMapping("/admin/invitaciones/revocar")
+    public String revocar(@RequestParam Long idInvitacion, RedirectAttributes redireccion) {
+        invitaciones.revocar(idInvitacion);
+        redireccion.addFlashAttribute("mensajeExito", "Invitación revocada.");
+        return ACCESOS;
+    }
+
+    @GetMapping("/activar-acceso")
+    public String activacion(@RequestParam(required = false) String token, Model modelo, HttpServletResponse respuesta) {
+        respuesta.setHeader("Cache-Control", "no-store");
+        respuesta.setHeader("Referrer-Policy", "no-referrer");
+        modelo.addAttribute("vistaActiva", "activar");
+        modelo.addAttribute("usuarioActual", null);
+        try {
+            var invitacion = invitaciones.consultar(token);
+            modelo.addAttribute("correoInvitado", invitacion.getCorreo());
+            modelo.addAttribute("tokenActivacion", token);
+        } catch (ExcepcionOperacion excepcion) {
+            modelo.addAttribute("invitacionInvalida", excepcion.getMessage());
+        }
+        return "index";
+    }
+
+    @PostMapping("/activar-acceso")
+    public String activar(@RequestParam(defaultValue = "") String token,
+                          @RequestParam(defaultValue = "") String nombreCompleto,
+                          @RequestParam(defaultValue = "") String dni,
+                          @RequestParam(defaultValue = "") String contrasena,
+                          @RequestParam(defaultValue = "") String confirmacion,
+                          HttpServletRequest solicitud, RedirectAttributes redireccion) {
+        try {
+            limite.comprobar(solicitud.getRemoteAddr());
+            invitaciones.activar(token, nombreCompleto, dni, contrasena, confirmacion);
+            redireccion.addFlashAttribute("mensajeExito", "Tu acceso está listo. Inicia sesión con tu correo y contraseña.");
+            return "redirect:/?vista=login";
+        } catch (ExcepcionOperacion | DataIntegrityViolationException excepcion) {
+            String mensaje = excepcion instanceof ExcepcionOperacion operacion ? operacion.getMessage()
+                    : "El correo o DNI ya tiene una cuenta.";
+            redireccion.addFlashAttribute("mensajeError", mensaje);
+            redireccion.addFlashAttribute("activacionPrevia", Map.of(
+                    "nombreCompleto", limitar(nombreCompleto, 150), "dni", limitar(dni, 8)));
+            if (token.matches("[A-Za-z0-9_-]{43}")) { redireccion.addAttribute("token", token); }
+            return "redirect:/activar-acceso";
+        }
+    }
+
+    @PostMapping("/cuenta/contrasena")
+    public String cambiarContrasena(@RequestParam(defaultValue = "") String actual,
+                                    @RequestParam(defaultValue = "") String nueva,
+                                    @RequestParam(defaultValue = "") String confirmacion,
+                                    HttpServletRequest solicitud, HttpServletResponse respuesta,
+                                    Authentication identidad, RedirectAttributes redireccion) {
+        try {
+            limite.comprobar(solicitud.getRemoteAddr());
+            perfiles.cambiarContrasena(actual, nueva, confirmacion);
+        } catch (ExcepcionOperacion excepcion) {
+            redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
+            return "redirect:/?vista=cuenta";
+        }
+        new SecurityContextLogoutHandler().logout(solicitud, respuesta, identidad);
+        redireccion.addFlashAttribute("mensajeExito", "Contraseña actualizada. Inicia sesión de nuevo.");
+        return "redirect:/?vista=login";
+    }
+
+    private String limitar(String valor, int maximo) {
+        return valor == null ? "" : valor.substring(0, Math.min(valor.length(), maximo));
+    }
+}

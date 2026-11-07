@@ -42,12 +42,12 @@ public class ConfiguracionSeguridad {
                 .authorizeHttpRequests(permisos -> permisos
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/sesion/csrf", "/css/**", "/js/**",
-                                "/images/**", "/webjars/**", "/favicon.ico").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/registro", "/login").permitAll()
+                                "/images/**", "/webjars/**", "/favicon.ico", "/activar-acceso").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/registro", "/login", "/activar-acceso").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/publicar").hasRole("PROPIETARIO")
                         .requestMatchers(HttpMethod.POST, "/visitas/agendar", "/visitas/cancelar", "/resenas/publicar").authenticated()
-                        .requestMatchers("/logout").authenticated()
+                        .requestMatchers("/logout", "/cuenta/contrasena").authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(configuracion -> configuracion
                         .authenticationEntryPoint((solicitud, respuesta, excepcion) ->

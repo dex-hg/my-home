@@ -60,7 +60,19 @@ El nombre completo es opcional. Si dejas el campo vacío, My Home reúne los nom
 
 ## Crear el administrador o restablecer una cuenta
 
-La herramienta de mantenimiento solo funciona sin servidor HTTP y requiere acceso local a la configuración de base de datos. No hay registro administrativo público.
+Para la entrega al cliente, usa **Mesa de validación > Administradores > Invitar administrador**.
+El panel genera un enlace válido durante 48 horas. Compártelo con la persona indicada, que elegirá su
+propia contraseña y entrará por el inicio de sesión habitual. El enlace es de un solo uso y se puede
+revocar. Una nueva invitación al mismo correo invalida la anterior. No se envían correos automáticamente.
+
+Las cuentas están en PostgreSQL y no dependen del usuario de Windows que las creó. El archivo cifrado
+de recuperación local es una ayuda para recuperar credenciales; no es necesario para que el cliente
+ingrese con su cuenta. Desde **Mi cuenta** se puede cambiar la contraseña verificando la actual.
+Después del cambio, las sesiones anteriores dejan de tener acceso.
+
+La herramienta de mantenimiento se conserva para crear el primer administrador de una instalación
+nueva o recuperar una cuenta. Se ejecuta en el servidor o equipo de esa instalación, sin servidor
+HTTP y con acceso a su configuración de base de datos. No hay registro administrativo libre.
 
 Ejemplo PowerShell para crear el primer administrador; introducir valores propios en las preguntas:
 
@@ -110,6 +122,11 @@ El mapa agrupa las publicaciones verificadas por zona aproximada y enlaza a cada
 ## Operaciones administrativas
 
 En la Mesa de validación, revisa el sustento y usa **Aprobar anuncio** para habilitar las visitas. El rechazo pide un motivo de 3 a 500 caracteres. La Mesa y el panel del propietario muestran el motivo mientras el anuncio está rechazado. Las visitas futuras canceladas quedan en el historial.
+
+**Anuncios** muestra primero los pendientes y permite filtrar por estado o buscar por título, zona y
+propietario. **Contratos y reseñas** conserva la acreditación y moderación en una sección separada.
+El formulario del contrato se abre al solicitar esa acción. **Administradores** reúne las cuentas
+del equipo y sus invitaciones. El selector de tema del pie ofrece sistema, claro y oscuro.
 
 La Mesa de Validación permite acreditar un contrato indicando el inmueble verificado, el correo de la cuenta arrendataria, el código y el sustento. El botón de calificación aparece en el catálogo de la cuenta acreditada cuando tiene un contrato disponible para reseñar.
 

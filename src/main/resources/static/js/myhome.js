@@ -157,8 +157,27 @@ document.addEventListener('DOMContentLoaded', () => {
     for (const imagen of document.querySelectorAll('.imagen-inmueble')) {
         if (imagen.complete && imagen.naturalWidth === 0) mostrarFotoAusente(imagen);
     }
+    prepararEnlaceInvitacion();
     prepararDialogoRechazo();
     ajustarPerfilPublicacion();
     mostrarMapa();
     abrirModalPendiente();
 });
+
+function prepararEnlaceInvitacion() {
+    const campo = document.querySelector('[data-enlace-relativo]');
+    if (!campo) return;
+    campo.value = new URL(campo.dataset.enlaceRelativo, window.location.origin).href;
+    const boton = document.querySelector('[data-copiar-enlace]');
+    const estado = document.querySelector('[data-resultado-copia]');
+    boton?.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(campo.value);
+            if (estado) estado.textContent = 'Enlace copiado.';
+        } catch {
+            campo.focus();
+            campo.select();
+            if (estado) estado.textContent = 'Seleccionamos el enlace para que puedas copiarlo.';
+        }
+    });
+}

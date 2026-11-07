@@ -1,0 +1,36 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'cuenta'}" class="marco pagina">
+    <header class="encabezado-pagina">
+        <h1 class="titulo-editorial titulo-pagina">Mi cuenta</h1>
+        <p>Consulta tus datos y administra tu contraseña.</p>
+    </header>
+    <div class="perfil-disposicion">
+        <section class="perfil-identidad" aria-labelledby="titulo-datos-cuenta">
+            <h2 id="titulo-datos-cuenta">Datos de acceso</h2>
+            <dl>
+                <dt>Nombre</dt><dd th:text="${usuarioActual.nombreCompleto}"></dd>
+                <dt>Correo</dt><dd th:text="${usuarioActual.correo}"></dd>
+                <dt>Tipo de cuenta</dt><dd th:text="${#strings.capitalize(#strings.toLowerCase(usuarioActual.rol))}"></dd>
+            </dl>
+        </section>
+        <section class="superficie cambio-contrasena" aria-labelledby="titulo-clave">
+            <h2 id="titulo-clave">Cambiar contraseña</h2>
+            <p class="text-body-secondary">Al cambiarla tendrás que iniciar sesión de nuevo. Las sesiones anteriores dejarán de tener acceso.</p>
+            <form class="formulario-vertical" method="post" th:action="@{/cuenta/contrasena}">
+                <div>
+                    <label for="claveActual" class="form-label">Contraseña actual</label>
+                    <input type="password" class="form-control" id="claveActual" name="actual" required autocomplete="current-password" maxlength="72">
+                </div>
+                <div>
+                    <label for="claveNueva" class="form-label">Nueva contraseña</label>
+                    <input type="password" class="form-control" id="claveNueva" name="nueva" required minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="ayudaNuevaClave">
+                    <div id="ayudaNuevaClave" class="form-text">Usa al menos 8 caracteres.</div>
+                </div>
+                <div>
+                    <label for="confirmarClave" class="form-label">Repite la nueva contraseña</label>
+                    <input type="password" class="form-control" id="confirmarClave" name="confirmacion" required minlength="8" maxlength="72" autocomplete="new-password">
+                </div>
+                <button type="submit" class="btn btn-primary">Actualizar contraseña</button>
+            </form>
+        </section>
+    </div>
+</div>

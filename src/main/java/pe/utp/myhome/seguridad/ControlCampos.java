@@ -13,6 +13,10 @@ import pe.utp.myhome.compartido.ExcepcionOperacion;
 @Component
 public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
     private static final Map<String, Set<String>> CAMPOS = Map.of(
+            "/activar-acceso", Set.of("token", "nombreCompleto", "dni", "contrasena", "confirmacion"),
+            "/admin/invitaciones", Set.of("correo"),
+            "/admin/invitaciones/revocar", Set.of("idInvitacion"),
+            "/cuenta/contrasena", Set.of("actual", "nueva", "confirmacion"),
             "/registro", Set.of("nombreCompleto", "correo", "password", "dni", "rol", "regreso"),
             "/publicar", Set.of("titulo", "zonaSjl", "direccionReferencia", "precioMensualSoles", "garantiaSoles",
                     "areaM2", "habitaciones", "propietarioNombre", "tipoAcreditacion", "codigoDocumento",
