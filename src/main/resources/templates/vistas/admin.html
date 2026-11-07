@@ -39,12 +39,12 @@
                                     </td>
                                     <td>
                                         <div class="d-flex gap-1 flex-wrap">
-                                            <form method="post" action="/admin/aprobar">
+                                            <form method="post" th:action="@{/admin/aprobar}">
                                                 <input type="hidden" name="idInmueble" th:value="${item.idInmueble}">
                                                 <input type="hidden" name="sello" value="PROPIETARIO VERIFICADO">
                                                 <button type="submit" class="btn btn-sm btn-outline-primary">SUNARP</button>
                                             </form>
-                                            <form method="post" action="/admin/aprobar">
+                                            <form method="post" th:action="@{/admin/aprobar}">
                                                 <input type="hidden" name="idInmueble" th:value="${item.idInmueble}">
                                                 <input type="hidden" name="sello" value="REPRESENTANTE AUTORIZADO">
                                                 <button type="submit" class="btn btn-sm btn-outline-primary">Carta poder</button>
@@ -110,7 +110,7 @@
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <h2 class="h5 mb-0">Reseñas publicadas</h2>
                     </div>
-                    <p class="small text-muted mb-3">Supervisa las reseñas registradas y elimina cualquier reseña falsa o que incumpla las normas de convivencia:</p>
+                    <p class="small text-muted mb-3">Puedes retirar las reseñas falsas o que incumplan las normas de convivencia.</p>
 
                     <div th:if="${#lists.isEmpty(resenas)}" class="alert alert-light border small text-center">
                         No hay reseñas registradas en este momento.
@@ -125,10 +125,10 @@
                             Autor: <strong th:text="${r.nombreAutor}"></strong> | Contrato: <code th:text="${r.codigoContratoCerrado}"></code>
                         </div>
                         <div th:text="${r.comentario}" class="fst-italic mb-2 text-dark"></div>
-                        <form method="post" action="/admin/resenas/eliminar" class="text-end">
+                        <form method="post" th:action="@{/admin/resenas/eliminar}" class="text-end">
                             <input type="hidden" name="idResena" th:value="${r.idResena}">
                             <button type="submit" class="btn btn-sm btn-outline-danger fw-bold py-0 px-2">
-                                🗑️ Eliminar por reseña falsa
+                                Retirar reseña
                             </button>
                         </form>
                     </div>

@@ -52,8 +52,9 @@ public class ControladorResenas {
     }
 
     @PostMapping("/admin/resenas/eliminar")
-    public String moderar(@RequestParam Long idResena) {
+    public String moderar(@RequestParam Long idResena, RedirectAttributes redireccion) {
         resenas.moderar(idResena);
+        redireccion.addFlashAttribute("mensajeExito", "Reseña retirada del catálogo.");
         return "redirect:/?vista=admin";
     }
 

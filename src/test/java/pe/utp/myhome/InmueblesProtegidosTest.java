@@ -2,8 +2,11 @@ package pe.utp.myhome;
 
 import tools.jackson.databind.json.JsonMapper;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -70,6 +73,42 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         navegador.perform(post("/admin/aprobar").with(como(propietario)).header("Origin", "http://localhost")
                 .param("idInmueble", inmueble.getIdInmueble().toString()).param("sello", "REPRESENTANTE AUTORIZADO"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void administradorIngresaYUsaElTokenDelPanelParaCambiarElEstadoDelAnuncio() throws Exception {
+        var administrador = cuenta("Administrador de prueba", "ADMIN");
+        var inmueble = propiedad(cuenta("Propietario de prueba", "PROPIETARIO"));
+        inmueble.setSelloVerificacion("PENDIENTE DE VALIDACIÓN");
+        inmuebles.saveAndFlush(inmueble);
+        String identificador = inmueble.getIdInmueble().toString();
+
+        var ingreso = navegador.perform(post("/login").header("Origin", "http://localhost")
+                        .param("correo", administrador.getCorreo()).param("password", CLAVE))
+                .andExpect(redirectedUrl("/?vista=admin")).andReturn();
+        var sesion = (MockHttpSession) ingreso.getRequest().getSession(false);
+        String html = navegador.perform(get("/?vista=admin").session(sesion))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        var formulario = Pattern.compile("<form[^>]*action=\"/admin/aprobar\"[^>]*>(.*?)</form>", Pattern.DOTALL)
+                .matcher(html);
+        assertThat(formulario.find()).isTrue();
+        var token = Pattern.compile("name=\"_csrf\"\\s+value=\"([^\"]+)\"").matcher(formulario.group(1));
+        assertThat(token.find()).isTrue();
+
+        navegador.perform(post("/admin/aprobar").session(sesion).accept(MediaType.TEXT_HTML)
+                        .param("_csrf", token.group(1)).param("idInmueble", identificador)
+                        .param("sello", "PROPIETARIO VERIFICADO"))
+                .andExpect(redirectedUrl("/?vista=admin"))
+                .andExpect(flash().attribute("mensajeExito", "Anuncio aprobado."));
+        var aprobado = inmuebles.findById(inmueble.getIdInmueble()).orElseThrow();
+        assertThat(aprobado.getSelloVerificacion()).isEqualTo("PROPIETARIO VERIFICADO");
+        assertThat(aprobado.getIdRevisor()).isEqualTo(administrador.getIdUsuario());
+
+        navegador.perform(post("/admin/rechazar").session(sesion).accept(MediaType.TEXT_HTML)
+                        .param("_csrf", token.group(1)).param("idInmueble", identificador))
+                .andExpect(redirectedUrl("/?vista=admin"));
+        assertThat(inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getSelloVerificacion())
+                .isEqualTo("RECHAZADO");
     }
 
     @Test

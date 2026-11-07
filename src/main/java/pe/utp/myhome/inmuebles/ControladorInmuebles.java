@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.FormulariosWeb;
+import pe.utp.myhome.compartido.Validaciones;
 
 @Controller
 public class ControladorInmuebles {
@@ -41,10 +42,16 @@ public class ControladorInmuebles {
     }
 
     @PostMapping("/admin/aprobar")
-    public String aprobar(@RequestParam Long idInmueble, @RequestParam String sello) {
-        // La ruta de aprobación no admite utilizarla como rechazo ni como sello arbitrario.
-        pe.utp.myhome.compartido.Validaciones.opcion(sello, ServicioInmuebles.SELLOS_APROBADOS, "sello");
-        inmuebles.decidir(idInmueble, sello);
+    public String aprobar(@RequestParam Long idInmueble, @RequestParam String sello,
+                          HttpServletRequest solicitud, RedirectAttributes redireccion) {
+        try {
+            Validaciones.opcion(sello, ServicioInmuebles.SELLOS_APROBADOS, "sello");
+            inmuebles.decidir(idInmueble, sello);
+            redireccion.addFlashAttribute("mensajeExito", "Anuncio aprobado.");
+        } catch (ExcepcionOperacion excepcion) {
+            if (!FormulariosWeb.solicitaPagina(solicitud)) { throw excepcion; }
+            redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
+        }
         return "redirect:/?vista=admin";
     }
 
