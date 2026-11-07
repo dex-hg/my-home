@@ -100,6 +100,7 @@ public abstract class PruebasBackendBase {
         }
         SecurityContextHolder.clearContext();
         acreditaciones.deleteAll();
+        consultas.update("DELETE FROM invitaciones_administrativas");
         resenas.deleteAll();
         citas.deleteAll();
         inmuebles.deleteAll();

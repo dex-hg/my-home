@@ -26,6 +26,9 @@ class MigracionesPostgresqlTest {
         var agenda = Flyway.configure().dataSource(url, "auditor_pruebas", "")
                 .target(MigrationVersion.fromVersion("3")).load();
         assertThat(agenda.migrate().migrationsExecuted).isEqualTo(1);
+        var validacion = Flyway.configure().dataSource(url, "auditor_pruebas", "")
+                .target(MigrationVersion.fromVersion("4")).load();
+        assertThat(validacion.migrate().migrationsExecuted).isEqualTo(1);
         Flyway migrador = migrador(url);
         assertThat(migrador.migrate().migrationsExecuted).isEqualTo(1);
         try (Connection conexion = conexion(url)) {
@@ -42,6 +45,8 @@ class MigracionesPostgresqlTest {
             assertThat(texto(conexion, "SELECT sello_verificacion FROM inmuebles WHERE id_inmueble=201"))
                     .isEqualTo("PROPIETARIO VERIFICADO");
             assertThat(texto(conexion, "SELECT motivo_rechazo FROM inmuebles WHERE id_inmueble=201")).isNull();
+            assertThat(numero(conexion, "SELECT count(*) FROM invitaciones_administrativas")).isZero();
+            assertThat(numero(conexion, "SELECT count(*) FROM pg_indexes WHERE indexname='uq_myhome_invitacion_pendiente'")).isEqualTo(1);
             assertThat(numero(conexion, "SELECT count(*) FROM citas_visita WHERE id_inquilino IS NULL")).isEqualTo(1);
             assertThat(texto(conexion, "SELECT detalle_mascota_inquilino FROM citas_visita")).isEqualTo("Gato de 4 kg; dato histórico");
             assertThat(texto(conexion, "SELECT fecha_hora_visita FROM citas_visita")).isEqualTo("Sábado 10:30 AM - 11:15 AM");

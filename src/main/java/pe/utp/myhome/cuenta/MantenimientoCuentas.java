@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
 
-/** Herramienta local explícita. Nunca expone altas administrativas por HTTP. */
+/** Herramienta de primera instalación y recuperación, ejecutada sin servidor HTTP. */
 @Component
 @Profile("mantenimiento")
 public class MantenimientoCuentas implements ApplicationRunner {

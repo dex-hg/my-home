@@ -1,6 +1,9 @@
 package pe.utp.myhome.seguridad;
 
 import java.io.Serial;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.security.core.CredentialsContainer;
@@ -16,6 +19,7 @@ public final class UsuarioAutenticado implements UserDetails, CredentialsContain
     private final String correo;
     private final String rol;
     private final boolean activo;
+    private final byte[] huellaCredencial;
     private String contrasenaHash;
 
     public UsuarioAutenticado(Usuario usuario) {
@@ -24,9 +28,21 @@ public final class UsuarioAutenticado implements UserDetails, CredentialsContain
         rol = usuario.getRol();
         activo = "ACTIVO".equals(usuario.getEstadoCuenta());
         contrasenaHash = usuario.getContrasenaHash();
+        huellaCredencial = huella(contrasenaHash);
     }
 
     public Long getIdentificador() { return identificador; }
+    public boolean credencialVigente(String hash) {
+        return huellaCredencial != null && MessageDigest.isEqual(huellaCredencial, huella(hash));
+    }
+
+    private static byte[] huella(String hash) {
+        try {
+            return MessageDigest.getInstance("SHA-256").digest((hash == null ? "" : hash).getBytes(StandardCharsets.UTF_8));
+        } catch (NoSuchAlgorithmException excepcion) {
+            throw new IllegalStateException("SHA-256 no está disponible.", excepcion);
+        }
+    }
     @Override public String getUsername() { return correo; }
     @Override public String getPassword() { return contrasenaHash; }
     @Override public boolean isEnabled() { return activo; }

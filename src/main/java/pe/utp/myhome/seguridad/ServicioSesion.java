@@ -20,6 +20,7 @@ public class ServicioSesion {
             return null;
         }
         return usuarios.findById(principal.getIdentificador())
+                .filter(usuario -> principal.credencialVigente(usuario.getContrasenaHash()))
                 .filter(usuario -> "ACTIVO".equals(usuario.getEstadoCuenta())).orElse(null);
     }
 
