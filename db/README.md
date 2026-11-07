@@ -67,3 +67,7 @@ Usa la línea base 0 solo para bases heredadas sin historial.
 V1 agrega las relaciones de propiedad, visitas y reseñas sin deducir identidades a partir de nombres, DNI ni correo. Conserva las opiniones antiguas fuera de publicación cuando carecen de autor por ID. También conserva el promedio anterior en `promedio_resenas_legado` y los detalles históricos de visitas y mascotas.
 
 Si Flyway detecta correos normalizados repetidos o turnos activos duplicados, la transacción de V1 se revierte. Revisa el error y concilia los datos en la copia de ensayo. PostgreSQL puede emitir avisos informativos por las tablas o columnas que V1 encuentra al usar `IF NOT EXISTS`. Comprueba que la salida termine con V3 aplicada.
+
+## Recuperar un administrador heredado
+
+Para recuperar una cuenta administrativa marcada como `REQUIERE_RESTABLECIMIENTO`, usa `MYHOME_CUENTA_ACCION=recuperar-admin` con el correo de la cuenta existente y una nueva contraseña. Puedes seguir el ejemplo de [mantenimiento local](../README.md#crear-el-administrador-o-restablecer-una-cuenta) y omitir las variables de nombre y DNI. La operación comprueba el rol y el estado antes de actualizar la contraseña y activar la cuenta.

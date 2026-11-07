@@ -4,6 +4,7 @@ import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -17,4 +18,14 @@ public interface RepositorioUsuarios extends JpaRepository<Usuario, Long> {
 
     @Query("select count(u) > 0 from Usuario u where u.dni = :dni")
     boolean existeDni(@Param("dni") String dni);
+
+    @Modifying
+    @Query("""
+            update Usuario u
+               set u.contrasenaHash = :hash, u.estadoCuenta = 'ACTIVO'
+             where lower(trim(u.correo)) = :correo and u.idRol = :idRol
+               and u.rol = 'ADMIN' and u.estadoCuenta = 'REQUIERE_RESTABLECIMIENTO'
+            """)
+    int recuperarAdministradorPendiente(@Param("correo") String correo, @Param("idRol") Integer idRol,
+                                         @Param("hash") String hash);
 }

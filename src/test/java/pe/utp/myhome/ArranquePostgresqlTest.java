@@ -43,6 +43,31 @@ class ArranquePostgresqlTest {
             assertThat(new BCryptPasswordEncoder().matches(segunda, resultado.getString(1))).isTrue();
             assertThat(new BCryptPasswordEncoder().matches(primera, resultado.getString(1))).isFalse();
         }
+
+        String claveRecuperada = UUID.randomUUID().toString();
+        List<String> recuperacion = argumentos(url);
+        recuperacion.addAll(List.of("--MYHOME_CUENTA_ACCION=recuperar-admin",
+                "--MYHOME_CUENTA_CORREO=admin-prueba@example.invalid", "--MYHOME_CUENTA_CLAVE=" + claveRecuperada));
+        assertThatThrownBy(() -> new SpringApplicationBuilder(MyHomeApplication.class).profiles("mantenimiento")
+                .run(recuperacion.toArray(String[]::new)))
+                .hasStackTraceContaining("La cuenta indicada no es un administrador pendiente");
+        try (var conexion = DriverManager.getConnection(url, "auditor_pruebas", ""); var consulta = conexion.createStatement()) {
+            assertThat(consulta.executeUpdate("""
+                    UPDATE usuarios SET estado_cuenta = 'REQUIERE_RESTABLECIMIENTO'
+                    WHERE rol = 'ADMIN' AND correo = 'admin-prueba@example.invalid'
+                    """)).isEqualTo(1);
+        }
+        contexto = new SpringApplicationBuilder(MyHomeApplication.class).profiles("mantenimiento")
+                .run(recuperacion.toArray(String[]::new));
+        assertThat(contexto.isActive()).isFalse();
+        try (var conexion = DriverManager.getConnection(url, "auditor_pruebas", ""); var consulta = conexion.createStatement();
+             var resultado = consulta.executeQuery("SELECT rol,password_bcrypt,estado_cuenta FROM usuarios")) {
+            assertThat(resultado.next()).isTrue();
+            assertThat(resultado.getString(1)).isEqualTo("ADMIN");
+            assertThat(new BCryptPasswordEncoder().matches(claveRecuperada, resultado.getString(2))).isTrue();
+            assertThat(resultado.getString(3)).isEqualTo("ACTIVO");
+            assertThat(resultado.next()).isFalse();
+        }
     }
 
     @Test

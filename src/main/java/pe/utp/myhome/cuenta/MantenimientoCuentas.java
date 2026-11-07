@@ -46,8 +46,24 @@ public class MantenimientoCuentas implements ApplicationRunner {
             throw new IllegalStateException("Mantenimiento exige --spring.main.web-application-type=none.");
         }
         String correoNormalizado = Validaciones.correo(correo);
-        String claveValidada = Validaciones.contrasena(contrasena);
-        Usuario usuario;
+        String hash = codificador.encode(Validaciones.contrasena(contrasena));
+        if ("recuperar-admin".equals(accion)) {
+            int actualizadas = usuarios.recuperarAdministradorPendiente(correoNormalizado,
+                    roles.buscarIdentificador("ADMIN"), hash);
+            if (actualizadas != 1) {
+                throw ExcepcionOperacion.conflicto("La cuenta indicada no es un administrador pendiente de restablecimiento.");
+            }
+        } else {
+            Usuario usuario = prepararCuenta(correoNormalizado);
+            usuario.setContrasenaHash(hash);
+            usuario.setEstadoCuenta("ACTIVO");
+            usuarios.saveAndFlush(usuario);
+        }
+        contrasena = null;
+        REGISTRO.info("Operación de cuenta completada sin publicar credenciales.");
+    }
+
+    private Usuario prepararCuenta(String correoNormalizado) {
         if ("crear-admin".equals(accion)) {
             if (usuarios.buscarPorCorreo(correoNormalizado).isPresent()) {
                 throw ExcepcionOperacion.conflicto("La cuenta ya existe; utiliza restablecer.");
@@ -55,22 +71,18 @@ public class MantenimientoCuentas implements ApplicationRunner {
             if (dni == null || !dni.matches("[0-9]{8}") || usuarios.existeDni(dni)) {
                 throw ExcepcionOperacion.datosInvalidos("El DNI no es válido o ya está registrado.");
             }
-            usuario = new Usuario();
+            Usuario usuario = new Usuario();
             usuario.setCorreo(correoNormalizado);
             usuario.setNombreCompleto(Validaciones.texto(nombre, 3, 150, "nombre"));
             usuario.setDni(dni);
             usuario.setRol("ADMIN");
             usuario.setIdRol(roles.buscarIdentificador("ADMIN"));
-        } else if ("restablecer".equals(accion)) {
-            usuario = usuarios.buscarPorCorreo(correoNormalizado).orElseThrow(ExcepcionOperacion::noEncontrado);
-        } else {
-            throw ExcepcionOperacion.datosInvalidos("La acción de mantenimiento no está permitida.");
+            return usuario;
         }
-        usuario.setContrasenaHash(codificador.encode(claveValidada));
-        usuario.setEstadoCuenta("ACTIVO");
-        usuarios.saveAndFlush(usuario);
-        contrasena = null;
-        REGISTRO.info("Operación de cuenta completada sin publicar credenciales.");
+        if ("restablecer".equals(accion)) {
+            return usuarios.buscarPorCorreo(correoNormalizado).orElseThrow(ExcepcionOperacion::noEncontrado);
+        }
+        throw ExcepcionOperacion.datosInvalidos("La acción de mantenimiento no está permitida.");
     }
 
     @EventListener(ApplicationReadyEvent.class)
