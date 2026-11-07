@@ -173,6 +173,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .modal-header .btn-close { flex-shrink: 0; }
 .panel-gestion .card, .panel-gestion .shadow-sm { box-shadow: none !important; border: 1px solid var(--borde) !important; }
 .panel-gestion .table { margin-bottom: 0; }
+.panel-gestion .tabla-revision { min-width: 36rem; }
 .panel-gestion .table th { font-size: .82rem; }
 .panel-gestion .grupo-formulario + .grupo-formulario { border-top: 1px solid var(--borde); padding-top: 1rem; }
 .panel-gestion .grupo-formulario legend { float: none; width: auto; font-size: 1.05rem; font-weight: 700; }

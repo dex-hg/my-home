@@ -3,6 +3,7 @@ package pe.utp.myhome;
 import tools.jackson.databind.json.JsonMapper;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -78,7 +79,8 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
     @Test
     void administradorIngresaYUsaElTokenDelPanelParaCambiarElEstadoDelAnuncio() throws Exception {
         var administrador = cuenta("Administrador de prueba", "ADMIN");
-        var inmueble = propiedad(cuenta("Propietario de prueba", "PROPIETARIO"));
+        var propietario = cuenta("Propietario de prueba", "PROPIETARIO");
+        var inmueble = propiedad(propietario);
         inmueble.setSelloVerificacion("PENDIENTE DE VALIDACIÓN");
         inmuebles.saveAndFlush(inmueble);
         String identificador = inmueble.getIdInmueble().toString();
@@ -89,26 +91,67 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         var sesion = (MockHttpSession) ingreso.getRequest().getSession(false);
         String html = navegador.perform(get("/?vista=admin").session(sesion))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        var formulario = Pattern.compile("<form[^>]*action=\"/admin/aprobar\"[^>]*>(.*?)</form>", Pattern.DOTALL)
+        assertThat(html).contains("Aprobar anuncio", "Motivo del rechazo", "data-bs-target=\"#rechazoAnuncio\"")
+                .doesNotContain("name=\"sello\"", ">SUNARP</button>", ">Carta poder</button>");
+        String tokenAprobar = tokenFormulario(html, "/admin/aprobar");
+
+        navegador.perform(post("/admin/aprobar").session(sesion).accept(MediaType.TEXT_HTML)
+                        .param("_csrf", tokenAprobar).param("idInmueble", identificador))
+                .andExpect(redirectedUrl("/?vista=admin"))
+                .andExpect(flash().attribute("mensajeExito", "Anuncio aprobado. Ya puede recibir visitas."));
+        var aprobado = inmuebles.findById(inmueble.getIdInmueble()).orElseThrow();
+        assertThat(aprobado.getSelloVerificacion()).isEqualTo("APROBADO");
+        assertThat(aprobado.getIdRevisor()).isEqualTo(administrador.getIdUsuario());
+        assertThat(new pe.utp.myhome.inmuebles.DatosInmuebleVista(aprobado).isVisitable()).isTrue();
+        assertThat(inmuebles.listarPublicos()).extracting(pe.utp.myhome.inmuebles.Inmueble::getIdInmueble)
+                .contains(aprobado.getIdInmueble());
+
+        String panelAprobado = navegador.perform(get("/?vista=admin").session(sesion))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(panelAprobado).contains("Anuncio aprobado. Ya puede recibir visitas.");
+        String tokenRechazar = tokenFormulario(panelAprobado, "/admin/rechazar");
+        navegador.perform(post("/admin/rechazar").session(sesion).accept(MediaType.TEXT_HTML)
+                        .param("_csrf", tokenRechazar).param("idInmueble", identificador).param("motivo", "No"))
+                .andExpect(redirectedUrl("/?vista=admin"))
+                .andExpect(flash().attribute("rechazoPrevio", Map.of("idInmueble", inmueble.getIdInmueble(), "motivo", "No")));
+        String panelReintento = navegador.perform(get("/?vista=admin").session(sesion))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(panelReintento).contains("data-rechazo-previo=\"" + identificador + "\"");
+        assertThat(inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getSelloVerificacion()).isEqualTo("APROBADO");
+
+        String motivo = "<b>El código no coincide con el inmueble.</b>";
+        navegador.perform(post("/admin/rechazar").session(sesion).accept(MediaType.TEXT_HTML)
+                        .param("_csrf", tokenRechazar).param("idInmueble", identificador).param("motivo", "  " + motivo + "  "))
+                .andExpect(redirectedUrl("/?vista=admin"));
+        var rechazado = inmuebles.findById(inmueble.getIdInmueble()).orElseThrow();
+        assertThat(rechazado.getSelloVerificacion()).isEqualTo("RECHAZADO");
+        assertThat(rechazado.getMotivoRechazo()).isEqualTo(motivo);
+        assertThat(inmuebles.listarPublicos()).isEmpty();
+        navegador.perform(post("/admin/rechazar").session(sesion)
+                        .param("_csrf", tokenRechazar).param("idInmueble", identificador).param("motivo", motivo))
+                .andExpect(redirectedUrl("/?vista=admin"));
+        navegador.perform(post("/admin/rechazar").session(sesion)
+                        .param("_csrf", tokenRechazar).param("idInmueble", identificador).param("motivo", "Otro motivo distinto"))
+                .andExpect(status().isConflict());
+        assertThat(inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getMotivoRechazo()).isEqualTo(motivo);
+        String panelPropietario = navegador.perform(get("/?vista=publicar").with(como(propietario)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(panelPropietario).contains("Motivo del rechazo", "&lt;b&gt;El código no coincide con el inmueble.&lt;/b&gt;")
+                .doesNotContain(motivo);
+
+        navegador.perform(post("/admin/aprobar").session(sesion).accept(MediaType.TEXT_HTML)
+                        .param("_csrf", tokenAprobar).param("idInmueble", identificador))
+                .andExpect(redirectedUrl("/?vista=admin"));
+        assertThat(inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getMotivoRechazo()).isNull();
+    }
+
+    private String tokenFormulario(String html, String ruta) {
+        var formulario = Pattern.compile("<form[^>]*action=\"" + ruta + "\"[^>]*>(.*?)</form>", Pattern.DOTALL)
                 .matcher(html);
         assertThat(formulario.find()).isTrue();
         var token = Pattern.compile("name=\"_csrf\"\\s+value=\"([^\"]+)\"").matcher(formulario.group(1));
         assertThat(token.find()).isTrue();
-
-        navegador.perform(post("/admin/aprobar").session(sesion).accept(MediaType.TEXT_HTML)
-                        .param("_csrf", token.group(1)).param("idInmueble", identificador)
-                        .param("sello", "PROPIETARIO VERIFICADO"))
-                .andExpect(redirectedUrl("/?vista=admin"))
-                .andExpect(flash().attribute("mensajeExito", "Anuncio aprobado."));
-        var aprobado = inmuebles.findById(inmueble.getIdInmueble()).orElseThrow();
-        assertThat(aprobado.getSelloVerificacion()).isEqualTo("PROPIETARIO VERIFICADO");
-        assertThat(aprobado.getIdRevisor()).isEqualTo(administrador.getIdUsuario());
-
-        navegador.perform(post("/admin/rechazar").session(sesion).accept(MediaType.TEXT_HTML)
-                        .param("_csrf", token.group(1)).param("idInmueble", identificador))
-                .andExpect(redirectedUrl("/?vista=admin"));
-        assertThat(inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getSelloVerificacion())
-                .isEqualTo("RECHAZADO");
+        return token.group(1);
     }
 
     @Test
@@ -127,6 +170,7 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         var inmueble = propiedad(propietario);
         String titulo = "</script><img src=x onerror=alert(1)>";
         inmueble.setTitulo(titulo);
+        inmueble.setMotivoRechazo("Motivo privado de pruebas");
         inmueble.setZonaSjl("Bayóvar");
         inmuebles.saveAndFlush(inmueble);
         String pagina = navegador.perform(get("/?vista=buscar&modo=mapa"))
@@ -134,12 +178,13 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         var coincidencia = Pattern.compile("id=\"datosMapa\"[^>]*>\\s*(\\[.*?])\\s*</script>", Pattern.DOTALL).matcher(pagina);
         assertThat(coincidencia.find()).isTrue();
         var datos = JsonMapper.builder().build().readTree(coincidencia.group(1)).get(0);
-        assertThat(coincidencia.group(1)).doesNotContain("</script>");
+        assertThat(coincidencia.group(1)).doesNotContain("</script>", "Motivo privado de pruebas");
         assertThat(datos.get("titulo").asString()).isEqualTo(titulo);
         assertThat(datos.get("zonaSjl").asString()).isEqualTo("Bayóvar");
         assertThat(datos.has("codigoDocumento")).isFalse();
         assertThat(datos.has("idPropietario")).isFalse();
         assertThat(datos.has("direccionReferencia")).isFalse();
+        assertThat(datos.has("motivoRechazo")).isFalse();
     }
 
     @Test

@@ -10,50 +10,51 @@
         <div class="col-lg-7">
             <div class="card">
                 <div class="card-body p-3 p-md-4">
-                    <h2 class="h5 mb-2">Anuncios y sustento documental</h2>
-                    <p class="small text-muted mb-3">Verifica los expedientes registrales en San Juan de Lurigancho y otorga con un clic el sello <strong>PROPIETARIO VERIFICADO</strong> (SUNARP), <strong>REPRESENTANTE AUTORIZADO</strong> (Carta Poder) o <strong>Rechaza</strong> documentos inválidos:</p>
+                    <h2 class="h5 mb-2">Revisión de anuncios</h2>
+                    <p class="small text-body-secondary mb-3">Revisa los datos del anuncio y su sustento. <strong>Aprobar</strong> habilita las visitas. Si encuentras un problema, <strong>Rechazar</strong> te permite indicar qué debe corregirse.</p>
                     <div class="table-responsive" role="region" aria-label="Anuncios para revisión" tabindex="0">
-                        <table class="table table-sm table-hover align-middle small">
+                        <table class="table table-sm table-hover align-middle small tabla-revision">
                             <thead class="table-light">
                                 <tr>
-                                    <th>Inmueble / Zona SJL</th>
-                                    <th>Sustento Documental</th>
-                                    <th>Estado Actual</th>
-                                    <th>Acción Documental</th>
+                                    <th scope="col">Anuncio</th>
+                                    <th scope="col">Sustento</th>
+                                    <th scope="col">Estado</th>
+                                    <th scope="col">Decisión</th>
                                 </tr>
                             </thead>
                             <tbody>
+                                <tr th:if="${#lists.isEmpty(todosInmuebles)}">
+                                    <td colspan="4" class="py-3 text-center text-body-secondary">No hay anuncios para revisar.</td>
+                                </tr>
                                 <tr th:each="item : ${todosInmuebles}">
-                                    <td>
-                                        <strong th:text="${item.titulo}"></strong><br>
-                                        <span class="text-muted" th:text="${item.zonaSjl + ' — S/ ' + item.precioMensualSoles + '/mes'}"></span>
-                                    </td>
+                                    <th scope="row">
+                                        <span th:text="${item.titulo}"></span><br>
+                                        <span class="fw-normal text-body-secondary" th:text="${item.zonaSjl + ' · S/ ' + item.precioMensualSoles + '/mes'}"></span>
+                                    </th>
                                     <td>
                                         <span th:text="${item.tipoAcreditacion}"></span><br>
                                         <code th:text="${item.codigoDocumento}"></code>
                                     </td>
                                     <td>
                                         <span class="badge"
-                                              th:classappend="${item.selloVerificacion == 'PROPIETARIO VERIFICADO' ? 'bg-success' : (item.selloVerificacion == 'REPRESENTANTE AUTORIZADO' ? 'bg-info text-dark' : 'bg-warning text-dark')}"
-                                              th:text="${item.selloVerificacion}"></span>
+                                              th:classappend="${item.verificado ? 'text-bg-success' : (item.rechazado ? 'text-bg-danger' : 'text-bg-warning')}"
+                                              th:text="${item.estadoRevision}"></span>
+                                        <p th:if="${item.rechazado}" class="mb-0 mt-2 text-break">
+                                            <strong class="d-block">Motivo del rechazo</strong>
+                                            <span th:text="${item.motivoRechazo ?: 'Sin motivo registrado.'}"></span>
+                                        </p>
                                     </td>
                                     <td>
                                         <div class="d-flex gap-1 flex-wrap">
-                                            <form method="post" th:action="@{/admin/aprobar}">
+                                            <form th:unless="${item.verificado}" method="post" th:action="@{/admin/aprobar}">
                                                 <input type="hidden" name="idInmueble" th:value="${item.idInmueble}">
-                                                <input type="hidden" name="sello" value="PROPIETARIO VERIFICADO">
-                                                <button type="submit" class="btn btn-sm btn-outline-primary">SUNARP</button>
+                                                <button type="submit" class="btn btn-sm btn-outline-success text-nowrap">Aprobar anuncio</button>
                                             </form>
-                                            <form method="post" th:action="@{/admin/aprobar}">
-                                                <input type="hidden" name="idInmueble" th:value="${item.idInmueble}">
-                                                <input type="hidden" name="sello" value="REPRESENTANTE AUTORIZADO">
-                                                <button type="submit" class="btn btn-sm btn-outline-primary">Carta poder</button>
-                                            </form>
-                                            <form method="post" th:action="@{/admin/rechazar}" data-confirmar-retiro>
-                                                <input type="hidden" name="idInmueble" th:value="${item.idInmueble}">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger"
-                                                        title="Retira el anuncio y cancela sus visitas futuras">Rechazar</button>
-                                            </form>
+                                            <button th:unless="${item.rechazado}" type="button" class="btn btn-sm btn-outline-danger text-nowrap"
+                                                    data-bs-toggle="modal" data-bs-target="#rechazoAnuncio"
+                                                    th:attr="data-id-inmueble=${item.idInmueble},data-titulo-anuncio=${item.titulo}">
+                                                Rechazar anuncio
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -134,6 +135,39 @@
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="rechazoAnuncio" tabindex="-1" aria-labelledby="tituloRechazoAnuncio"
+         aria-describedby="efectoRechazoAnuncio" aria-hidden="true"
+         th:attr="data-rechazo-previo=${rechazoPrevio?.get('idInmueble')}">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <form class="modal-content" method="post" th:action="@{/admin/rechazar}">
+                <input type="hidden" name="idInmueble">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="tituloRechazoAnuncio">Rechazar anuncio</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="fw-semibold text-break" data-titulo-rechazo></p>
+                    <p class="alert alert-warning" id="efectoRechazoAnuncio">
+                        El anuncio se retirará del catálogo. Si tiene visitas futuras, se cancelarán.
+                    </p>
+                    <p th:if="${rechazoPrevio != null}" class="alert alert-danger" role="alert" data-error-rechazo
+                       th:text="${mensajeError}"></p>
+                    <label class="form-label" for="motivoRechazoAnuncio">Motivo del rechazo</label>
+                    <textarea class="form-control" id="motivoRechazoAnuncio" name="motivo" rows="4"
+                              required minlength="3" maxlength="500" aria-describedby="ayudaMotivoRechazo"
+                              th:text="${rechazoPrevio?.get('motivo')}"></textarea>
+                    <div class="form-text" id="ayudaMotivoRechazo">
+                        Indica qué debe corregir el propietario. Escribe entre 3 y 500 caracteres.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Volver</button>
+                    <button type="submit" class="btn btn-danger">Confirmar rechazo</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

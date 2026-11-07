@@ -3,6 +3,8 @@ package pe.utp.myhome.inmuebles;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.URI;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -17,7 +19,8 @@ import pe.utp.myhome.visitas.ServicioVisitas;
 
 @Service
 public class ServicioInmuebles {
-    public static final Set<String> SELLOS_APROBADOS = Set.of("PROPIETARIO VERIFICADO", "REPRESENTANTE AUTORIZADO");
+    private static final Set<String> SELLOS_APROBADOS = Set.of(
+            Inmueble.APROBADO, "PROPIETARIO VERIFICADO", "REPRESENTANTE AUTORIZADO");
     private static final Map<String, double[]> COORDENADAS = Map.of(
             "Bayóvar", new double[]{-11.9598, -76.9875}, "Campoy", new double[]{-12.0165, -76.9690},
             "Zárate", new double[]{-12.0225, -77.0010}, "Canto Grande", new double[]{-11.9752, -76.9942},
@@ -91,20 +94,43 @@ public class ServicioInmuebles {
     }
 
     @Transactional
-    public void decidir(Long identificador, String sello) {
+    public void aprobar(Long identificador, String sello) {
         Usuario administrador = sesiones.exigirRol("ADMIN");
-        Validaciones.identificador(identificador);
-        Validaciones.opcion(sello, Set.of("PROPIETARIO VERIFICADO", "REPRESENTANTE AUTORIZADO", "RECHAZADO"), "decisión");
-        Inmueble inmueble = inmuebles.buscarBloqueado(identificador).orElseThrow(ExcepcionOperacion::noEncontrado);
-        if (SELLOS_APROBADOS.contains(sello) && inmueble.getIdPropietario() == null) {
+        String selloAprobado = sello == null ? Inmueble.APROBADO : Validaciones.opcion(sello, SELLOS_APROBADOS, "sello");
+        Inmueble inmueble = bloquearParaRevision(identificador);
+        if (inmueble.getIdPropietario() == null) {
             throw ExcepcionOperacion.conflicto("Primero debe conciliarse el propietario del inmueble heredado.");
         }
-        inmueble.setSelloVerificacion(sello);
-        inmueble.setIdRevisor(administrador.getIdUsuario());
-        inmueble.setFechaRevision(java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC));
-        if ("RECHAZADO".equals(sello)) {
-            visitas.cancelarPorRechazo(identificador, administrador.getIdUsuario());
+        if (sello == null && aprobado(inmueble)) { return; }
+        registrarRevision(inmueble, selloAprobado, null, administrador);
+    }
+
+    @Transactional
+    public void rechazar(Long identificador, String motivo) {
+        Usuario administrador = sesiones.exigirRol("ADMIN");
+        String motivoValidado = Validaciones.texto(motivo, 3, Inmueble.LONGITUD_MOTIVO_RECHAZO, "motivo del rechazo");
+        if (motivoValidado.codePoints().allMatch(caracter -> Character.isWhitespace(caracter) || Character.isSpaceChar(caracter))) {
+            throw ExcepcionOperacion.datosInvalidos("Escribe el motivo del rechazo.");
         }
+        Inmueble inmueble = bloquearParaRevision(identificador);
+        if (Inmueble.RECHAZADO.equals(inmueble.getSelloVerificacion()) && inmueble.getMotivoRechazo() != null) {
+            if (motivoValidado.equals(inmueble.getMotivoRechazo())) { return; }
+            throw ExcepcionOperacion.conflicto("El anuncio ya fue rechazado. Revisa el motivo registrado.");
+        }
+        registrarRevision(inmueble, Inmueble.RECHAZADO, motivoValidado, administrador);
+        visitas.cancelarPorRechazo(identificador, administrador.getIdUsuario());
+    }
+
+    private Inmueble bloquearParaRevision(Long identificador) {
+        Validaciones.identificador(identificador);
+        return inmuebles.buscarBloqueado(identificador).orElseThrow(ExcepcionOperacion::noEncontrado);
+    }
+
+    private void registrarRevision(Inmueble inmueble, String estado, String motivo, Usuario administrador) {
+        inmueble.setSelloVerificacion(estado);
+        inmueble.setMotivoRechazo(motivo);
+        inmueble.setIdRevisor(administrador.getIdUsuario());
+        inmueble.setFechaRevision(OffsetDateTime.now(ZoneOffset.UTC));
     }
 
     @Transactional
@@ -119,6 +145,7 @@ public class ServicioInmuebles {
         inmueble.setIdPropietario(idPropietario);
         inmueble.setPropietarioNombre(propietario.getNombreCompleto());
         inmueble.setSelloVerificacion("PENDIENTE DE VALIDACIÓN");
+        inmueble.setMotivoRechazo(null);
     }
 
     public static boolean aprobado(Inmueble inmueble) {

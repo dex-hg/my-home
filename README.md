@@ -109,6 +109,8 @@ El mapa agrupa las publicaciones verificadas por zona aproximada y enlaza a cada
 
 ## Operaciones administrativas
 
+En la Mesa de validación, revisa el sustento y usa **Aprobar anuncio** para habilitar las visitas. El rechazo pide un motivo de 3 a 500 caracteres. La Mesa y el panel del propietario muestran el motivo mientras el anuncio está rechazado. Las visitas futuras canceladas quedan en el historial.
+
 La Mesa de Validación permite acreditar un contrato indicando el inmueble verificado, el correo de la cuenta arrendataria, el código y el sustento. El botón de calificación aparece en el catálogo de la cuenta acreditada cuando tiene un contrato disponible para reseñar.
 
 Los siguientes endpoints también aceptan POST de formulario con sesión ADMIN y protección CSRF.

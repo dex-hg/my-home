@@ -249,8 +249,21 @@ class VisitasProtegidasTest extends PruebasBackendBase {
         var inquilino = cuenta("Inquilino", "INQUILINO");
         var inmueble = propiedad(propietario);
         var cita = reservar(inquilino, inmueble);
+        String identificador = inmueble.getIdInmueble().toString();
+        navegador.perform(post("/admin/rechazar").with(como(propietario)).header("Origin", "http://localhost")
+                .param("idInmueble", identificador).param("motivo", "Motivo de prueba válido"))
+                .andExpect(status().isForbidden());
+        for (String motivo : java.util.Arrays.asList(null, "", "   ", "\u00a0\u00a0\u00a0", "No", "x".repeat(501))) {
+            var solicitud = post("/admin/rechazar").with(como(administrador)).header("Origin", "http://localhost")
+                    .param("idInmueble", identificador);
+            if (motivo != null) { solicitud.param("motivo", motivo); }
+            navegador.perform(solicitud).andExpect(status().isBadRequest());
+            assertThat(citas.findById(cita.getIdCita()).orElseThrow().getEstadoCita()).isEqualTo(CitaVisita.CONFIRMADA);
+            assertThat(inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getMotivoRechazo()).isNull();
+        }
+
         navegador.perform(post("/admin/rechazar").with(como(administrador)).header("Origin", "http://localhost")
-                .param("idInmueble", inmueble.getIdInmueble().toString()))
+                .param("idInmueble", identificador).param("motivo", "El sustento corresponde a otra dirección."))
                 .andExpect(status().is3xxRedirection());
         assertThat(citas.count()).isEqualTo(1);
         assertThat(inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getSelloVerificacion()).isEqualTo("RECHAZADO");

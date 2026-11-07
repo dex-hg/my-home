@@ -26,6 +26,12 @@ public final class DatosInmuebleVista {
     @JsonIgnore public String getTipoOperacion() { return inmueble.getTipoOperacion(); }
     @JsonIgnore public boolean isVisitable() { return ServicioInmuebles.habilitadoParaVisitas(inmueble); }
     @JsonIgnore public boolean isVerificado() { return ServicioInmuebles.aprobado(inmueble); }
+    @JsonIgnore public boolean isRechazado() { return Inmueble.RECHAZADO.equals(inmueble.getSelloVerificacion()); }
+    @JsonIgnore public String getEstadoRevision() {
+        if (isVerificado()) { return "Aprobado"; }
+        return isRechazado() ? "Rechazado" : "Pendiente";
+    }
+    @JsonIgnore public String getMotivoRechazo() { return inmueble.getMotivoRechazo(); }
     @JsonIgnore public boolean esPropio(Long cuenta) { return cuenta != null && cuenta.equals(inmueble.getIdPropietario()); }
     @JsonIgnore public String getDireccionReferencia() { return inmueble.getDireccionReferencia(); }
     @JsonIgnore public BigDecimal getGarantiaSoles() { return inmueble.getGarantiaSoles(); }

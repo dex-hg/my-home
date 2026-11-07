@@ -1,6 +1,8 @@
 package pe.utp.myhome.inmuebles;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindException;
 import org.springframework.validation.BindingResult;
@@ -10,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.FormulariosWeb;
-import pe.utp.myhome.compartido.Validaciones;
 
 @Controller
 public class ControladorInmuebles {
@@ -42,12 +43,11 @@ public class ControladorInmuebles {
     }
 
     @PostMapping("/admin/aprobar")
-    public String aprobar(@RequestParam Long idInmueble, @RequestParam String sello,
+    public String aprobar(@RequestParam Long idInmueble, @RequestParam(required = false) String sello,
                           HttpServletRequest solicitud, RedirectAttributes redireccion) {
         try {
-            Validaciones.opcion(sello, ServicioInmuebles.SELLOS_APROBADOS, "sello");
-            inmuebles.decidir(idInmueble, sello);
-            redireccion.addFlashAttribute("mensajeExito", "Anuncio aprobado.");
+            inmuebles.aprobar(idInmueble, sello);
+            redireccion.addFlashAttribute("mensajeExito", "Anuncio aprobado. Ya puede recibir visitas.");
         } catch (ExcepcionOperacion excepcion) {
             if (!FormulariosWeb.solicitaPagina(solicitud)) { throw excepcion; }
             redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
@@ -56,9 +56,19 @@ public class ControladorInmuebles {
     }
 
     @PostMapping("/admin/rechazar")
-    public String rechazar(@RequestParam Long idInmueble, RedirectAttributes redireccion) {
-        inmuebles.decidir(idInmueble, "RECHAZADO");
-        redireccion.addFlashAttribute("mensajeExito", "Anuncio retirado del catálogo y de la agenda de próximas visitas.");
+    public String rechazar(@RequestParam Long idInmueble, @RequestParam(required = false) String motivo,
+                           HttpServletRequest solicitud, RedirectAttributes redireccion) {
+        try {
+            inmuebles.rechazar(idInmueble, motivo);
+            redireccion.addFlashAttribute("mensajeExito", "Anuncio rechazado. Se guardó el motivo de la decisión.");
+        } catch (ExcepcionOperacion excepcion) {
+            if (!FormulariosWeb.solicitaPagina(solicitud)) { throw excepcion; }
+            if (excepcion.getEstado() == HttpStatus.BAD_REQUEST && idInmueble > 0) {
+                String texto = motivo == null || motivo.length() > Inmueble.LONGITUD_MOTIVO_RECHAZO ? "" : motivo;
+                redireccion.addFlashAttribute("rechazoPrevio", Map.of("idInmueble", idInmueble, "motivo", texto));
+            }
+            redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
+        }
         return "redirect:/?vista=admin";
     }
 

@@ -162,8 +162,12 @@
                                 <div class="text-muted" th:text="${item.zonaSjl + ', SJL — S/ ' + item.precioMensualSoles + '/mes | Doc: ' + item.codigoDocumento}"></div>
                             </div>
                             <span class="badge text-wrap text-start"
-                                  th:classappend="${item.selloVerificacion == 'PROPIETARIO VERIFICADO' ? 'bg-success' : (item.selloVerificacion == 'REPRESENTANTE AUTORIZADO' ? 'bg-info text-dark' : 'bg-warning text-dark')}"
-                                  th:text="${item.selloVerificacion}"></span>
+                                  th:classappend="${item.verificado ? 'text-bg-success' : (item.rechazado ? 'text-bg-danger' : 'text-bg-warning')}"
+                                  th:text="${item.estadoRevision}"></span>
+                            <p th:if="${item.rechazado}" class="w-100 mb-0 text-break">
+                                <strong class="d-block">Motivo del rechazo</strong>
+                                <span th:text="${item.motivoRechazo ?: 'Sin motivo registrado.'}"></span>
+                            </p>
                         </div>
                     </div>
                 </div>

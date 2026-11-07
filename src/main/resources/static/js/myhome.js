@@ -31,6 +31,37 @@ function abrirModalPendiente() {
     bootstrap.Modal.getOrCreateInstance(modal).show();
 }
 
+function prepararDialogoRechazo() {
+    const dialogo = document.getElementById('rechazoAnuncio');
+    if (!dialogo) return;
+
+    const formulario = dialogo.querySelector('form');
+    const motivo = formulario.elements.motivo;
+    const titulo = dialogo.querySelector('[data-titulo-rechazo]');
+    const error = dialogo.querySelector('[data-error-rechazo]');
+    const idPrevio = dialogo.dataset.rechazoPrevio;
+    const motivoPrevio = motivo.value;
+
+    dialogo.addEventListener('show.bs.modal', evento => {
+        const datos = evento.relatedTarget?.dataset;
+        if (!datos?.idInmueble) {
+            evento.preventDefault();
+            return;
+        }
+        formulario.elements.idInmueble.value = datos.idInmueble;
+        titulo.textContent = datos.tituloAnuncio || 'Anuncio #' + datos.idInmueble;
+        const reintento = datos.idInmueble === idPrevio;
+        motivo.value = reintento ? motivoPrevio : '';
+        if (error) error.hidden = !reintento;
+    });
+    dialogo.addEventListener('shown.bs.modal', () => motivo.focus());
+
+    if (idPrevio) {
+        const botones = document.querySelectorAll('[data-bs-target="#rechazoAnuncio"]');
+        [...botones].find(boton => boton.dataset.idInmueble === idPrevio)?.click();
+    }
+}
+
 function contenidoZona(zona, inmuebles, busqueda) {
     const contenido = document.createElement('section');
     const titulo = document.createElement('h4');
@@ -126,11 +157,7 @@ document.addEventListener('DOMContentLoaded', () => {
     for (const imagen of document.querySelectorAll('.imagen-inmueble')) {
         if (imagen.complete && imagen.naturalWidth === 0) mostrarFotoAusente(imagen);
     }
-    for (const formulario of document.querySelectorAll('form[data-confirmar-retiro]')) {
-        formulario.addEventListener('submit', evento => {
-            if (!window.confirm('¿Rechazar el anuncio y cancelar sus visitas futuras?')) evento.preventDefault();
-        });
-    }
+    prepararDialogoRechazo();
     ajustarPerfilPublicacion();
     mostrarMapa();
     abrirModalPendiente();

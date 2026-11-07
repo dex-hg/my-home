@@ -9,6 +9,9 @@ import java.util.Locale;
 public class Inmueble {
     static final String PERFIL_SIN_HIJOS = "Pareja o persona sola";
     static final String PERFIL_FAMILIAR = "Familia con hijos, pareja o persona sola";
+    static final String APROBADO = "APROBADO";
+    static final String RECHAZADO = "RECHAZADO";
+    static final int LONGITUD_MOTIVO_RECHAZO = 500;
 
 
     @Id
@@ -39,6 +42,8 @@ public class Inmueble {
     private String tipoAcreditacion;
     private String codigoDocumento;
     private String selloVerificacion;
+    @Column(length = LONGITUD_MOTIVO_RECHAZO)
+    private String motivoRechazo;
     private String perfilFamiliar;
     private Integer cantidadMaxHijos;
     private Boolean aceptaMascotas;
@@ -148,6 +153,9 @@ public class Inmueble {
 
     public String getSelloVerificacion() { return selloVerificacion; }
     public void setSelloVerificacion(String selloVerificacion) { this.selloVerificacion = selloVerificacion; }
+
+    public String getMotivoRechazo() { return motivoRechazo; }
+    public void setMotivoRechazo(String motivoRechazo) { this.motivoRechazo = motivoRechazo; }
 
     public String getPerfilFamiliar() { return perfilFamiliar; }
     public void setPerfilFamiliar(String perfilFamiliar) { this.perfilFamiliar = perfilFamiliar; }

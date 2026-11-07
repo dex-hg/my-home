@@ -3,9 +3,10 @@
 - [V1, esquema base en SQL](migration/V1__consolidar_estructura.sql). Maven incorpora las migraciones SQL al JAR para que las ejecute Flyway.
 - [V2, migración de credenciales](../src/main/java/db/migration/V2__SanearCredenciales.java). Convierte las claves heredadas a bcrypt cuando corresponde y vacía la columna antigua. Las cuentas administrativas heredadas y las claves inválidas o compartidas requieren restablecimiento.
 - [V3, calendario de visitas](migration/V3__calendarizar_visitas.sql). Añade una fecha al turno y evita dobles reservas por inmueble o visitante. Las citas antiguas conservan el texto de su horario en el historial.
+- [V4, motivo de rechazo](migration/V4__motivo_rechazo_inmueble.sql). Añade un campo opcional a los anuncios existentes para guardar el motivo al rechazar un anuncio.
 - [Esquema original de PostgreSQL 16](legado/script_bd_myhome_postgresql16.sql). Contiene las siete definiciones de tablas recuperadas del historial. Se usa para probar la migración desde el esquema anterior y se comparte sin registros ni credenciales.
 
-Maven coloca las migraciones SQL de esta carpeta y la clase compilada de V2 en la misma ruta del classpath, `db/migration`. Flyway detecta ambas fuentes y ejecuta V1, V2 y V3 por versión. V2 está escrita en Java para convertir las credenciales a bcrypt.
+Maven coloca las migraciones SQL de esta carpeta y la clase compilada de V2 en la misma ruta del classpath, `db/migration`. Flyway detecta ambas fuentes y ejecuta las migraciones en orden de versión. V2 está escrita en Java para convertir las credenciales a bcrypt.
 
 ## Crear una instalación nueva
 
@@ -48,7 +49,7 @@ Si una migración pendiente intenta crear una columna o un índice que ya existe
 
 ## Actualizar una base heredada
 
-Detén My Home, genera un respaldo y ensaya en una copia restaurada. Para una base con tablas existentes y sin historial de Flyway, ejecuta la migración con línea base 0 sobre la base elegida. La versión 0 permite que Flyway aplique V1, V2 y V3.
+Detén My Home, genera un respaldo y ensaya en una copia restaurada. Para una base con tablas existentes y sin historial de Flyway, ejecuta la migración con línea base 0 sobre la base elegida. La versión 0 permite que Flyway aplique las migraciones desde V1.
 
 **Windows con PowerShell**
 
@@ -66,7 +67,7 @@ Usa la línea base 0 solo para bases heredadas sin historial.
 
 V1 agrega las relaciones de propiedad, visitas y reseñas sin deducir identidades a partir de nombres, DNI ni correo. Conserva las opiniones antiguas fuera de publicación cuando carecen de autor por ID. También conserva el promedio anterior en `promedio_resenas_legado` y los detalles históricos de visitas y mascotas.
 
-Si Flyway detecta correos normalizados repetidos o turnos activos duplicados, la transacción de V1 se revierte. Revisa el error y concilia los datos en la copia de ensayo. PostgreSQL puede emitir avisos informativos por las tablas o columnas que V1 encuentra al usar `IF NOT EXISTS`. Comprueba que la salida termine con V3 aplicada.
+Si Flyway detecta correos normalizados repetidos o turnos activos duplicados, la transacción de V1 se revierte. Revisa el error y concilia los datos en la copia de ensayo. PostgreSQL puede emitir avisos informativos por las tablas o columnas que V1 encuentra al usar `IF NOT EXISTS`. Comprueba que la salida termine con V4 aplicada.
 
 ## Recuperar un administrador heredado
 
