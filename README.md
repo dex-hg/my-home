@@ -44,10 +44,17 @@ Copia [el ejemplo](config/application-local.example.properties) a `config/applic
 | `MYHOME_DIRECCION` | Dirección de escucha; predeterminada 127.0.0.1. |
 | `MYHOME_ORIGEN_PUBLICO` | Origen HTTPS exacto si se utiliza proxy; sin ruta ni barra final. |
 | `MYHOME_HTTPS` | `true` para enviar la cookie de sesión exclusivamente por HTTPS. |
+| `APISPERU_TOKEN` | Token privado para verificar el DNI al registrar una cuenta. |
 
 Los argumentos de arranque tienen prioridad sobre el archivo local y la configuración predeterminada. Para operar, usar una cuenta con permisos limitados; la aplicación no necesita ser superusuario. La cuenta utilizada al migrar sí requiere permisos para crear y modificar los objetos de su esquema.
 
 La aplicación escucha en `127.0.0.1` de forma predeterminada. Si cambias el puerto o la dirección, consulta el puerto que muestra Spring en el arranque.
+
+## Verificar el DNI en el registro
+
+Copia tu token a la variable de entorno `APISPERU_TOKEN` o a la propiedad `myhome.apisperu.token` en `config/application-local.properties`. Reinicia My Home para cargar el valor. El archivo local está excluido de Git. [Panel de APIs Perú](https://apisperu.com/admin/dniruc)
+
+Al enviar el formulario, el servidor comprueba el formato y descarta los duplicados antes de consultar el DNI. Crea la cuenta si APIs Perú devuelve el mismo número. Si falta el token o falla la consulta, el formulario permite reintentar con los datos ingresados y pide escribir de nuevo la contraseña. [Documentación de la consulta DNI](https://dniruc.apisperu.com/doc)
 
 ## Crear el administrador o restablecer una cuenta
 

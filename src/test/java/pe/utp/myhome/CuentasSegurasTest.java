@@ -1,16 +1,27 @@
 package pe.utp.myhome;
 
+import java.net.SocketTimeoutException;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.context.SecurityContext;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import pe.utp.myhome.seguridad.UsuarioAutenticado;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class CuentasSegurasTest extends PruebasBackendBase {
+    private static final AtomicInteger DIRECCIONES = new AtomicInteger();
+    private final String direccionPrueba = "2001:db8::" + Integer.toHexString(DIRECCIONES.incrementAndGet());
+
     @Test
     void registroWebConClaveCortaMuestraElErrorYConservaLosOtrosCampos() throws Exception {
         String clave = CLAVE.substring(0, 7);
@@ -72,14 +83,90 @@ class CuentasSegurasTest extends PruebasBackendBase {
 
     @Test
     void registroConservaFormularioYGuardaSoloHash() throws Exception {
+        simularDniEncontrado("04444444");
         navegador.perform(post("/registro").header("Origin", "http://localhost")
                 .param("nombreCompleto", "Cuenta de registro").param("correo", " CUENTA@EXAMPLE.INVALID ")
-                .param("password", CLAVE).param("dni", "84444444").param("rol", "INQUILINO"))
+                .param("password", CLAVE).param("dni", "04444444").param("rol", "INQUILINO"))
                 .andExpect(status().is3xxRedirection());
         var cuenta = usuarios.buscarPorCorreo("cuenta@example.invalid").orElseThrow();
+        assertThat(cuenta.getDni()).isEqualTo("04444444");
         assertThat(cuenta.getContrasenaHash()).isNotEqualTo(CLAVE);
         assertThat(codificador.matches(CLAVE, cuenta.getContrasenaHash())).isTrue();
         assertThat(cuenta.getIdRol()).isEqualTo(roles.buscarIdentificador("INQUILINO"));
+    }
+
+    @Test
+    void registroWebConDniSinResultadosPermiteCorregirLosDatos() throws Exception {
+        simularConsultaDni("00000000", withSuccess("""
+                {"success":false,"message":"No se encontraron resultados."}
+                """, MediaType.APPLICATION_JSON));
+        navegador.perform(datosRegistroConDni("00000000").accept(MediaType.TEXT_HTML))
+                .andExpect(redirectedUrl("/?vista=registro"))
+                .andExpect(flash().attribute("mensajeError", "No encontramos el DNI ingresado. Revisa el número."))
+                .andExpect(flash().attributeExists("registroPrevio"));
+        assertThat(usuarios.count()).isZero();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {401, 429, 503})
+    void registroRechazaLaSolicitudCuandoElProveedorNoPuedeVerificar(int estadoProveedor) throws Exception {
+        simularConsultaDni("81111111", withStatus(HttpStatus.valueOf(estadoProveedor)).body("Detalle del proveedor"));
+        navegador.perform(datosRegistroConDni("81111111"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.detail").value("No pudimos verificar tu DNI en este momento. Intenta más tarde."));
+        assertThat(usuarios.count()).isZero();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"dni\":\"82222222\"}", "{\"success\":false,\"message\":\"Cuota agotada\"}", "JSON inválido"})
+    void registroNoAceptaRespuestasQueNoConfirmanElDni(String respuesta) throws Exception {
+        simularConsultaDni("81111111", withSuccess(respuesta, MediaType.APPLICATION_JSON));
+        navegador.perform(datosRegistroConDni("81111111")).andExpect(status().isServiceUnavailable());
+        assertThat(usuarios.count()).isZero();
+    }
+
+    @Test
+    void registroPuedeReintentarseCuandoLaConsultaAgotaElTiempoDeEspera() throws Exception {
+        simularConsultaDni("81111111", withException(new SocketTimeoutException("Detalle privado")));
+        simularDniEncontrado("81111111");
+        navegador.perform(datosRegistroConDni("81111111")).andExpect(status().isServiceUnavailable());
+        assertThat(usuarios.count()).isZero();
+        navegador.perform(datosRegistroConDni("81111111")).andExpect(redirectedUrl("/?vista=buscar"));
+        assertThat(usuarios.count()).isEqualTo(1);
+    }
+
+    @Test
+    void registroRechazaDniConMenosDeOchoDigitosAntesDeConsultar() throws Exception {
+        navegador.perform(datosRegistroConDni("1234567")).andExpect(status().isBadRequest());
+        assertThat(usuarios.count()).isZero();
+    }
+
+    @Test
+    void registroLimitaIntentosSinBloquearElInicioDeSesion() throws Exception {
+        var usuario = cuenta("Cuenta existente", "INQUILINO");
+        for (int intento = 0; intento < 10; intento++) {
+            navegador.perform(datosRegistroConDni(usuario.getDni())).andExpect(status().isConflict());
+        }
+        navegador.perform(datosRegistroConDni("81111111")).andExpect(status().isTooManyRequests());
+        navegador.perform(post("/login").header("Origin", "http://localhost")
+                .param("correo", usuario.getCorreo()).param("password", CLAVE)
+                .with(desdeDireccionPrueba()))
+                .andExpect(redirectedUrl("/?vista=buscar"));
+        assertThat(usuarios.count()).isEqualTo(1);
+    }
+
+    private MockHttpServletRequestBuilder datosRegistroConDni(String dni) {
+        return post("/registro").header("Origin", "http://localhost")
+                .param("nombreCompleto", "Cuenta de prueba").param("correo", "dni@example.invalid")
+                .param("password", CLAVE).param("dni", dni).param("rol", "INQUILINO")
+                .with(desdeDireccionPrueba());
+    }
+
+    private RequestPostProcessor desdeDireccionPrueba() {
+        return solicitud -> {
+            solicitud.setRemoteAddr(direccionPrueba);
+            return solicitud;
+        };
     }
 
     @Test
@@ -119,6 +206,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
         int identificadorOriginal = roles.buscarIdentificador("PROPIETARIO");
         consultas.update("UPDATE roles SET id_rol = 123 WHERE nombre_rol='PROPIETARIO'");
         try {
+            simularDniEncontrado("85555555");
             navegador.perform(post("/registro").header("Origin", "http://localhost")
                     .param("nombreCompleto", "Rol con otra clave").param("correo", "rol@example.invalid")
                     .param("password", CLAVE).param("dni", "85555555").param("rol", "PROPIETARIO"))

@@ -31,6 +31,7 @@ class ProteccionSolicitudesTest extends PruebasBackendBase {
 
     @Test
     void tokenValidoPermiteClienteSinCabecerasDeNavegador() throws Exception {
+        simularDniEncontrado("87777777");
         navegador.perform(post("/registro").with(csrf()).param("nombreCompleto", "Cliente con token")
                 .param("correo", "token@example.invalid").param("password", CLAVE)
                 .param("dni", "87777777").param("rol", "INQUILINO"))
@@ -39,6 +40,7 @@ class ProteccionSolicitudesTest extends PruebasBackendBase {
 
     @Test
     void refererDelMismoOrigenPermiteFormularioExistente() throws Exception {
+        simularDniEncontrado("88888888");
         navegador.perform(post("/registro").header("Referer", "http://localhost/?vista=registro")
                 .param("nombreCompleto", "Cliente con referencia").param("correo", "referer@example.invalid")
                 .param("password", CLAVE).param("dni", "88888888").param("rol", "INQUILINO"))

@@ -39,8 +39,9 @@
                         <label for="registroDni" class="form-label">DNI</label>
                         <input class="form-control" type="text" id="registroDni" name="dni" required minlength="8" maxlength="8" placeholder="8 dígitos"
                                pattern="[0-9]{8}" inputmode="numeric" th:value="${registroPrevio?.get('dni')}"
-                               th:attr="aria-invalid=${erroresRegistro?.get('dni') != null},aria-describedby=${erroresRegistro?.get('dni') != null ? 'errorDni' : null}">
+                               th:attr="aria-invalid=${erroresRegistro?.get('dni') != null},aria-describedby=${erroresRegistro?.get('dni') != null ? 'errorDni ayudaDni' : 'ayudaDni'}">
                         <div id="errorDni" th:if="${erroresRegistro?.get('dni') != null}" class="form-text text-danger" th:text="${erroresRegistro.get('dni')}"></div>
+                        <div id="ayudaDni" class="form-text">Verificaremos tu DNI con APIs Perú.</div>
                     </div>
                     <div class="col-sm-7">
                         <label for="registroRol" class="form-label">Tipo de cuenta</label>

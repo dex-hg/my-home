@@ -3,7 +3,6 @@ package pe.utp.myhome.cuenta;
 import java.util.Set;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
 
@@ -12,14 +11,16 @@ public class ServicioCuenta {
     private final RepositorioUsuarios usuarios;
     private final RepositorioRoles roles;
     private final PasswordEncoder codificador;
+    private final VerificadorDni verificadorDni;
 
-    public ServicioCuenta(RepositorioUsuarios usuarios, RepositorioRoles roles, PasswordEncoder codificador) {
+    public ServicioCuenta(RepositorioUsuarios usuarios, RepositorioRoles roles, PasswordEncoder codificador,
+                         VerificadorDni verificadorDni) {
         this.usuarios = usuarios;
         this.roles = roles;
         this.codificador = codificador;
+        this.verificadorDni = verificadorDni;
     }
 
-    @Transactional
     public Usuario registrar(DatosRegistro datos) {
         String nombre = Validaciones.texto(datos.nombreCompleto(), 3, 150, "nombre completo");
         String correo = Validaciones.correo(datos.correo());
@@ -32,6 +33,8 @@ public class ServicioCuenta {
         if (usuarios.buscarPorCorreo(correo).isPresent() || usuarios.existeDni(dni)) {
             throw ExcepcionOperacion.conflicto("El correo o DNI ya se encuentra registrado.");
         }
+        verificadorDni.comprobar(dni);
+
         Usuario nuevo = new Usuario();
         nuevo.setNombreCompleto(nombre);
         nuevo.setCorreo(correo);

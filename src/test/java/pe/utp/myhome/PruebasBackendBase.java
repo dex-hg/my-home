@@ -13,6 +13,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -21,13 +23,17 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.ResponseCreator;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestClient;
 import pe.utp.myhome.cuenta.RepositorioRoles;
 import pe.utp.myhome.cuenta.RepositorioUsuarios;
 import pe.utp.myhome.cuenta.Usuario;
+import pe.utp.myhome.cuenta.VerificadorDni;
 import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.RepositorioInmuebles;
 import pe.utp.myhome.resenas.RepositorioAcreditaciones;
@@ -35,6 +41,9 @@ import pe.utp.myhome.resenas.RepositorioResenas;
 import pe.utp.myhome.seguridad.UsuarioAutenticado;
 import pe.utp.myhome.visitas.RepositorioCitas;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 @SpringBootTest(classes = {MyHomeApplication.class, PruebasBackendBase.ConfiguracionPruebas.class},
         properties = "spring.config.location=classpath:/application-pruebas.properties")
@@ -54,6 +63,7 @@ public abstract class PruebasBackendBase {
     @Autowired protected RepositorioAcreditaciones acreditaciones;
     @Autowired protected RepositorioRoles roles;
     @Autowired protected PasswordEncoder codificador;
+    @Autowired private SimulacionDni dniSimulado;
 
     @DynamicPropertySource
     static void configurarBaseTemporal(DynamicPropertyRegistry propiedades) {
@@ -82,6 +92,7 @@ public abstract class PruebasBackendBase {
 
     @BeforeEach
     void prepararDatosAislados() {
+        dniSimulado.servidor().reset();
         String url = consultas.execute((java.sql.Connection conexion) -> conexion.getMetaData().getURL());
         String esperada = direccionTemporal();
         if (!esperada.equals(url) && !(URL_H2.equals(url) && esperada.startsWith(URL_H2 + ";"))) {
@@ -102,7 +113,21 @@ public abstract class PruebasBackendBase {
     }
 
     @AfterEach
-    void limpiarContexto() { SecurityContextHolder.clearContext(); }
+    void limpiarContexto() {
+        SecurityContextHolder.clearContext();
+        dniSimulado.servidor().verify();
+    }
+
+    protected void simularDniEncontrado(String dni) {
+        simularConsultaDni(dni, withSuccess("{\"dni\":\"%s\"}".formatted(dni), MediaType.APPLICATION_JSON));
+    }
+
+    protected void simularConsultaDni(String dni, ResponseCreator respuesta) {
+        dniSimulado.servidor()
+                .expect(requestTo("https://dniruc.apisperu.com/api/v1/dni/" + dni + "?token=token%2Bpruebas%3D"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(respuesta);
+    }
 
     protected Usuario cuenta(String nombre, String rol) {
         Usuario usuario = new Usuario();
@@ -173,6 +198,18 @@ public abstract class PruebasBackendBase {
     @TestConfiguration(proxyBeanMethods = false)
     static class ConfiguracionPruebas {
         @Bean
+        SimulacionDni simulacionDni() {
+            var constructor = RestClient.builder();
+            var servidor = MockRestServiceServer.bindTo(constructor).build();
+            return new SimulacionDni(constructor.build(), servidor);
+        }
+
+        @Bean @Primary
+        VerificadorDni verificadorDniPruebas(SimulacionDni simulacion) {
+            return new VerificadorDni("token+pruebas=", simulacion.cliente());
+        }
+
+        @Bean
         HikariDataSource datosAislados() {
             String direccion = direccionTemporal();
             var fuente = new HikariDataSource();
@@ -184,4 +221,6 @@ public abstract class PruebasBackendBase {
 
         @Bean @Primary PasswordEncoder codificadorRapido() { return new BCryptPasswordEncoder(4); }
     }
+
+    private record SimulacionDni(RestClient cliente, MockRestServiceServer servidor) { }
 }

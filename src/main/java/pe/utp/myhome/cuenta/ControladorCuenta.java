@@ -66,6 +66,7 @@ public class ControladorCuenta {
             return devolverRegistro(datos, regreso, redireccion, "Revisa los campos indicados.");
         }
         try {
+            limite.comprobar("registro:" + solicitud.getRemoteAddr());
             cuentas.registrar(datos);
         } catch (ExcepcionOperacion excepcion) {
             if (!pagina) { throw excepcion; }
