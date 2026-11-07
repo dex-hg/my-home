@@ -48,12 +48,13 @@
             </div>
             <div class="sesion-nav dropdown" th:if="${usuarioActual != null}">
                 <button type="button" class="btn btn-outline-secondary boton-cuenta dropdown-toggle" data-bs-toggle="dropdown"
-                        aria-expanded="false" aria-label="Opciones de mi cuenta">
+                        aria-expanded="false" th:attr="aria-label=|Opciones de la cuenta: ${usuarioActual.nombreCompleto}|">
                     <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#persona"></use></svg>
                     <span th:text="${usuarioActual.nombreCompleto}"></span>
                 </button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <p class="dropdown-header" th:text="${#strings.capitalize(#strings.toLowerCase(rol))}"></p>
+                    <a class="dropdown-item" href="/?vista=cuenta">Mi cuenta</a>
                     <a th:if="${rol == 'ADMIN'}" class="dropdown-item" href="/?vista=miscitas">Mis visitas</a>
                     <form method="post" th:action="@{/logout}">
                         <button type="submit" class="dropdown-item">Cerrar sesión</button>
@@ -76,5 +77,13 @@
             <a href="/?vista=nosotros">Cómo funciona</a>
             <a th:if="${usuarioActual == null}" href="/?vista=registro">Crear una cuenta</a>
         </nav>
+        <div class="selector-tema">
+            <label for="temaInterfaz">Tema</label>
+            <select id="temaInterfaz" class="form-select form-select-sm" data-selector-tema>
+                <option value="sistema">Sistema</option>
+                <option value="claro">Claro</option>
+                <option value="oscuro">Oscuro</option>
+            </select>
+        </div>
     </div>
 </footer>

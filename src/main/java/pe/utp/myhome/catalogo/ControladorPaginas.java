@@ -29,14 +29,16 @@ public class ControladorPaginas {
     private final ServicioVisitas visitas;
     private final ServicioResenas resenas;
     private final ServicioSesion sesiones;
+    private final PreparadorMesa mesa;
 
     public ControladorPaginas(ServicioCatalogo catalogo, ServicioInmuebles inmuebles, ServicioVisitas visitas,
-                            ServicioResenas resenas, ServicioSesion sesiones) {
+                            ServicioResenas resenas, ServicioSesion sesiones, PreparadorMesa mesa) {
         this.catalogo = catalogo;
         this.inmuebles = inmuebles;
         this.visitas = visitas;
         this.resenas = resenas;
         this.sesiones = sesiones;
+        this.mesa = mesa;
     }
 
     @GetMapping("/")
@@ -56,11 +58,11 @@ public class ControladorPaginas {
                          @RequestParam(required = false) String accion,
                          @RequestParam(required = false) String msg,
                          @RequestParam(required = false) String err, HttpServletRequest solicitud, Model modelo) {
-        if (!Set.of("inicio", "buscar", "publicar", "agenda", "miscitas", "admin", "login", "registro", "nosotros").contains(vista)) {
+        if (!Set.of("inicio", "buscar", "publicar", "agenda", "miscitas", "admin", "cuenta", "login", "registro", "nosotros").contains(vista)) {
             throw ExcepcionOperacion.noEncontrado();
         }
         Usuario usuario = sesiones.actual();
-        if (Set.of("publicar", "agenda", "miscitas", "admin").contains(vista) && usuario == null) {
+        if (Set.of("publicar", "agenda", "miscitas", "admin", "cuenta").contains(vista) && usuario == null) {
             return "redirect:/?vista=login";
         }
         if (Set.of("publicar", "agenda").contains(vista)) { sesiones.exigirRol("PROPIETARIO"); }
@@ -102,17 +104,15 @@ public class ControladorPaginas {
             modelo.addAttribute("urlSinFiltros", RutasCatalogo.sinFiltros(busqueda));
             modelo.addAttribute("filtrosActivos", RutasCatalogo.filtrosActivos(busqueda));
             prepararBusqueda(filtrados, usuario, inmuebleObjetivo, accion, mapa, ahora, modelo);
-        } else if ("publicar".equals(vista) || "admin".equals(vista)) {
+        } else if ("admin".equals(vista)) {
+            mesa.preparar(solicitud.getParameter("seccion"), solicitud.getParameter("estado"),
+                    solicitud.getParameter("consulta"), ahora, modelo);
+        } else if ("publicar".equals(vista)) {
             List<Inmueble> visibles = inmuebles.listarParaCuenta();
             modelo.addAttribute("todosInmuebles", visibles.stream().map(DatosInmuebleVista::new).toList());
             List<ResenaVerificada> opiniones = resenas.listarPublicas();
-            if ("publicar".equals(vista)) {
-                Set<Long> propios = visibles.stream().map(Inmueble::getIdInmueble).collect(Collectors.toSet());
-                opiniones = opiniones.stream().filter(opinion -> propios.contains(opinion.getIdInmueble())).toList();
-            } else {
-                modelo.addAttribute("inmueblesAcreditables", visibles.stream()
-                        .filter(ServicioInmuebles::aprobado).map(DatosInmuebleVista::new).toList());
-            }
+            Set<Long> propios = visibles.stream().map(Inmueble::getIdInmueble).collect(Collectors.toSet());
+            opiniones = opiniones.stream().filter(opinion -> propios.contains(opinion.getIdInmueble())).toList();
             modelo.addAttribute("resenas", opiniones);
         } else if ("login".equals(vista) || "registro".equals(vista)) {
             modelo.addAttribute("regreso", RutasCatalogo.validarRegreso(regreso));

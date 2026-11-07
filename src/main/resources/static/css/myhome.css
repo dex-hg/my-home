@@ -8,9 +8,9 @@
     --blanco: #fff;
     --arena: #eee9dd;
     --borde: #dce2d9;
-    --borde-control: #a9b7ae;
+    --borde-control: #7d8f82;
     --sombra: 0 12px 36px rgb(26 49 36 / 7%);
-    --radio: .85rem;
+    --radio: .75rem;
     --altura-cabecera: 4.4rem;
     --bs-primary-rgb: 22, 75, 60;
     --bs-body-color: var(--tinta);
@@ -62,12 +62,12 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
     margin-block: 0 .55rem;
 }
 .titulo-editorial {
-    font-family: Georgia, "Times New Roman", serif;
-    font-weight: 400;
+    font-family: var(--bs-body-font-family);
+    font-weight: 650;
     letter-spacing: -.04em;
-    line-height: 1.08;
+    line-height: 1.12;
 }
-.titulo-pagina { font-size: clamp(2.1rem, 4.2vw, 3.5rem); margin-bottom: .55rem; }
+.titulo-pagina { font-size: clamp(1.9rem, 3.8vw, 3rem); margin-bottom: .75rem; }
 .encabezado-pagina { margin-bottom: 1.6rem; }
 .encabezado-pagina p:last-child { color: var(--texto-secundario); margin-bottom: 0; }
 .enlace-icono {
@@ -116,7 +116,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .dropdown-item { min-height: 2.6rem; }
 .avisos { padding-top: 1rem; }
 .avisos .alert:last-child { margin-bottom: 0; }
-.pie-sitio { background: #eef0e9; border-top: 1px solid var(--borde); margin-top: 1.75rem; }
+.pie-sitio { background: var(--pie-fondo); border-top: 1px solid var(--borde); margin-top: 1.75rem; }
 .pie-interior { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; padding-block: 1.5rem; }
 .pie-interior p { margin: .45rem 0 0; color: var(--texto-secundario); font-size: .9rem; }
 .pie-interior nav { display: flex; flex-wrap: wrap; gap: .55rem 1.25rem; }
@@ -195,10 +195,10 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .sello-verificado { color: #164b3c; background: #dfeee4; }
 
 .acceso { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); max-width: 55rem; margin-inline: auto; overflow: hidden; box-shadow: var(--sombra); }
-.acceso-contexto { background: var(--verde-oscuro); color: #f9f7ed; padding: clamp(1.3rem, 4vw, 2.6rem); }
-.acceso-contexto .etiqueta { color: #c2d6c5; }
+.acceso-contexto { background: var(--verde-suave); color: var(--tinta); padding: clamp(1.3rem, 4vw, 2.6rem); }
+.acceso-contexto .etiqueta { color: var(--verde); }
 .acceso-contexto h2 { font-size: clamp(1.55rem, 3.5vw, 2.6rem); }
-.acceso-contexto a { color: #fff; }
+.acceso-contexto a { color: var(--verde); }
 .acceso-contexto p:last-child { margin-bottom: 0; }
 .acceso-formulario { padding: clamp(1.3rem, 4vw, 2.6rem); min-width: 0; }
 .acceso-formulario h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); }

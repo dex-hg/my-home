@@ -159,7 +159,7 @@
                         <div th:each="item : ${todosInmuebles}" class="border rounded-3 p-2 mb-2 bg-light small d-flex flex-wrap gap-2 justify-content-between align-items-center">
                             <div>
                                 <strong class="text-dark" th:text="${item.titulo}"></strong>
-                                <div class="text-muted" th:text="${item.zonaSjl + ', SJL — S/ ' + item.precioMensualSoles + '/mes | Doc: ' + item.codigoDocumento}"></div>
+                                <div class="text-muted" th:text="${item.zonaSjl + ', SJL · S/ ' + item.precioMensualSoles + '/mes | Doc: ' + item.codigoDocumento}"></div>
                             </div>
                             <span class="badge text-wrap text-start"
                                   th:classappend="${item.verificado ? 'text-bg-success' : (item.rechazado ? 'text-bg-danger' : 'text-bg-warning')}"
