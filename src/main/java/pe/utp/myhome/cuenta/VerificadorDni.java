@@ -2,6 +2,7 @@ package pe.utp.myhome.cuenta;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
@@ -32,7 +33,7 @@ public class VerificadorDni {
         this.cliente = cliente;
     }
 
-    void comprobar(String dni) {
+    Optional<String> consultarNombre(String dni) {
         if (token.isEmpty()) {
             throw noDisponible();
         }
@@ -63,6 +64,18 @@ public class VerificadorDni {
         if (!dni.equals(datos.path("dni").stringValue(""))) {
             throw noDisponible();
         }
+
+        String nombres = leerParteDelNombre(datos, "nombres");
+        String apellidos = (leerParteDelNombre(datos, "apellidoPaterno") + " "
+                + leerParteDelNombre(datos, "apellidoMaterno")).strip();
+        if (nombres.isEmpty() || apellidos.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(nombres + " " + apellidos);
+    }
+
+    private static String leerParteDelNombre(JsonNode datos, String campo) {
+        return datos.path(campo).stringValue("").replaceAll("(?U)\\s+", " ").strip();
     }
 
     private static RestClient crearCliente() {

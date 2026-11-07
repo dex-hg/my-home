@@ -5,6 +5,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -90,9 +91,53 @@ class CuentasSegurasTest extends PruebasBackendBase {
                 .andExpect(status().is3xxRedirection());
         var cuenta = usuarios.buscarPorCorreo("cuenta@example.invalid").orElseThrow();
         assertThat(cuenta.getDni()).isEqualTo("04444444");
+        assertThat(cuenta.getNombreCompleto()).isEqualTo("Cuenta de registro");
         assertThat(cuenta.getContrasenaHash()).isNotEqualTo(CLAVE);
         assertThat(codificador.matches(CLAVE, cuenta.getContrasenaHash())).isTrue();
         assertThat(cuenta.getIdRol()).isEqualTo(roles.buscarIdentificador("INQUILINO"));
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    void registroCompletaElNombreConLosDatosDelDni(String nombre) throws Exception {
+        String dni = "04444443";
+        simularConsultaDni(dni, withSuccess("""
+                {"dni":"04444443","nombres":"  ÁNGELA   SOFÍA ",
+                 "apellidoPaterno":" RÍOS ", "apellidoMaterno":"MÉNDEZ"}
+                """, MediaType.APPLICATION_JSON));
+        var formulario = datosRegistroConDni(dni);
+        if (nombre != null) {
+            formulario.param("nombreCompleto", nombre);
+        }
+        navegador.perform(formulario).andExpect(redirectedUrl("/?vista=buscar"));
+        var usuario = usuarios.buscarPorCorreo("dni@example.invalid").orElseThrow();
+        assertThat(usuario.getNombreCompleto()).isEqualTo("ÁNGELA SOFÍA RÍOS MÉNDEZ");
+        assertThat(usuario.getDni()).isEqualTo(dni);
+    }
+
+    @Test
+    void registroPorDniAdmiteUnSoloApellido() throws Exception {
+        simularConsultaDni("81111111", withSuccess("""
+                {"dni":"81111111","nombres":"Ana","apellidoPaterno":"Ríos","apellidoMaterno":null}
+                """, MediaType.APPLICATION_JSON));
+        navegador.perform(datosRegistroConDni("81111111")).andExpect(redirectedUrl("/?vista=buscar"));
+        assertThat(usuarios.buscarPorCorreo("dni@example.invalid").orElseThrow().getNombreCompleto())
+                .isEqualTo("Ana Ríos");
+    }
+
+    @Test
+    void registroPorDniSinNombreDelProveedorPermiteEscribirlo() throws Exception {
+        simularDniEncontrado("81111111");
+        simularDniEncontrado("81111111");
+        navegador.perform(datosRegistroConDni("81111111").accept(MediaType.TEXT_HTML))
+                .andExpect(redirectedUrl("/?vista=registro"))
+                .andExpect(flash().attribute("mensajeError",
+                        "No pudimos completar tu nombre con este DNI. Escríbelo para continuar."));
+        assertThat(usuarios.count()).isZero();
+        navegador.perform(datosRegistroConDni("81111111").param("nombreCompleto", "Cuenta de prueba"))
+                .andExpect(redirectedUrl("/?vista=buscar"));
+        assertThat(usuarios.buscarPorCorreo("dni@example.invalid").orElseThrow().getNombreCompleto())
+                .isEqualTo("Cuenta de prueba");
     }
 
     @Test
@@ -131,7 +176,8 @@ class CuentasSegurasTest extends PruebasBackendBase {
         simularDniEncontrado("81111111");
         navegador.perform(datosRegistroConDni("81111111")).andExpect(status().isServiceUnavailable());
         assertThat(usuarios.count()).isZero();
-        navegador.perform(datosRegistroConDni("81111111")).andExpect(redirectedUrl("/?vista=buscar"));
+        navegador.perform(datosRegistroConDni("81111111").param("nombreCompleto", "Cuenta de prueba"))
+                .andExpect(redirectedUrl("/?vista=buscar"));
         assertThat(usuarios.count()).isEqualTo(1);
     }
 
@@ -157,7 +203,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
 
     private MockHttpServletRequestBuilder datosRegistroConDni(String dni) {
         return post("/registro").header("Origin", "http://localhost")
-                .param("nombreCompleto", "Cuenta de prueba").param("correo", "dni@example.invalid")
+                .param("correo", "dni@example.invalid")
                 .param("password", CLAVE).param("dni", dni).param("rol", "INQUILINO")
                 .with(desdeDireccionPrueba());
     }

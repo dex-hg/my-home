@@ -56,6 +56,8 @@ Copia tu token a la variable de entorno `APISPERU_TOKEN` o a la propiedad `myhom
 
 Al enviar el formulario, el servidor comprueba el formato y descarta los duplicados antes de consultar el DNI. Crea la cuenta si APIs Perú devuelve el mismo número. Si falta el token o falla la consulta, el formulario permite reintentar con los datos ingresados y pide escribir de nuevo la contraseña. [Documentación de la consulta DNI](https://dniruc.apisperu.com/doc)
 
+El nombre completo es opcional. Si dejas el campo vacío, My Home reúne los nombres y apellidos que devuelve APIs Perú. Si el servicio encuentra el DNI y los datos del nombre están incompletos, puedes escribirlo en el formulario. El correo, la contraseña y el tipo de cuenta se eligen en el mismo paso.
+
 ## Crear el administrador o restablecer una cuenta
 
 La herramienta de mantenimiento solo funciona sin servidor HTTP y requiere acceso local a la configuración de base de datos. No hay registro administrativo público.

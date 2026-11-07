@@ -1,5 +1,6 @@
 package pe.utp.myhome.cuenta;
 
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -22,7 +23,8 @@ public class ServicioCuenta {
     }
 
     public Usuario registrar(DatosRegistro datos) {
-        String nombre = Validaciones.texto(datos.nombreCompleto(), 3, 150, "nombre completo");
+        String nombre = datos.nombreCompleto() == null ? null
+                : Validaciones.texto(datos.nombreCompleto(), 3, 150, "nombre completo");
         String correo = Validaciones.correo(datos.correo());
         String clave = Validaciones.contrasena(datos.contrasena());
         String dni = Validaciones.texto(datos.dni(), 8, 8, "DNI");
@@ -33,7 +35,15 @@ public class ServicioCuenta {
         if (usuarios.buscarPorCorreo(correo).isPresent() || usuarios.existeDni(dni)) {
             throw ExcepcionOperacion.conflicto("El correo o DNI ya se encuentra registrado.");
         }
-        verificadorDni.comprobar(dni);
+        Optional<String> nombreDelDni = verificadorDni.consultarNombre(dni);
+        if (nombre == null) {
+            try {
+                nombre = Validaciones.texto(nombreDelDni.orElse(null), 3, 150, "nombre completo");
+            } catch (ExcepcionOperacion excepcion) {
+                throw ExcepcionOperacion.datosInvalidos(
+                        "No pudimos completar tu nombre con este DNI. Escríbelo para continuar.");
+            }
+        }
 
         Usuario nuevo = new Usuario();
         nuevo.setNombreCompleto(nombre);

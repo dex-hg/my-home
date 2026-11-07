@@ -9,15 +9,16 @@
         </aside>
         <div class="acceso-formulario">
             <h1 class="titulo-editorial">Crea tu cuenta</h1>
-            <p class="text-body-secondary">Completa tus datos para empezar.</p>
+            <p class="text-body-secondary">Usa tu DNI para completar tu nombre. Ingresa tu correo y contraseña para acceder a tu cuenta.</p>
             <form method="post" th:action="@{/registro}">
                 <input th:if="${regreso != null}" type="hidden" name="regreso" th:value="${regreso}">
                 <div>
-                    <label for="registroNombre" class="form-label">Nombre completo</label>
-                    <input class="form-control" type="text" id="registroNombre" name="nombreCompleto" required minlength="3" maxlength="150"
+                    <label for="registroNombre" class="form-label">Nombre completo <span class="text-body-secondary">(opcional)</span></label>
+                    <input class="form-control" type="text" id="registroNombre" name="nombreCompleto" minlength="3" maxlength="150"
                            autocomplete="name" th:value="${registroPrevio?.get('nombreCompleto')}"
-                           th:attr="aria-invalid=${erroresRegistro?.get('nombreCompleto') != null},aria-describedby=${erroresRegistro?.get('nombreCompleto') != null ? 'errorNombre' : null}">
+                           th:attr="aria-invalid=${erroresRegistro?.get('nombreCompleto') != null},aria-describedby=${erroresRegistro?.get('nombreCompleto') != null ? 'errorNombre ayudaNombre' : 'ayudaNombre'}">
                     <div id="errorNombre" th:if="${erroresRegistro?.get('nombreCompleto') != null}" class="form-text text-danger" th:text="${erroresRegistro.get('nombreCompleto')}"></div>
+                    <div id="ayudaNombre" class="form-text">Déjalo vacío para usar los nombres y apellidos de tu DNI.</div>
                 </div>
                 <div>
                     <label for="registroCorreo" class="form-label">Correo electrónico</label>
