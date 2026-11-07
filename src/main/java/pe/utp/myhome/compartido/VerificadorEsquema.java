@@ -1,35 +1,41 @@
 package pe.utp.myhome.compartido;
 
 import jakarta.annotation.PostConstruct;
+import java.util.Arrays;
+import java.util.stream.Collectors;
+import javax.sql.DataSource;
+import org.flywaydb.core.Flyway;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
-import org.springframework.jdbc.BadSqlGrammarException;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 @Component
 @DependsOnDatabaseInitialization
 @ConditionalOnProperty(name = "myhome.verificar-esquema", havingValue = "true", matchIfMissing = true)
 public class VerificadorEsquema {
-    private final JdbcTemplate consultas;
+    private final DataSource origen;
+    private final boolean migracionHabilitada;
 
-    public VerificadorEsquema(JdbcTemplate consultas) { this.consultas = consultas; }
+    public VerificadorEsquema(DataSource origen, @Value("${spring.flyway.enabled:false}") boolean migracionHabilitada) {
+        this.origen = origen;
+        this.migracionHabilitada = migracionHabilitada;
+    }
 
     @PostConstruct
     public void verificar() {
-        Integer aplicadas;
-        try {
-            aplicadas = consultas.queryForObject(
-                    "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3') AND success = TRUE", Integer.class);
-        } catch (BadSqlGrammarException excepcion) {
-            if ("42P01".equals(excepcion.getSQLException().getSQLState())) {
-                throw new IllegalStateException(
-                        "Falta el historial de Flyway. Sigue la preparación de una base nueva o heredada en db/README.md.", excepcion);
-            }
-            throw excepcion;
-        }
-        if (aplicadas == null || aplicadas != 3) {
-            throw new IllegalStateException("Faltan migraciones de Flyway hasta V3. Consulta el procedimiento en db/README.md.");
+        if (migracionHabilitada) { return; }
+
+        var historial = Flyway.configure().dataSource(origen).load().info();
+        String pendientes = Arrays.stream(historial.all())
+                .filter(migracion -> migracion.getVersion() != null && migracion.getState().isResolved())
+                .filter(migracion -> !migracion.getState().isApplied() || migracion.getState().isFailed())
+                .map(migracion -> "V" + migracion.getVersion())
+                .distinct()
+                .collect(Collectors.joining(", "));
+        if (!pendientes.isEmpty()) {
+            throw new IllegalStateException("Faltan migraciones de Flyway (" + pendientes + "). "
+                    + "En desarrollo inicia con el perfil Maven desarrollo. Consulta README.md y db/README.md.");
         }
     }
 }

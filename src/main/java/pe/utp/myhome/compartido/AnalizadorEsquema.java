@@ -9,7 +9,8 @@ public class AnalizadorEsquema extends AbstractFailureAnalyzer<SchemaManagementE
     protected FailureAnalysis analyze(Throwable fallo, SchemaManagementException causa) {
         return new FailureAnalysis(
                 "El esquema de la base configurada no coincide con el de My Home. " + causa.getMessage(),
-                "Comprueba la base indicada en la URL JDBC y sigue el procedimiento correspondiente en db/README.md.",
+                "Para tu base local de desarrollo, inicia con el perfil Maven desarrollo descrito en README.md. "
+                        + "Para preparar una base heredada o aplicar cambios por separado, consulta db/README.md.",
                 causa);
     }
 }

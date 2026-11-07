@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 560">
+  <defs>
+    <pattern id="ladrillos" width="22" height="12" patternUnits="userSpaceOnUse">
+      <path d="M0 0h22M0 6h22M11 0v6m-8 0v6" fill="none" stroke="#673f30" stroke-opacity=".28" stroke-width=".7"/>
+    </pattern>
+    <pattern id="rejilla" width="6" height="22" patternUnits="userSpaceOnUse">
+      <path d="M.5 0v22M0 1h6M0 19h6" stroke="#394640" stroke-width="1" fill="none"/>
+    </pattern>
+    <pattern id="papel" width="13" height="11" patternUnits="userSpaceOnUse">
+      <path d="M2 2h.8m7 3h.7m-6 4h1" stroke="#51443c" stroke-opacity=".13" stroke-width=".7"/>
+    </pattern>
+    <symbol id="casa" viewBox="0 0 27 23">
+      <path d="M1 8h20v14H1z" fill="currentColor"/>
+      <path d="m1 8 7-5h18l-5 5z" fill="#f3e0bf"/>
+      <path d="m21 8 5-5v14l-5 5z" fill="#82735e"/>
+      <path d="M4 12h4v4H4zm10 0h4v4h-4z" fill="#676754" opacity=".75"/>
+    </symbol>
+    <symbol id="ventana" viewBox="0 0 47 61">
+      <rect x="0" y="0" width="47" height="59" rx="1" fill="#e6d6b8"/>
+      <path d="M3 3h41v54H3z" fill="#3a514a"/>
+      <path d="M6 6h35v48H6z" fill="#829188"/>
+      <path d="M6 40 37 6h4v4L9 54H6Z" fill="#b4bba0" opacity=".5"/>
+      <path d="M23 4v52M4 31h39" stroke="#3a514a" stroke-width="2.5"/>
+      <path d="M0 59h47" stroke="#98775d" stroke-width="3"/>
+    </symbol>
+    <symbol id="arbol" viewBox="0 0 78 115">
+      <path d="M38 113c5-19 4-43 4-58m-1 34L25 63m16 19 16-19" stroke="#545448" stroke-width="4" fill="none"/>
+      <path d="M11 56c-8-10-4-21 3-26-1-11 8-17 16-17 8-13 28-12 34 3 11 3 14 14 9 22 9 11 2 23-8 27-6 13-22 13-28 6-14 8-28 1-26-15Z" fill="#66775a"/>
+      <path d="M21 40c-3-8 3-16 11-15 4-9 17-13 23-4 6 0 10 6 8 11 8 7 2 16-5 17-7 8-17 6-22 2-8 5-17 0-15-11Z" fill="#899372"/>
+      <path d="M18 58c5 5 10 5 15 2m19 4c4 1 8-2 10-5" fill="none" stroke="#53674d" stroke-width="2"/>
+    </symbol>
+  </defs>
+  <rect width="640" height="560" fill="#e6e5d7"/>
+  <circle cx="469" cy="112" r="53" fill="#eac88e"/>
+  <g fill="none" stroke="#f6f1de" stroke-width="2.5" stroke-linecap="round" opacity=".85">
+    <path d="M38 113h81m8 0h28m27-38h93m-29 8h44M521 172h52m10 0h18"/>
+    <path d="M363 130q7-6 13 2 6-8 13-3m4-13q5-4 10 2 5-6 11-3" stroke="#747d6e" stroke-width="1.2"/>
+  </g>
+  <path d="M0 225 54 191l36-13 42-37 22-5 43-43 22 12 64 65 26 17 35 35 40 15 40-9 46-38 34-16 24-19 40 5 34 23 38 12v200H0Z" fill="#b9baa3"/>
+  <path d="m0 259 52-22 39-25 56-26 42-31 35 16 20 25 45 16 35 37 48 3 64-16 52-29 37-13 42 14 73 2v193H0Z" fill="#a2a990"/>
+  <path d="M0 290c71-26 92-21 141-48 35-19 53-24 92-13 53 16 85 52 154 35 54-13 100-44 151-31l102 9v188H0Z" fill="#c9bb9b"/>
+  <g fill="none" stroke="#e5d5b0" stroke-width="1.2" opacity=".68">
+    <path d="M0 276c102-23 140-78 212-70s97 62 167 49 107-43 162-37l99 12"/>
+    <path d="M0 315c83-38 108-26 171-61s120 52 204 30 114-44 165-33l100 9"/>
+  </g>
+  <g opacity=".83">
+    <use href="#casa" x="34" y="268" width="33" height="28" color="#c59878"/>
+    <use href="#casa" x="64" y="261" width="29" height="25" color="#e6ceab"/>
+    <use href="#casa" x="93" y="256" width="36" height="31" color="#bda685"/>
+    <use href="#casa" x="126" y="243" width="33" height="29" color="#c99479"/>
+    <use href="#casa" x="158" y="238" width="33" height="29" color="#eee0bd"/>
+    <use href="#casa" x="188" y="231" width="26" height="23" color="#d5b28c"/>
+    <use href="#casa" x="215" y="245" width="34" height="29" color="#af8b72"/>
+    <use href="#casa" x="250" y="255" width="28" height="24" color="#e8d6b2"/>
+    <use href="#casa" x="278" y="272" width="32" height="27" color="#ba9a78"/>
+    <use href="#casa" x="312" y="272" width="34" height="29" color="#c28a71"/>
+    <use href="#casa" x="345" y="276" width="35" height="30" color="#e1c59b"/>
+    <use href="#casa" x="380" y="266" width="34" height="29" color="#d4b28d"/>
+    <use href="#casa" x="417" y="257" width="35" height="30" color="#e7d7b8"/>
+    <use href="#casa" x="450" y="246" width="31" height="27" color="#bd9276"/>
+    <use href="#casa" x="484" y="235" width="31" height="27" color="#e3cc9f"/>
+    <use href="#casa" x="515" y="241" width="29" height="25" color="#cdab89"/>
+    <use href="#casa" x="547" y="250" width="36" height="30" color="#c78a70"/>
+    <use href="#casa" x="584" y="248" width="31" height="26" color="#e3cda9"/>
+    <use href="#casa" x="616" y="251" width="26" height="23" color="#c09d78"/>
+  </g>
+  <path d="m0 416 640-44v188H0Z" fill="#c8b795"/>
+  <path d="m0 483 640-66v16L0 508Z" fill="#e4d3ac"/>
+  <path d="m0 510 640-77v127H0Z" fill="#918e75"/>
+  <path d="m0 541 640-81" stroke="#ccbc97" stroke-width="2" stroke-dasharray="24 18" opacity=".72"/>
+  <path d="m30 488 148-19 31-13 163-20 23-6 222-21-6 11-460 81z" fill="#695f50" opacity=".4"/>
+  <!-- Fachadas escalonadas de ladrillo y estuco -->
+  <g>
+    <path d="m414 291 40-29 110 2-38 29z" fill="#ebd9b4"/>
+    <path d="m525 289 39-26v151l-39 15z" fill="#807c61"/>
+    <path d="M413 290h113v139l-113 10Z" fill="#b2aa86"/>
+    <path d="M410 288h120v7H410z" fill="#e2cc9f"/>
+    <use href="#ventana" x="431" y="314" width="32" height="42"/>
+    <use href="#ventana" x="475" y="309" width="34" height="45"/>
+    <path d="M417 359h106v6H417z" fill="#daccac"/>
+    <path d="M450 382h42v51l-42 4z" fill="#566257"/>
+    <path d="M455 388h30v45h-30z" fill="url(#rejilla)" opacity=".7"/>
+  </g>
+  <g>
+    <path d="m251 258 58-38 148 1-49 36z" fill="#e3c197"/>
+    <path d="m408 256 49-35v206l-49 23Z" fill="#8c5843"/>
+    <path d="M251 255h157v196l-157 18Z" fill="#c88465"/>
+    <path d="M251 255h157v196l-157 18Z" fill="url(#ladrillos)"/>
+    <path d="M247 251h165v9H247z" fill="#e4c5a1"/>
+    <path d="m412 251 45-33v8l-45 34z" fill="#ac7a58"/>
+    <use href="#ventana" x="270" y="277" width="47" height="61"/>
+    <use href="#ventana" x="345" y="277" width="47" height="61"/>
+    <path d="M254 339h151v7H254z" fill="#e7c5a0"/>
+    <path d="M265 320h137v23H265z" fill="url(#rejilla)"/>
+    <path d="M278 363h54v56l-54 5Z" fill="#eed9b5"/>
+    <use href="#ventana" x="281" y="366" width="48" height="54"/>
+    <path d="M354 370h33v83l-33 4Z" fill="#454c3c"/>
+    <path d="M359 376h23v77l-23 2Z" fill="#65725b"/>
+    <circle cx="378" cy="415" r="2" fill="#d2b98a"/>
+  </g>
+  <g>
+    <path d="m85 326 54-40 145 3-45 39z" fill="#f2ddba"/>
+    <path d="m239 325 45-36v166l-45 18Z" fill="#9f9076"/>
+    <path d="M84 326h155v146L84 490Z" fill="#dfcbab"/>
+    <path d="M79 323h163v9H79z" fill="#f4e5c5"/>
+    <use href="#ventana" x="99" y="350" width="44" height="57"/>
+    <use href="#ventana" x="174" y="350" width="44" height="57"/>
+    <path d="M88 405h147v7H88z" fill="#bda381"/>
+    <path d="M104 429h43v54l-43 5z" fill="#5e6756"/>
+    <path d="M108 433h34v50h-34Z" fill="url(#rejilla)" opacity=".7"/>
+    <path d="M172 432h47v29l-47 5z" fill="#717d6b"/>
+    <path d="M194 432v31" stroke="#47564a" stroke-width="2"/>
+    <path d="m84 485 155-18v6L84 492z" fill="#ae9674"/>
+  </g>
+  <use href="#arbol" x="45" y="364" width="83" height="124"/>
+  <use href="#arbol" x="498" y="341" width="74" height="111"/>
+  <use href="#arbol" x="567" y="324" width="80" height="118"/>
+  <path d="M0 533c28-12 43-8 63-2 15 4 31 14 44 29H0Zm640-42c-34-10-65 9-86 22-18 12-43 20-58 47h144Z" fill="#627358"/>
+  <path d="M0 550c34-6 59-5 76 10H0Zm640-27c-25 0-49 17-72 37h72Z" fill="#4c644e"/>
+  <rect width="640" height="560" fill="url(#papel)"/>
+</svg>

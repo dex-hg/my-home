@@ -1,148 +1,167 @@
-<div th:fragment="contenido" th:if="${vistaActiva == 'publicar' and usuarioActual != null and usuarioActual.rol == 'PROPIETARIO'}" class="container py-4">
+<div th:fragment="contenido" th:if="${vistaActiva == 'publicar' and usuarioActual != null and usuarioActual.rol == 'PROPIETARIO'}" class="marco pagina panel-gestion">
+    <header class="encabezado-pagina d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <div>
+            <p class="etiqueta">ESPACIO DEL PROPIETARIO</p>
+            <h1 class="titulo-editorial titulo-pagina">Mis publicaciones</h1>
+            <p>Envía un anuncio a revisión y consulta el estado de tus inmuebles.</p>
+        </div>
+    </header>
     <div class="row g-4">
-        <div class="col-lg-6">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-body p-4">
-                    <span class="badge bg-success mb-2">PANEL EXCLUSIVO — ROL PROPIETARIO</span>
-                    <h4 class="fw-bold text-primary mb-2">Publicar Propiedad en San Juan de Lurigancho</h4>
-                    <p class="text-muted small mb-3">Acredita la titularidad mediante Partida SUNARP o Carta Poder Legalizada y configura el perfil familiar, cantidad de hijos y mascotas permitidas.</p>
-                    <form id="publicacionInmueble" method="post" th:action="@{/publicar}" class="row g-3">
-                        <div class="col-md-8">
-                            <label class="form-label small fw-bold">Título del Anuncio</label>
-                            <input type="text" name="titulo" th:value="${publicacionPrevia?.titulo()}" class="form-control"
-                                   required minlength="5" maxlength="160"
-                                   title="Ingresa el título del anuncio (mínimo 5 caracteres)">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label small fw-bold">Zona de SJL</label>
-                            <select name="zonaSjl" class="form-select" required>
-                                <option value="Bayóvar" th:selected="${publicacionPrevia?.zonaSjl() == 'Bayóvar'}">Bayóvar, SJL</option>
-                                <option value="Campoy" th:selected="${publicacionPrevia?.zonaSjl() == 'Campoy'}">Campoy, SJL</option>
-                                <option value="Zárate" th:selected="${publicacionPrevia?.zonaSjl() == 'Zárate'}">Zárate, SJL</option>
-                                <option value="Canto Grande" th:selected="${publicacionPrevia?.zonaSjl() == 'Canto Grande'}">Canto Grande, SJL</option>
-                                <option value="Las Flores" th:selected="${publicacionPrevia?.zonaSjl() == 'Las Flores'}">Las Flores, SJL</option>
-                                <option value="Caja de Agua" th:selected="${publicacionPrevia?.zonaSjl() == 'Caja de Agua'}">Caja de Agua, SJL</option>
-                                <option value="Mangomarca" th:selected="${publicacionPrevia?.zonaSjl() == 'Mangomarca'}">Mangomarca, SJL</option>
-                                <option value="San Carlos" th:selected="${publicacionPrevia?.zonaSjl() == 'San Carlos'}">San Carlos, SJL</option>
-                            </select>
-                        </div>
-                        <div class="col-md-12">
-                            <label class="form-label small fw-bold">Dirección y Referencia Exacta en SJL</label>
-                            <input type="text" name="direccionReferencia" th:value="${publicacionPrevia?.direccionReferencia()}" class="form-control"
-                                   required minlength="8" maxlength="200"
-                                   title="Ingresa la dirección y referencia en San Juan de Lurigancho">
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label small fw-bold">Alquiler (S/ /mes)</label>
-                            <input type="number" min="0.01" max="99999999.99" step="0.01" name="precioMensualSoles" th:value="${publicacionPrevia?.precioMensualSoles()}" class="form-control" required>
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label small fw-bold">Garantía (S/)</label>
-                            <input type="number" min="0" max="99999999.99" step="0.01" name="garantiaSoles" th:value="${publicacionPrevia?.garantiaSoles()}" class="form-control"
-                                   required title="Ingresa un monto de garantía válido">
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label small fw-bold">Área (m²)</label>
-                            <input type="number" min="20" max="500" name="areaM2" th:value="${publicacionPrevia?.areaM2()}" class="form-control"
-                                   required title="El área debe estar entre 20 m² y 500 m²">
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label small fw-bold">Habitaciones</label>
-                            <input type="number" min="1" max="10" name="habitaciones" th:value="${publicacionPrevia?.habitaciones()}" class="form-control"
-                                   required title="Ingresa entre 1 y 10 habitaciones">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small fw-bold">Propietario o Representante</label>
-                            <input type="text" class="form-control bg-light" th:value="${usuarioActual.nombreCompleto}" readonly>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small fw-bold">Sustento Documental</label>
-                            <select name="tipoAcreditacion" class="form-select" required>
-                                <option value="Partida Registral SUNARP" th:selected="${publicacionPrevia?.tipoAcreditacion() == 'Partida Registral SUNARP'}">Partida Registral SUNARP</option>
-                                <option value="Carta Poder Legalizada + Recibo" th:selected="${publicacionPrevia?.tipoAcreditacion() == 'Carta Poder Legalizada + Recibo'}">Carta Poder Legalizada (Representante)</option>
-                                <option value="Hoja Resumen PU Municipal" th:selected="${publicacionPrevia?.tipoAcreditacion() == 'Hoja Resumen PU Municipal'}">Hoja Resumen PU Municipal SJL</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small fw-bold">N.° de Partida / Documento</label>
-                            <input type="text" name="codigoDocumento" th:value="${publicacionPrevia?.codigoDocumento()}" class="form-control"
-                                   required minlength="4" maxlength="60"
-                                   title="Ingresa el código o número de partida registral / documento">
-                        </div>
-                        <div class="col-md-6">
-                            <label for="publicacionPerfil" class="form-label small fw-bold">Perfil familiar aceptado</label>
-                            <select name="perfilFamiliar" id="publicacionPerfil" class="form-select" required>
-                                <option value="Familia con hijos, pareja o persona sola" th:selected="${publicacionPrevia?.perfilFamiliar() == 'Familia con hijos, pareja o persona sola'}">Familia con hijos, pareja o persona sola</option>
-                                <option value="Pareja o persona sola" th:selected="${publicacionPrevia?.perfilFamiliar() == 'Pareja o persona sola'}">Pareja o persona sola</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label for="publicacionHijos" class="form-label small fw-bold">Máx. hijos permitidos</label>
-                            <input type="number" min="0" max="8" id="publicacionHijos" name="cantidadMaxHijos" th:value="${publicacionPrevia?.cantidadMaxHijos()}"
-                                   class="form-control" aria-describedby="ayudaHijos" required>
-                            <div class="form-text" id="ayudaHijos">Si aceptas familias con hijos, indica entre 1 y 8.</div>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label small fw-bold">Máx. Mascotas</label>
-                            <input type="number" min="0" max="5" name="cantidadMaxMascotas" th:value="${publicacionPrevia?.cantidadMaxMascotas()}" class="form-control"
-                                   required title="Indica entre 0 y 5 mascotas permitidas">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label small fw-bold">Tipo de Mascotas</label>
-                            <select name="especiePermitida" class="form-select" required>
-                                <option value="Perros y Gatos" th:selected="${publicacionPrevia?.especiePermitida() == 'Perros y Gatos'}">Perros y Gatos</option>
-                                <option value="Solo Perros" th:selected="${publicacionPrevia?.especiePermitida() == 'Solo Perros'}">Solo Perros</option>
-                                <option value="Solo Gatos" th:selected="${publicacionPrevia?.especiePermitida() == 'Solo Gatos'}">Solo Gatos</option>
-                                <option value="Sin mascotas" th:selected="${publicacionPrevia?.especiePermitida() == 'Sin mascotas'}">Sin mascotas</option>
-                            </select>
-                        </div>
-                        <div class="col-md-5">
-                            <label class="form-label small fw-bold">Modalidad de Alquiler</label>
-                            <select name="tipoOperacion" class="form-select" required>
-                                <option value="Alquiler" th:selected="${publicacionPrevia?.tipoOperacion() == 'Alquiler'}">Alquiler Mensual</option>
-                                <option value="Alquiler Temporal" th:selected="${publicacionPrevia?.tipoOperacion() == 'Alquiler Temporal'}">Estudio / Temporal</option>
-                            </select>
-                        </div>
-                        <div class="col-md-7">
-                            <label class="form-label small fw-bold">Fotografía del Inmueble</label>
-                            <select name="imagenUrl" class="form-select" required>
-                                <option value="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80" th:selected="${publicacionPrevia?.imagenUrl() == 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80'}">Departamento Familiar Moderno (Sala amplia)</option>
-                                <option value="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80" th:selected="${publicacionPrevia?.imagenUrl() == 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80'}">Departamento Iluminado (Acabados en madera)</option>
-                                <option value="https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80" th:selected="${publicacionPrevia?.imagenUrl() == 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80'}">Departamento Residencial en Condominio</option>
-                                <option value="https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=800&q=80" th:selected="${publicacionPrevia?.imagenUrl() == 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=800&q=80'}">Casa Familiar con Patio Interior</option>
-                                <option value="https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=800&q=80" th:selected="${publicacionPrevia?.imagenUrl() == 'https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=800&q=80'}">Dúplex Familiar de Estreno</option>
-                                <option value="https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=800&q=80" th:selected="${publicacionPrevia?.imagenUrl() == 'https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=800&q=80'}">Estudio Ejecutivo Independiente</option>
-                            </select>
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label small fw-bold">Normas de Convivencia en el Inmueble</label>
-                            <input type="text" name="reglaAreasComunes" th:value="${publicacionPrevia?.reglaAreasComunes()}" class="form-control"
-                                   required minlength="6" maxlength="220"
-                                   title="Indica las normas de convivencia del inmueble">
-                        </div>
-                        <div class="col-12 d-grid">
-                            <button type="submit" class="btn btn-primary fw-bold py-2">Registrar Propiedad y Enviar Expediente</button>
-                        </div>
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-body p-3 p-md-4">
+                    <h2 class="h5 mb-2">Nuevo anuncio</h2>
+                    <p class="text-body-secondary small mb-3">La mesa de validación revisará el sustento antes de habilitar las visitas.</p>
+                    <form id="publicacionInmueble" method="post" th:action="@{/publicar}" class="d-grid gap-3">
+                        <fieldset class="grupo-formulario">
+                            <legend>Datos del inmueble</legend>
+                            <div class="row g-3">
+                                <div class="col-md-8">
+                                    <label for="publicacion-titulo" class="form-label small">Título del anuncio</label>
+                                    <input type="text" name="titulo" id="publicacion-titulo" th:value="${publicacionPrevia?.titulo()}" class="form-control"
+                                           required minlength="5" maxlength="160"
+                                           title="Ingresa el título del anuncio (mínimo 5 caracteres)">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="publicacion-zonaSjl" class="form-label small">Zona de SJL</label>
+                                    <select name="zonaSjl" id="publicacion-zonaSjl" class="form-select" required>
+                                        <option value="Bayóvar" th:selected="${publicacionPrevia?.zonaSjl() == 'Bayóvar'}">Bayóvar, SJL</option>
+                                        <option value="Campoy" th:selected="${publicacionPrevia?.zonaSjl() == 'Campoy'}">Campoy, SJL</option>
+                                        <option value="Zárate" th:selected="${publicacionPrevia?.zonaSjl() == 'Zárate'}">Zárate, SJL</option>
+                                        <option value="Canto Grande" th:selected="${publicacionPrevia?.zonaSjl() == 'Canto Grande'}">Canto Grande, SJL</option>
+                                        <option value="Las Flores" th:selected="${publicacionPrevia?.zonaSjl() == 'Las Flores'}">Las Flores, SJL</option>
+                                        <option value="Caja de Agua" th:selected="${publicacionPrevia?.zonaSjl() == 'Caja de Agua'}">Caja de Agua, SJL</option>
+                                        <option value="Mangomarca" th:selected="${publicacionPrevia?.zonaSjl() == 'Mangomarca'}">Mangomarca, SJL</option>
+                                        <option value="San Carlos" th:selected="${publicacionPrevia?.zonaSjl() == 'San Carlos'}">San Carlos, SJL</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-12">
+                                    <label for="publicacion-direccionReferencia" class="form-label small">Dirección y referencia</label>
+                                    <input type="text" name="direccionReferencia" id="publicacion-direccionReferencia" th:value="${publicacionPrevia?.direccionReferencia()}" class="form-control"
+                                           required minlength="8" maxlength="200"
+                                           title="Ingresa la dirección y referencia en San Juan de Lurigancho">
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="publicacion-precioMensualSoles" class="form-label small">Precio mensual (S/)</label>
+                                    <input type="number" min="0.01" max="99999999.99" step="0.01" name="precioMensualSoles" id="publicacion-precioMensualSoles" th:value="${publicacionPrevia?.precioMensualSoles()}" class="form-control" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="publicacion-garantiaSoles" class="form-label small">Garantía (S/)</label>
+                                    <input type="number" min="0" max="99999999.99" step="0.01" name="garantiaSoles" id="publicacion-garantiaSoles" th:value="${publicacionPrevia?.garantiaSoles()}" class="form-control"
+                                           required title="Ingresa un monto de garantía válido">
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="publicacion-areaM2" class="form-label small">Área (m²)</label>
+                                    <input type="number" min="20" max="500" name="areaM2" id="publicacion-areaM2" th:value="${publicacionPrevia?.areaM2()}" class="form-control"
+                                           required title="El área debe estar entre 20 m² y 500 m²">
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="publicacion-habitaciones" class="form-label small">Habitaciones</label>
+                                    <input type="number" min="1" max="10" name="habitaciones" id="publicacion-habitaciones" th:value="${publicacionPrevia?.habitaciones()}" class="form-control"
+                                           required title="Ingresa entre 1 y 10 habitaciones">
+                                </div>
+                            </div>
+                        </fieldset>
+                        <fieldset class="grupo-formulario">
+                            <legend>Titularidad</legend>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="publicacionTitular" class="form-label small">Titular o representante</label>
+                                    <input id="publicacionTitular" type="text" class="form-control bg-light" th:value="${usuarioActual.nombreCompleto}" readonly>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="publicacion-tipoAcreditacion" class="form-label small">Tipo de documento</label>
+                                    <select name="tipoAcreditacion" id="publicacion-tipoAcreditacion" class="form-select" required>
+                                        <option value="Partida Registral SUNARP" th:selected="${publicacionPrevia?.tipoAcreditacion() == 'Partida Registral SUNARP'}">Partida Registral SUNARP</option>
+                                        <option value="Carta Poder Legalizada + Recibo" th:selected="${publicacionPrevia?.tipoAcreditacion() == 'Carta Poder Legalizada + Recibo'}">Carta Poder Legalizada (Representante)</option>
+                                        <option value="Hoja Resumen PU Municipal" th:selected="${publicacionPrevia?.tipoAcreditacion() == 'Hoja Resumen PU Municipal'}">Hoja Resumen PU Municipal SJL</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="publicacion-codigoDocumento" class="form-label small">Número de documento</label>
+                                    <input type="text" name="codigoDocumento" id="publicacion-codigoDocumento" th:value="${publicacionPrevia?.codigoDocumento()}" class="form-control"
+                                           required minlength="4" maxlength="60"
+                                           title="Ingresa el código o número de partida registral / documento">
+                                </div>
+                            </div>
+                        </fieldset>
+                        <fieldset class="grupo-formulario">
+                            <legend>Convivencia y presentación</legend>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label for="publicacionPerfil" class="form-label small fw-bold">Perfil familiar aceptado</label>
+                                    <select name="perfilFamiliar" id="publicacionPerfil" class="form-select" required>
+                                        <option value="Familia con hijos, pareja o persona sola" th:selected="${publicacionPrevia?.perfilFamiliar() == 'Familia con hijos, pareja o persona sola'}">Familia con hijos, pareja o persona sola</option>
+                                        <option value="Pareja o persona sola" th:selected="${publicacionPrevia?.perfilFamiliar() == 'Pareja o persona sola'}">Pareja o persona sola</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="publicacionHijos" class="form-label small fw-bold">Máx. hijos permitidos</label>
+                                    <input type="number" min="0" max="8" id="publicacionHijos" name="cantidadMaxHijos" th:value="${publicacionPrevia?.cantidadMaxHijos()}"
+                                           class="form-control" aria-describedby="ayudaHijos" required>
+                                    <div class="form-text" id="ayudaHijos">Si aceptas familias con hijos, indica entre 1 y 8.</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="publicacion-cantidadMaxMascotas" class="form-label small">Máx. Mascotas</label>
+                                    <input type="number" min="0" max="5" name="cantidadMaxMascotas" id="publicacion-cantidadMaxMascotas" th:value="${publicacionPrevia?.cantidadMaxMascotas()}" class="form-control"
+                                           required title="Indica entre 0 y 5 mascotas permitidas">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="publicacion-especiePermitida" class="form-label small">Tipo de Mascotas</label>
+                                    <select name="especiePermitida" id="publicacion-especiePermitida" class="form-select" required>
+                                        <option value="Perros y Gatos" th:selected="${publicacionPrevia?.especiePermitida() == 'Perros y Gatos'}">Perros y Gatos</option>
+                                        <option value="Solo Perros" th:selected="${publicacionPrevia?.especiePermitida() == 'Solo Perros'}">Solo Perros</option>
+                                        <option value="Solo Gatos" th:selected="${publicacionPrevia?.especiePermitida() == 'Solo Gatos'}">Solo Gatos</option>
+                                        <option value="Sin mascotas" th:selected="${publicacionPrevia?.especiePermitida() == 'Sin mascotas'}">Sin mascotas</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-5">
+                                    <label for="publicacion-tipoOperacion" class="form-label small">Modalidad de Alquiler</label>
+                                    <select name="tipoOperacion" id="publicacion-tipoOperacion" class="form-select" required>
+                                        <option value="Alquiler" th:selected="${publicacionPrevia?.tipoOperacion() == 'Alquiler'}">Alquiler Mensual</option>
+                                        <option value="Alquiler Temporal" th:selected="${publicacionPrevia?.tipoOperacion() == 'Alquiler Temporal'}">Estudio / Temporal</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-7">
+                                    <label for="publicacion-imagenUrl" class="form-label small">Imagen referencial</label>
+                                    <select name="imagenUrl" id="publicacion-imagenUrl" class="form-select" required>
+                                        <option value="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80" th:selected="${publicacionPrevia?.imagenUrl() == 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80'}">Departamento Familiar Moderno (Sala amplia)</option>
+                                        <option value="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80" th:selected="${publicacionPrevia?.imagenUrl() == 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80'}">Departamento Iluminado (Acabados en madera)</option>
+                                        <option value="https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80" th:selected="${publicacionPrevia?.imagenUrl() == 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80'}">Departamento Residencial en Condominio</option>
+                                        <option value="https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=800&q=80" th:selected="${publicacionPrevia?.imagenUrl() == 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=800&q=80'}">Casa Familiar con Patio Interior</option>
+                                        <option value="https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=800&q=80" th:selected="${publicacionPrevia?.imagenUrl() == 'https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=800&q=80'}">Dúplex Familiar de Estreno</option>
+                                        <option value="https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=800&q=80" th:selected="${publicacionPrevia?.imagenUrl() == 'https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=800&q=80'}">Estudio Ejecutivo Independiente</option>
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label for="publicacion-reglaAreasComunes" class="form-label small">Normas de convivencia</label>
+                                    <input type="text" name="reglaAreasComunes" id="publicacion-reglaAreasComunes" th:value="${publicacionPrevia?.reglaAreasComunes()}" class="form-control"
+                                           required minlength="6" maxlength="220"
+                                           title="Indica las normas de convivencia del inmueble">
+                                </div>
+                            </div>
+                        </fieldset>
+                        <button type="submit" class="btn btn-primary">Enviar anuncio a revisión</button>
                     </form>
                 </div>
             </div>
         </div>
 
-        <div class="col-lg-6 d-flex flex-column gap-4">
-            <div class="card shadow-sm border-0">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h5 class="fw-bold text-primary mb-0">🏠 Propiedades Registradas y Estado de Validación</h5>
-                        <a href="/?vista=buscar" class="btn btn-sm btn-outline-primary fw-bold">Ver Catálogo →</a>
+        <div class="col-lg-5 d-flex flex-column gap-4">
+            <div class="card">
+                <div class="card-body p-3 p-md-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <h2 class="h5 mb-0">Mis inmuebles</h2>
+                        <a href="/?vista=buscar" class="btn btn-sm btn-outline-primary fw-bold">Ver catálogo</a>
                     </div>
-                    <p class="small text-muted mb-3">Inmuebles publicados en el sistema y estado de su expediente documental:</p>
-                    <div style="max-height: 260px; overflow-y: auto;">
-                        <div th:each="item : ${todosInmuebles}" class="border rounded-3 p-2 mb-2 bg-light small d-flex justify-content-between align-items-center">
+                    <p th:if="${#lists.isEmpty(todosInmuebles)}" class="small text-muted mb-0">Todavía no has publicado inmuebles.</p>
+                    <div th:unless="${#lists.isEmpty(todosInmuebles)}">
+                        <div th:each="item : ${todosInmuebles}" class="border rounded-3 p-2 mb-2 bg-light small d-flex flex-wrap gap-2 justify-content-between align-items-center">
                             <div>
                                 <strong class="text-dark" th:text="${item.titulo}"></strong>
                                 <div class="text-muted" th:text="${item.zonaSjl + ', SJL — S/ ' + item.precioMensualSoles + '/mes | Doc: ' + item.codigoDocumento}"></div>
                             </div>
-                            <span class="badge"
+                            <span class="badge text-wrap text-start"
                                   th:classappend="${item.selloVerificacion == 'PROPIETARIO VERIFICADO' ? 'bg-success' : (item.selloVerificacion == 'REPRESENTANTE AUTORIZADO' ? 'bg-info text-dark' : 'bg-warning text-dark')}"
                                   th:text="${item.selloVerificacion}"></span>
                         </div>
@@ -150,34 +169,32 @@
                 </div>
             </div>
 
-            <div class="card shadow-sm border-0">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h5 class="fw-bold text-primary mb-0">Próximas visitas</h5>
-                        <a href="/?vista=agenda" class="btn btn-sm btn-outline-success fw-bold">Abrir Pestaña Agenda →</a>
+            <div class="card">
+                <div class="card-body p-3 p-md-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <h2 class="h5 mb-0">Próximas visitas</h2>
+                        <a href="/?vista=agenda" class="btn btn-sm btn-outline-success fw-bold">Ver agenda</a>
                     </div>
-                    <p class="small text-muted mb-3">Agenda de interesados confirmados para visitar tus inmuebles en San Juan de Lurigancho:</p>
                     <p th:if="${#lists.isEmpty(citasActivas)}" class="small text-muted">No tienes visitas próximas.</p>
                     <div th:each="c : ${citasActivas}" class="border rounded-3 p-3 mb-2 bg-light small">
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <strong class="text-dark" th:text="${c.tituloInmueble}"></strong>
                             <span class="badge bg-success">Confirmada</span>
                         </div>
-                        <div>👤 <strong>Inquilino:</strong> <span th:text="${c.nombreInquilino + ' (DNI: ' + c.dniInquilino + ' | Tel: ' + c.telefonoInquilino + ')'}"></span></div>
-                        <div>📍 <strong>Dirección:</strong> <span th:text="${c.direccionInmueble != null ? c.direccionInmueble : c.tituloInmueble}"></span></div>
-                        <div>🕒 <strong>Horario reservado:</strong> <span class="fw-bold text-primary" th:text="${c.horarioVisible}"></span></div>
-                        <div>👨‍👩‍👧‍👦 <strong>Grupo familiar declarado:</strong> <span class="text-success fw-semibold" th:text="${c.detalleMascotaInquilino}"></span></div>
+                        <div><strong>Inquilino:</strong> <span th:text="${c.nombreInquilino + ' (DNI: ' + c.dniInquilino + ' | Tel: ' + c.telefonoInquilino + ')'}"></span></div>
+                        <div><strong>Dirección:</strong> <span th:text="${c.direccionInmueble != null ? c.direccionInmueble : c.tituloInmueble}"></span></div>
+                        <div><strong>Horario reservado:</strong> <span class="fw-bold text-primary" th:text="${c.horarioVisible}"></span></div>
+                        <div><strong>Grupo familiar declarado:</strong> <span class="text-success fw-semibold" th:text="${c.detalleMascotaInquilino}"></span></div>
                     </div>
                 </div>
             </div>
 
-            <div class="card shadow-sm border-0">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h5 class="fw-bold text-primary mb-0">⭐ Reseñas Verificadas de Inquilinos</h5>
-                        <span class="badge bg-warning text-dark">Reputación del Propietario</span>
+            <div class="card">
+                <div class="card-body p-3 p-md-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <h2 class="h5 mb-0">Reseñas verificadas</h2>
                     </div>
-                    <p class="small text-muted mb-3">Evaluaciones reales emitidas por inquilinos al finalizar contratos de arrendamiento:</p>
+                    <p th:if="${#lists.isEmpty(resenas)}" class="small text-muted mb-0">Aún no tienes reseñas.</p>
                     <div th:each="r : ${resenas}" class="border-bottom py-2 small">
                         <div class="d-flex justify-content-between">
                             <strong th:text="${r.tituloInmueble}"></strong>

@@ -59,7 +59,10 @@ class ArranquePostgresqlTest {
             }
         }
         String anterior = huella(url);
-        try (var contexto = new SpringApplicationBuilder(MyHomeApplication.class).run(argumentos(url).toArray(String[]::new))) {
+        List<String> sinMigrar = argumentos(url);
+        sinMigrar.replaceAll(argumento -> argumento.equals("--spring.flyway.enabled=true")
+                ? "--spring.flyway.enabled=false" : argumento);
+        try (var contexto = new SpringApplicationBuilder(MyHomeApplication.class).run(sinMigrar.toArray(String[]::new))) {
             assertThat(huella(url)).isEqualTo(anterior);
         }
     }

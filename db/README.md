@@ -5,6 +5,8 @@
 - [V3, calendario de visitas](migration/V3__calendarizar_visitas.sql). Añade una fecha al turno y evita dobles reservas por inmueble o visitante. Las citas antiguas conservan el texto de su horario en el historial.
 - [Esquema original de PostgreSQL 16](legado/script_bd_myhome_postgresql16.sql). Contiene las siete definiciones de tablas recuperadas del historial. Se usa para probar la migración desde el esquema anterior y se comparte sin registros ni credenciales.
 
+Maven coloca las migraciones SQL de esta carpeta y la clase compilada de V2 en la misma ruta del classpath, `db/migration`. Flyway detecta ambas fuentes y ejecuta V1, V2 y V3 por versión. V2 está escrita en Java para convertir las credenciales a bcrypt.
+
 ## Crear una instalación nueva
 
 Instala PostgreSQL 18 y arranca su servicio. Conéctate con `psql` usando la cuenta administradora de tu instalación. Cambia `postgres` si tu cuenta tiene otro nombre. En Windows puedes abrir SQL Shell (psql) desde el menú Inicio.
@@ -24,7 +26,11 @@ CREATE DATABASE myhome_sjl OWNER myhome_app ENCODING 'UTF8' TEMPLATE template0;
 
 Completa [la conexión local](../README.md#configurar-la-conexión) con la clave del rol. Si elegiste otro puerto al instalar PostgreSQL, usa el mismo puerto en `psql` y en la URL JDBC. El rol dueño de la base puede aplicar las migraciones.
 
-Desde la raíz, usa el wrapper para aplicar las migraciones hasta V3. Flyway prepara las tablas y registra cada versión en `flyway_schema_history`. El proceso termina al completar la preparación.
+Inicia desde la [terminal de VS Code](../README.md#arranque-local) con el perfil `desarrollo`. Flyway prepara las tablas y registra cada versión en `flyway_schema_history` antes de que se abra el servidor web. El catálogo inicia vacío. Crea cuentas desde el registro y [crea un administrador](../README.md#crear-el-administrador-o-restablecer-una-cuenta) cuando necesites revisar publicaciones.
+
+## Actualizar una base que ya usa Flyway
+
+En desarrollo, el comando habitual de arranque aplica las migraciones pendientes. Para preparar una base por separado, detén My Home, respalda la base y ejecuta el siguiente comando desde la raíz. Flyway conserva el historial y el proceso termina al preparar el esquema.
 
 **Windows con PowerShell**
 
@@ -38,11 +44,7 @@ Desde la raíz, usa el wrapper para aplicar las migraciones hasta V3. Flyway pre
 sh ./mvnw spring-boot:run '-Dspring-boot.run.arguments=--spring.main.web-application-type=none --spring.flyway.enabled=true --spring.flyway.baseline-on-migrate=false'
 ```
 
-Vuelve al [arranque de la aplicación](../README.md#arranque-local) para abrir My Home. El catálogo inicia vacío. Crea cuentas desde el registro y, cuando necesites revisar publicaciones, [crea un administrador](../README.md#crear-el-administrador-o-restablecer-una-cuenta).
-
-## Actualizar una base que ya usa Flyway
-
-Detén My Home y respalda la base. Con la conexión habitual, ejecuta el comando de migración de [la instalación nueva](#crear-una-instalación-nueva) para tu sistema, con `baseline-on-migrate=false`. Flyway conservará el historial y ejecutará las versiones pendientes. Después de confirmar que V3 se aplicó, arranca My Home normalmente.
+Si una migración pendiente intenta crear una columna o un índice que ya existe, compara el esquema con el historial de Flyway antes de hacer cambios. Conserva los archivos de las migraciones que ya se distribuyeron para que sus sumas de verificación sigan coincidiendo entre equipos.
 
 ## Actualizar una base heredada
 

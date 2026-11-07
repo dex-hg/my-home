@@ -1,40 +1,31 @@
-<div th:fragment="contenido" th:if="${vistaActiva == 'login'}" class="container py-4">
-    <div class="auth-card-boceto">
-        <div class="d-flex align-items-center justify-content-center gap-3 mb-3">
-            <span class="brand-logo-circle" style="width: 58px; height: 58px;">
-                <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 3L2 12h3v8h5v-6h4v6h5v-8h3L12 3z"/>
-                </svg>
-            </span>
-            <span class="fs-4 fw-bold text-secondary">My Home</span>
-        </div>
-
-        <h2 class="auth-title">Inicia sesión</h2>
-        <div class="auth-subtitle" th:text="${regreso != null ? 'Inicia sesión para continuar con el anuncio que elegiste.' : 'Accede según tu rol en San Juan de Lurigancho'}"></div>
-
-        <form method="post" th:action="@{/login}">
-            <input th:if="${regreso != null}" type="hidden" name="regreso" th:value="${regreso}">
-            <label for="loginCorreo" class="fw-bold small mb-1">Correo electrónico</label>
-            <div class="input-group-boceto">
-                <span class="icon-box-white">✉️</span>
-                <input type="email" name="correo" id="loginCorreo" required maxlength="120" autocomplete="username"
-                       th:value="${correoPrevio}"
-                       title="Ingresa un correo electrónico válido con @">
-            </div>
-
-            <label for="loginPass" class="fw-bold small mb-1">Contraseña</label>
-            <div class="input-group-boceto">
-                <span class="icon-box-white">🔒</span>
-                <input type="password" name="password" id="loginPass" required minlength="8" autocomplete="current-password"
-                       title="Ingresa tu contraseña">
-            </div>
-
-            <button type="submit" class="btn-auth-submit">Ingresar</button>
-        </form>
-
-        <div class="text-center mt-3 fw-bold">
-            <span>¿No tienes cuenta aún?</span>
-            <a th:href="@{/(vista='registro',regreso=${regreso})}" class="ms-2 text-primary text-decoration-none">Crea una cuenta</a>
+<div th:fragment="contenido" th:if="${vistaActiva == 'login'}" class="marco pagina">
+    <div class="acceso superficie">
+        <aside class="acceso-contexto" aria-label="Acerca de tu cuenta">
+            <p class="etiqueta">MY HOME · SJL</p>
+            <h2 class="titulo-editorial" th:text="${regreso != null ? 'Continúa donde lo dejaste' : 'Tus alquileres y visitas, en un solo lugar'}"></h2>
+            <p th:text="${regreso != null ? 'Al ingresar volverás al anuncio que estabas consultando.' : 'Consulta tus visitas o administra las viviendas que publicaste.'}"></p>
+            <a th:href="${regreso != null ? regreso : '/?vista=buscar'}" class="enlace-icono">
+                <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#izquierda"></use></svg>
+                <span th:text="${regreso != null ? 'Volver al anuncio' : 'Explorar alquileres'}"></span>
+            </a>
+        </aside>
+        <div class="acceso-formulario">
+            <h1 class="titulo-editorial">Inicia sesión</h1>
+            <p class="text-body-secondary">Ingresa con el correo de tu cuenta My Home.</p>
+            <form method="post" th:action="@{/login}">
+                <input th:if="${regreso != null}" type="hidden" name="regreso" th:value="${regreso}">
+                <div>
+                    <label for="loginCorreo" class="form-label">Correo electrónico</label>
+                    <input class="form-control" type="email" name="correo" id="loginCorreo" required maxlength="120"
+                           autocomplete="username" th:value="${correoPrevio}">
+                </div>
+                <div>
+                    <label for="loginPass" class="form-label">Contraseña</label>
+                    <input class="form-control" type="password" name="password" id="loginPass" required minlength="8" autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn btn-primary">Ingresar</button>
+            </form>
+            <p class="acceso-pie">¿Aún no tienes cuenta? <a th:href="@{/(vista='registro',regreso=${regreso})}">Crea una cuenta</a></p>
         </div>
     </div>
 </div>

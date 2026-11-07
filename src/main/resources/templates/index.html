@@ -3,113 +3,43 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Home — Alquiler Residencial Verificado y Familiar en San Juan de Lurigancho</title>
-    <link th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}" rel="stylesheet">
-    <link rel="stylesheet" th:href="@{/webjars/leaflet/1.9.4/dist/leaflet.css}"/>
+    <title th:text="${vistaActiva == 'ficha' ? ficha.titulo + ' | My Home' : (vistaActiva == 'buscar' ? 'Alquileres en San Juan de Lurigancho | My Home' : 'My Home | Alquileres en SJL')}">My Home | Alquileres en SJL</title>
+    <meta name="description" content="Explora alquileres en San Juan de Lurigancho, compara las condiciones de cada inmueble y agenda una visita.">
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/marca.svg}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link th:if="${vistaActiva == 'buscar' and modoMapa}" rel="stylesheet" th:href="@{/webjars/leaflet/1.9.4/dist/leaflet.css}">
     <link rel="stylesheet" th:href="@{/css/myhome.css}">
+    <link th:if="${vistaActiva == 'inicio' or vistaActiva == 'nosotros'}" rel="stylesheet" th:href="@{/css/portada.css}">
+    <link th:if="${vistaActiva == 'buscar' or vistaActiva == 'ficha'}" rel="stylesheet" th:href="@{/css/catalogo.css}">
+    <script defer th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
+    <script th:if="${vistaActiva == 'buscar' and modoMapa}" defer th:src="@{/webjars/leaflet/1.9.4/dist/leaflet.js}"></script>
+    <script defer th:src="@{/js/myhome.js}"></script>
 </head>
 <body>
-
-<header class="navbar-boceto sticky-top">
-    <div class="container d-flex flex-wrap align-items-center justify-content-between">
-        <a href="/?vista=inicio" class="d-flex align-items-center gap-2 text-decoration-none">
-            <span class="brand-logo-circle">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 3L2 12h3v8h5v-6h4v6h5v-8h3L12 3z"/>
-                </svg>
-            </span>
-            <span class="fs-5 fw-bold text-dark">My Home</span>
-        </a>
-
-        <nav class="d-flex flex-wrap align-items-center my-2 my-lg-0" aria-label="Navegación principal">
-            <a class="nav-link-boceto text-decoration-none"
-               th:classappend="${vistaActiva == 'inicio' ? 'active' : ''}"
-               href="/?vista=inicio">Inicio</a>
-            <a class="nav-link-boceto text-decoration-none"
-               th:classappend="${vistaActiva == 'buscar' ? 'active' : ''}"
-               href="/?vista=buscar">Buscar</a>
-            <a th:if="${usuarioActual != null}"
-               class="nav-link-boceto text-decoration-none"
-               th:classappend="${vistaActiva == 'miscitas' ? 'active' : ''}"
-               href="/?vista=miscitas">
-                Mis Citas
-                <span th:if="${cantidadCitasPropias > 0}"
-                      class="badge rounded-pill bg-primary ms-1"
-                      th:text="${cantidadCitasPropias}">1</span>
-            </a>
-            <a class="nav-link-boceto text-decoration-none"
-               th:classappend="${vistaActiva == 'publicar' ? 'active' : ''}"
-               href="/?vista=publicar"
-               onclick="return verificarAccesoPropietario(event);">Publicar</a>
-            <a th:if="${usuarioActual != null and usuarioActual.rol == 'PROPIETARIO'}"
-               class="nav-link-boceto text-decoration-none"
-               th:classappend="${vistaActiva == 'agenda' ? 'active' : ''}"
-               href="/?vista=agenda">
-                Agenda de Visitas
-                <span th:if="${cantidadCitasAgenda > 0}"
-                      class="badge rounded-pill bg-success ms-1"
-                      th:text="${cantidadCitasAgenda}">1</span>
-            </a>
-            <a class="nav-link-boceto text-decoration-none"
-               th:classappend="${vistaActiva == 'nosotros' ? 'active' : ''}"
-               href="/?vista=nosotros">Nosotros</a>
-            <a th:if="${usuarioActual != null and usuarioActual.rol == 'ADMIN'}"
-               class="nav-link-boceto text-decoration-none text-danger fw-bold"
-               th:classappend="${vistaActiva == 'admin' ? 'active' : ''}"
-               href="/?vista=admin">Mesa de Validación</a>
-        </nav>
-
-        <div class="d-flex align-items-center gap-2">
-            <div th:if="${usuarioActual == null}" class="d-flex gap-2">
-                <a href="/?vista=login" class="btn-iniciar-sesion text-decoration-none">Iniciar sesión</a>
-                <a href="/?vista=registro" class="btn-registrarse-top text-decoration-none">Registrarse</a>
-            </div>
-            <div th:if="${usuarioActual != null}" class="d-flex align-items-center gap-2">
-                <span class="badge px-3 py-2"
-                      th:classappend="${usuarioActual.rol == 'PROPIETARIO' ? 'bg-success' : (usuarioActual.rol == 'ADMIN' ? 'bg-dark' : 'bg-primary')}"
-                      th:text="${usuarioActual.rol}">ROL</span>
-                <span class="fw-bold small text-dark text-break" th:text="${usuarioActual.nombreCompleto}">Usuario</span>
-                <a href="/logout" class="btn btn-sm btn-outline-danger fw-bold">Salir</a>
-            </div>
+<a href="#contenido" class="visually-hidden-focusable salto-contenido">Ir al contenido</a>
+<header th:replace="~{fragmentos/navegacion :: cabecera}"></header>
+<main id="contenido" tabindex="-1">
+    <div class="marco avisos" th:if="${mensajeExito != null or mensajeError != null}">
+        <div th:if="${mensajeExito}" class="alert alert-success alert-dismissible fade show" role="status">
+            <span th:text="${mensajeExito}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar aviso"></button>
+        </div>
+        <div th:if="${mensajeError}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <span th:text="${mensajeError}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar aviso"></button>
         </div>
     </div>
-</header>
-
-<div class="container mt-3" th:if="${mensajeExito != null or mensajeError != null}">
-    <div th:if="${mensajeExito}" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
-        <strong>✔ Operación procesada en My Home:</strong> <span th:text="${mensajeExito}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar aviso"></button>
-    </div>
-    <div th:if="${mensajeError}" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
-        <strong>⚠ Atención:</strong> <span th:text="${mensajeError}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar aviso"></button>
-    </div>
-</div>
-
-<th:block th:replace="~{vistas/inicio :: contenido}"></th:block>
-
-<th:block th:replace="~{vistas/buscar :: contenido}"></th:block>
-
-<th:block th:replace="~{vistas/miscitas :: contenido}"></th:block>
-
-<th:block th:replace="~{vistas/registro :: contenido}"></th:block>
-
-<th:block th:replace="~{vistas/login :: contenido}"></th:block>
-
-<th:block th:replace="~{vistas/publicar :: contenido}"></th:block>
-
-<th:block th:replace="~{vistas/agenda :: contenido}"></th:block>
-
-<th:block th:replace="~{vistas/admin :: contenido}"></th:block>
-
-<th:block th:replace="~{vistas/nosotros :: contenido}"></th:block>
-
-<script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
-<script th:src="@{/webjars/leaflet/1.9.4/dist/leaflet.js}"></script>
-<script th:inline="javascript">
-    const rolUsuarioActual = /*[[${usuarioActual != null ? usuarioActual.rol : 'NINGUNO'}]]*/ 'NINGUNO';
-    const inmueblesMapa = /*[[${inmueblesMapa}]]*/ [];
-</script>
-<script th:src="@{/js/myhome.js}"></script>
+    <th:block th:replace="~{vistas/inicio :: contenido}"></th:block>
+    <th:block th:replace="~{vistas/buscar :: contenido}"></th:block>
+    <th:block th:replace="~{vistas/ficha :: contenido}"></th:block>
+    <th:block th:replace="~{vistas/miscitas :: contenido}"></th:block>
+    <th:block th:replace="~{vistas/registro :: contenido}"></th:block>
+    <th:block th:replace="~{vistas/login :: contenido}"></th:block>
+    <th:block th:replace="~{vistas/publicar :: contenido}"></th:block>
+    <th:block th:replace="~{vistas/agenda :: contenido}"></th:block>
+    <th:block th:replace="~{vistas/admin :: contenido}"></th:block>
+    <th:block th:replace="~{vistas/nosotros :: contenido}"></th:block>
+</main>
+<footer th:replace="~{fragmentos/navegacion :: pie}"></footer>
 </body>
 </html>

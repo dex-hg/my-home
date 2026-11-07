@@ -1,0 +1,88 @@
+<div th:fragment="filtros">
+    <button type="button" class="btn btn-outline-secondary w-100 d-lg-none boton-filtros"
+            data-bs-toggle="collapse" data-bs-target="#filtrosCatalogo"
+            aria-expanded="false" aria-controls="filtrosCatalogo">
+        <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#filtros"></use></svg>
+        Filtros <span th:if="${!#lists.isEmpty(filtrosActivos)}" class="cuenta-nav" th:text="${#lists.size(filtrosActivos)}"></span>
+    </button>
+    <div id="filtrosCatalogo" class="collapse d-lg-block">
+        <div class="filtros-cabecera d-none d-lg-flex">
+            <h2 class="h6 mb-0">Filtros</h2>
+            <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#filtros"></use></svg>
+        </div>
+        <form method="get" action="/" id="formularioFiltros" class="filtros-formulario">
+            <input type="hidden" name="vista" value="buscar">
+            <input type="hidden" name="modo" value="mapa" th:if="${modoMapa}">
+            <div>
+                <label class="form-label" for="filtroZona">Zona</label>
+                <select name="zona" id="filtroZona" class="form-select">
+                    <option value="TODAS" th:selected="${#strings.equalsIgnoreCase(zonaSel, 'TODAS')}">Todas las zonas</option>
+                    <option th:each="zona : ${ {'Bayóvar', 'Caja de Agua', 'Campoy', 'Canto Grande', 'Las Flores', 'Mangomarca', 'San Carlos', 'Zárate'} }"
+                            th:value="${zona}" th:selected="${#strings.equalsIgnoreCase(zona, zonaSel)}" th:text="${zona}"></option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label" for="filtroPresupuesto">Precio máximo al mes</label>
+                <div class="input-group">
+                    <span class="input-group-text" id="monedaFiltro">S/</span>
+                    <input type="number" min="0.01" max="99999999.99" step="0.01" name="presupuestoMax" id="filtroPresupuesto"
+                           class="form-control" aria-describedby="monedaFiltro" inputmode="decimal" placeholder="Sin límite"
+                           th:value="${presupuestoSel != null and presupuestoSel > 0 ? presupuestoSel : null}">
+                </div>
+            </div>
+            <div>
+                <label class="form-label" for="filtroHabitaciones">Habitaciones</label>
+                <select name="habitaciones" id="filtroHabitaciones" class="form-select">
+                    <option value="">Cualquiera</option>
+                    <option value="1" th:selected="${habitacionesSel == 1}">1 habitación</option>
+                    <option value="2" th:selected="${habitacionesSel == 2}">2 habitaciones</option>
+                    <option value="3" th:selected="${habitacionesSel != null and habitacionesSel >= 3}"
+                            th:value="${habitacionesSel != null and habitacionesSel > 3 ? habitacionesSel : 3}"
+                            th:text="${(habitacionesSel != null and habitacionesSel > 3 ? habitacionesSel : 3) + ' o más habitaciones'}">3 o más habitaciones</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label" for="filtroOperacion">Modalidad</label>
+                <select name="tipoOp" id="filtroOperacion" class="form-select">
+                    <option value="TODOS" th:selected="${#strings.equalsIgnoreCase(tipoOpSel, 'TODOS')}">Todas</option>
+                    <option value="Alquiler" th:selected="${#strings.equalsIgnoreCase(tipoOpSel, 'Alquiler')}">Alquiler mensual</option>
+                    <option value="Alquiler Temporal" th:selected="${#strings.equalsIgnoreCase(tipoOpSel, 'Alquiler Temporal')}">Alquiler temporal</option>
+                </select>
+            </div>
+            <details class="filtros-adicionales"
+                     th:open="${!#strings.equalsIgnoreCase(perfilSel, 'TODOS') or hijosSel != null or mascotasSel != null}">
+                <summary>Familia y mascotas</summary>
+                <div>
+                    <label class="form-label" for="filtroPerfil">¿Con quién vivirás?</label>
+                    <select name="perfilFamiliar" id="filtroPerfil" class="form-select">
+                        <option value="TODOS" th:selected="${#strings.equalsIgnoreCase(perfilSel, 'TODOS')}">Cualquier perfil</option>
+                        <option value="persona sola" th:selected="${#strings.equalsIgnoreCase(perfilSel, 'persona sola')}">Persona sola</option>
+                        <option value="pareja" th:selected="${#strings.equalsIgnoreCase(perfilSel, 'pareja')}">En pareja</option>
+                        <option value="Familia con hijos" th:selected="${#strings.equalsIgnoreCase(perfilSel, 'Familia con hijos')}">Familia con hijos</option>
+                    </select>
+                    <label class="form-label" for="filtroHijos">Cantidad de hijos</label>
+                    <select name="cantidadHijos" id="filtroHijos" class="form-select">
+                        <option value="">Cualquiera</option>
+                        <option value="0" th:selected="${hijosSel == 0}">Sin hijos</option>
+                        <option th:each="cantidad : ${#numbers.sequence(1, 8)}" th:value="${cantidad}"
+                                th:selected="${hijosSel == cantidad}" th:text="${cantidad}"></option>
+                    </select>
+                    <label class="form-label" for="filtroMascotas">Cantidad de mascotas</label>
+                    <select name="cantidadMascotas" id="filtroMascotas" class="form-select">
+                        <option value="">Cualquiera</option>
+                        <option value="0" th:selected="${mascotasSel == 0}">Sin mascotas</option>
+                        <option th:each="cantidad : ${#numbers.sequence(1, 5)}" th:value="${cantidad}"
+                                th:selected="${mascotasSel == cantidad}" th:text="${cantidad}"></option>
+                    </select>
+                </div>
+            </details>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="soloVerificados" value="true" id="chkVerif" th:checked="${soloVerificadosSel}">
+                <label class="form-check-label" for="chkVerif">Solo anuncios verificados</label>
+            </div>
+            <button type="submit" class="btn btn-primary">Aplicar filtros</button>
+            <a th:unless="${#lists.isEmpty(filtrosActivos)}"
+               th:href="${urlSinFiltros}" class="filtros-restablecer">Quitar todos los filtros</a>
+        </form>
+    </div>
+</div>

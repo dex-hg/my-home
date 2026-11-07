@@ -1,0 +1,72 @@
+package pe.utp.myhome;
+
+import java.math.BigDecimal;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import pe.utp.myhome.cuenta.Usuario;
+import pe.utp.myhome.inmuebles.Inmueble;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class NavegacionCatalogoTest extends PruebasBackendBase {
+    @Test
+    void listaYMapaConservanLaBusquedaAlAbrirUnaFicha() throws Exception {
+        var propietario = cuenta("Propietario de prueba", "PROPIETARIO");
+        var economico = anunciar(propietario, "Departamento tranquilo", "Campoy", "980");
+        anunciar(propietario, "Dúplex con terraza", "Campoy", "1600");
+        anunciar(propietario, "Piso en otra zona", "Zárate", "850");
+        String lista = "/?vista=buscar&zona=Campoy&orden=precio-asc";
+        String mapa = "/?vista=buscar&zona=Campoy&orden=precio-asc&modo=mapa";
+
+        assertThat(pagina(get(lista))).containsSubsequence("Departamento tranquilo", "Dúplex con terraza")
+                .doesNotContain("Piso en otra zona", "id=\"datosMapa\"")
+                .contains("href=\"" + html(mapa) + "\"");
+        String fichaMapa = mapa + "&inmueble=" + economico.getIdInmueble() + "&accion=ficha";
+        assertThat(pagina(get(mapa))).contains("id=\"datosMapa\"", "href=\"" + html(fichaMapa) + "\"")
+                .doesNotContain("Piso en otra zona");
+        assertThat(pagina(get(fichaMapa))).contains("Volver al mapa", "href=\"" + html(mapa) + "\"",
+                        "Departamento tranquilo", "Agendar visita")
+                .doesNotContain("Dúplex con terraza", economico.getCodigoDocumento());
+    }
+
+    @Test
+    void visitaRetomaLaFichaConLosFiltrosYLaVistaDeOrigen() throws Exception {
+        var inmueble = anunciar(cuenta("Propietario", "PROPIETARIO"), "Piso en Bayóvar", "Bayóvar", "1000");
+        var visitante = cuenta("Visitante", "INQUILINO");
+        String regreso = "/?vista=buscar&zona=Bay%C3%B3var&modo=mapa&orden=precio-desc&inmueble="
+                + inmueble.getIdInmueble() + "&accion=visita";
+        assertThat(pagina(get("/?vista=login").param("regreso", regreso)))
+                .contains("value=\"" + html(regreso) + "\"");
+        assertThat(pagina(get(URI.create(regreso)).with(como(visitante))))
+                .contains("Volver al mapa", "data-modal-inicial=\"modalVisita" + inmueble.getIdInmueble() + "\"");
+    }
+
+    @Test
+    void enlaceDeUnAnuncioRetiradoVuelveALosResultados() throws Exception {
+        var retirado = anunciar(cuenta("Propietario", "PROPIETARIO"), "Anuncio retirado", "Campoy", "1200");
+        retirado.setSelloVerificacion("RECHAZADO");
+        inmuebles.saveAndFlush(retirado);
+        assertThat(pagina(get("/?vista=buscar&zona=Campoy&inmueble=" + retirado.getIdInmueble() + "&accion=ficha")))
+                .contains("El anuncio ya no está disponible", "Alquileres en Campoy").doesNotContain("Anuncio retirado");
+    }
+
+    private Inmueble anunciar(Usuario propietario, String titulo, String zona, String precio) {
+        var inmueble = propiedad(propietario);
+        inmueble.setTitulo(titulo);
+        inmueble.setZonaSjl(zona);
+        inmueble.setPrecioMensualSoles(new BigDecimal(precio));
+        return inmuebles.saveAndFlush(inmueble);
+    }
+
+    private String pagina(MockHttpServletRequestBuilder solicitud) throws Exception {
+        return navegador.perform(solicitud).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    private String html(String enlace) {
+        return enlace.replace("&", "&amp;");
+    }
+}

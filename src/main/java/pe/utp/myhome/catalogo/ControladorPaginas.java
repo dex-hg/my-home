@@ -4,7 +4,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Controller;
@@ -50,6 +49,8 @@ public class ControladorPaginas {
                          @RequestParam(required = false) Integer cantidadHijos,
                          @RequestParam(required = false) Integer cantidadMascotas,
                          @RequestParam(required = false) Boolean soloVerificados,
+                         @RequestParam(required = false) String modo,
+                         @RequestParam(required = false) String orden,
                          @RequestParam(required = false) String regreso,
                          @RequestParam(name = "inmueble", required = false) Long inmuebleObjetivo,
                          @RequestParam(required = false) String accion,
@@ -74,8 +75,15 @@ public class ControladorPaginas {
         if ("buscar".equals(vista)) {
             List<Inmueble> publicos = catalogo.listarPublicos();
             boolean verificados = Boolean.TRUE.equals(soloVerificados);
+            boolean mapa = "mapa".equals(modo);
+            String ordenSeleccionado = RutasCatalogo.ordenValido(orden) ? orden : "";
             List<Inmueble> filtrados = catalogo.filtrar(publicos, tipoOp, zona, presupuestoMax,
                     habitaciones, perfilFamiliar, cantidadHijos, cantidadMascotas, verificados);
+            if (!ordenSeleccionado.isEmpty()) {
+                Comparator<Inmueble> porPrecio = Comparator.comparing(Inmueble::getPrecioMensualSoles);
+                filtrados = filtrados.stream().sorted("precio-asc".equals(ordenSeleccionado)
+                        ? porPrecio : porPrecio.reversed()).toList();
+            }
             modelo.addAttribute("totalInmuebles", publicos.size());
             modelo.addAttribute("tipoOpSel", tipoOp);
             modelo.addAttribute("zonaSel", zona);
@@ -85,14 +93,15 @@ public class ControladorPaginas {
             modelo.addAttribute("hijosSel", cantidadHijos);
             modelo.addAttribute("mascotasSel", cantidadMascotas);
             modelo.addAttribute("soloVerificadosSel", verificados);
-            modelo.addAttribute("urlBusqueda", RutasCatalogo.busqueda(solicitud));
-            prepararBusqueda(filtrados, usuario, inmuebleObjetivo, accion, ahora, modelo);
-        } else if ("inicio".equals(vista)) {
-            modelo.addAttribute("inmueblesMapa", catalogo.listarPublicos().stream()
-                    .filter(ServicioInmuebles::habilitadoParaVisitas)
-                    .filter(inmueble -> inmueble.getLatitud() != null && inmueble.getLongitud() != null
-                            && Double.isFinite(inmueble.getLatitud()) && Double.isFinite(inmueble.getLongitud()))
-                    .map(DatosInmuebleVista::new).toList());
+            modelo.addAttribute("modoMapa", mapa);
+            modelo.addAttribute("ordenSel", ordenSeleccionado);
+            String busqueda = RutasCatalogo.busqueda(solicitud, mapa, ordenSeleccionado);
+            modelo.addAttribute("urlBusqueda", busqueda);
+            modelo.addAttribute("urlLista", RutasCatalogo.modo(busqueda, false));
+            modelo.addAttribute("urlMapa", RutasCatalogo.modo(busqueda, true));
+            modelo.addAttribute("urlSinFiltros", RutasCatalogo.sinFiltros(busqueda));
+            modelo.addAttribute("filtrosActivos", RutasCatalogo.filtrosActivos(busqueda));
+            prepararBusqueda(filtrados, usuario, inmuebleObjetivo, accion, mapa, ahora, modelo);
         } else if ("publicar".equals(vista) || "admin".equals(vista)) {
             List<Inmueble> visibles = inmuebles.listarParaCuenta();
             modelo.addAttribute("todosInmuebles", visibles.stream().map(DatosInmuebleVista::new).toList());
@@ -112,34 +121,47 @@ public class ControladorPaginas {
     }
 
     private void prepararBusqueda(List<Inmueble> filtrados, Usuario usuario, Long objetivo, String accion,
-                                 OffsetDateTime ahora, Model modelo) {
-        Set<Long> calificables = usuario == null ? Set.of() : resenas.inmueblesQuePuedeCalificar(usuario.getIdUsuario());
-        Map<Long, List<ServicioVisitas.TurnoDisponible>> turnos = usuario == null ? Map.of()
-                : visitas.disponibilidad(filtrados, usuario.getIdUsuario(), ahora);
-        modelo.addAttribute("inmuebles", filtrados.stream().map(DatosInmuebleVista::new).toList());
-        modelo.addAttribute("totalFiltrados", filtrados.size());
-        modelo.addAttribute("resenasPorInmueble", resenas.listarPublicas().stream()
-                .filter(opinion -> opinion.getIdInmueble() != null)
-                .collect(Collectors.groupingBy(ResenaVerificada::getIdInmueble)));
-        modelo.addAttribute("inmueblesCalificables", calificables);
-        modelo.addAttribute("turnosVisita", turnos);
-
-        boolean mostrarFicha = objetivo != null && filtrados.stream()
-                .anyMatch(inmueble -> objetivo.equals(inmueble.getIdInmueble()));
-        if (mostrarFicha) {
-            if ("visita".equals(accion) && turnos.containsKey(objetivo)) {
-                modelo.addAttribute("modalInicial", "modalVisita" + objetivo);
-                return;
-            }
-            boolean permiteResena = calificables.contains(objetivo) && filtrados.stream()
-                    .anyMatch(inmueble -> objetivo.equals(inmueble.getIdInmueble()) && ServicioInmuebles.aprobado(inmueble));
-            if ("resena".equals(accion) && permiteResena) {
-                modelo.addAttribute("modalInicial", "modalResena" + objetivo);
-                return;
-            }
-            modelo.addAttribute("modalInicial", "modalDetalle" + objetivo);
-        } else if (objetivo != null) {
+                                  boolean mapa, OffsetDateTime ahora, Model modelo) {
+        Inmueble inmueble = objetivo == null ? null : filtrados.stream()
+                .filter(candidato -> objetivo.equals(candidato.getIdInmueble())).findFirst().orElse(null);
+        if (inmueble != null) {
+            prepararFicha(inmueble, usuario, accion, ahora, modelo);
+            return;
+        }
+        var resultados = filtrados.stream().map(DatosInmuebleVista::new).toList();
+        modelo.addAttribute("inmuebles", resultados);
+        modelo.addAttribute("totalFiltrados", resultados.size());
+        if (mapa) {
+            modelo.addAttribute("inmueblesMapa", resultados.stream().filter(this::ubicable).toList());
+        }
+        if (objetivo != null) {
             modelo.addAttribute("mensajeError", "El anuncio ya no está disponible en esta búsqueda.");
+        }
+    }
+
+    private boolean ubicable(DatosInmuebleVista inmueble) {
+        Double latitud = inmueble.getLatitud();
+        Double longitud = inmueble.getLongitud();
+        return latitud != null && longitud != null && Math.abs(latitud) <= 90 && Math.abs(longitud) <= 180;
+    }
+
+    private void prepararFicha(Inmueble inmueble, Usuario usuario, String accion, OffsetDateTime ahora, Model modelo) {
+        Long objetivo = inmueble.getIdInmueble();
+        DatosInmuebleVista ficha = new DatosInmuebleVista(inmueble);
+        List<ServicioVisitas.TurnoDisponible> turnos = usuario == null ? null
+                : visitas.disponibilidad(List.of(inmueble), usuario.getIdUsuario(), ahora).get(objetivo);
+        boolean permiteResena = usuario != null && ficha.isVerificado()
+                && resenas.inmueblesQuePuedeCalificar(usuario.getIdUsuario()).contains(objetivo);
+        modelo.addAttribute("vistaActiva", "ficha");
+        modelo.addAttribute("ficha", ficha);
+        modelo.addAttribute("turnosFicha", turnos);
+        modelo.addAttribute("puedeCalificar", permiteResena);
+        modelo.addAttribute("resenasFicha", resenas.listarPublicas().stream()
+                .filter(opinion -> objetivo.equals(opinion.getIdInmueble())).toList());
+        if ("visita".equals(accion) && turnos != null) {
+            modelo.addAttribute("modalInicial", "modalVisita" + objetivo);
+        } else if ("resena".equals(accion) && permiteResena) {
+            modelo.addAttribute("modalInicial", "modalResena" + objetivo);
         }
         if (modelo.containsAttribute("errorVisita")) {
             modelo.addAttribute("mensajeError", modelo.getAttribute("errorVisita"));

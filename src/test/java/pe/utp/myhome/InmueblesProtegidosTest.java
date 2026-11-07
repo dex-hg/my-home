@@ -90,9 +90,9 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         inmueble.setTitulo(titulo);
         inmueble.setZonaSjl("Bayóvar");
         inmuebles.saveAndFlush(inmueble);
-        String pagina = navegador.perform(get("/"))
+        String pagina = navegador.perform(get("/?vista=buscar&modo=mapa"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
-        var coincidencia = Pattern.compile("const inmueblesMapa = (\\[.*\\]);").matcher(pagina);
+        var coincidencia = Pattern.compile("id=\"datosMapa\"[^>]*>\\s*(\\[.*?])\\s*</script>", Pattern.DOTALL).matcher(pagina);
         assertThat(coincidencia.find()).isTrue();
         var datos = JsonMapper.builder().build().readTree(coincidencia.group(1)).get(0);
         assertThat(coincidencia.group(1)).doesNotContain("</script>");
@@ -110,7 +110,7 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         inmuebles.saveAndFlush(inmueble);
         String html = navegador.perform(get("/?vista=buscar")).andExpect(status().isOk()).andReturn()
                 .getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
-        assertThat(html).contains(inmueble.getTitulo(), "PENDIENTE DE VALIDACIÓN")
+        assertThat(html).contains(inmueble.getTitulo(), "Pendiente de validación")
                 .doesNotContain(inmueble.getCodigoDocumento(), "1x1");
         String verificados = navegador.perform(get("/?vista=buscar").param("soloVerificados", "true"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);

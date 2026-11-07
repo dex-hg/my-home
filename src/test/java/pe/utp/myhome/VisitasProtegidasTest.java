@@ -148,7 +148,8 @@ class VisitasProtegidasTest extends PruebasBackendBase {
         reservar(cuenta("Primer visitante", "INQUILINO"), inmueble);
         var visitante = cuenta("Segundo visitante", "INQUILINO");
         String regreso = "/?vista=buscar&zona=Campoy";
-        String html = navegador.perform(get(regreso).with(como(visitante))).andExpect(status().isOk())
+        String ficha = regreso + "&inmueble=" + inmueble.getIdInmueble() + "&accion=ficha";
+        String html = navegador.perform(get(ficha).with(como(visitante))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(html).contains("Fecha y hora disponibles").doesNotContain("value=\"" + TURNO + "\"");
 

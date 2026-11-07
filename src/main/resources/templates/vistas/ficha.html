@@ -1,0 +1,100 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'ficha'}" class="marco pagina ficha"
+     th:attr="data-modal-inicial=${modalInicial}"
+     th:with="inm=${ficha}, regresoVisita=|${urlBusqueda}&inmueble=${ficha.idInmueble}&accion=visita|,
+              regresoResena=|${urlBusqueda}&inmueble=${ficha.idInmueble}&accion=resena|">
+    <nav aria-label="Volver a la búsqueda" class="ficha-volver">
+        <a th:href="${urlBusqueda}" class="enlace-icono">
+            <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#izquierda"></use></svg>
+            <span th:text="${modoMapa ? 'Volver al mapa' : 'Volver a resultados'}"></span>
+        </a>
+    </nav>
+    <header class="encabezado-pagina ficha-encabezado">
+        <p class="etiqueta" th:text="|${inm.zonaSjl} · SAN JUAN DE LURIGANCHO|"></p>
+        <h1 class="titulo-editorial titulo-pagina" th:text="${inm.titulo}"></h1>
+        <div class="ficha-subtitulo">
+            <span class="sello" th:classappend="${inm.verificado ? 'sello-verificado' : ''}">
+                <svg th:if="${inm.verificado}" class="icono" aria-hidden="true"><use href="/images/iconos.svg#escudo"></use></svg>
+                <span th:text="${#strings.capitalize(#strings.toLowerCase(inm.selloVerificacion))}"></span>
+            </span>
+            <a th:unless="${#lists.isEmpty(resenasFicha)}" class="enlace-icono" href="#resenas-inmueble"
+               th:text="|${inm.promedioResenas} / 5 · ${#lists.size(resenasFicha)} ${#lists.size(resenasFicha) == 1 ? 'reseña' : 'reseñas'}|"></a>
+        </div>
+    </header>
+
+    <div class="ficha-disposicion">
+        <figure class="ficha-foto">
+            <div th:replace="~{fragmentos/catalogo-tarjeta :: foto(${inm.imagenUrl}, ${true})}"></div>
+        </figure>
+        <aside class="ficha-reserva superficie" aria-labelledby="titulo-reserva">
+            <p class="etiqueta" th:text="${inm.tipoOperacion == 'Alquiler Temporal' ? 'ALQUILER TEMPORAL' : 'ALQUILER MENSUAL'}"></p>
+            <h2 id="titulo-reserva"><strong th:text="|S/ ${#numbers.formatDecimal(inm.precioMensualSoles, 1, 'COMMA', 2, 'POINT')}|"></strong> <small>al mes</small></h2>
+            <p>Garantía: <strong th:text="${inm.garantiaSoles == null ? 'Por consultar' : 'S/ ' + #numbers.formatDecimal(inm.garantiaSoles, 1, 'COMMA', 2, 'POINT')}"></strong></p>
+            <div class="ficha-reserva-acciones">
+                <button th:if="${turnosFicha != null}" type="button" class="btn btn-primary"
+                        data-bs-toggle="modal" th:data-bs-target="|#modalVisita${inm.idInmueble}|">
+                    <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#calendario"></use></svg>
+                    <span th:text="${#lists.isEmpty(turnosFicha) ? 'Consultar turnos' : 'Agendar visita'}"></span>
+                </button>
+                <a th:if="${inm.visitable and usuarioActual == null}" th:href="@{/(vista='login',regreso=${regresoVisita})}"
+                   class="btn btn-primary"><svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#calendario"></use></svg> Agendar visita</a>
+                <p th:if="${inm.visitable and usuarioActual == null}">Inicia sesión para elegir un turno.</p>
+                <p th:if="${!inm.visitable}">Este anuncio no admite visitas por el momento.</p>
+                <p th:if="${usuarioActual != null and inm.esPropio(usuarioActual.idUsuario)}">
+                    Este es tu anuncio. <a href="/?vista=agenda">Consulta tu agenda</a>.
+                </p>
+            </div>
+        </aside>
+        <div class="ficha-datos">
+            <section class="ficha-seccion" aria-labelledby="titulo-inmueble">
+                <h2 id="titulo-inmueble">Sobre el inmueble</h2>
+                <ul class="tarjeta-caracteristicas list-unstyled">
+                    <li><svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#cama"></use></svg>
+                        <span th:text="${inm.habitaciones + (inm.habitaciones == 1 ? ' habitación' : ' habitaciones')}"></span>
+                    </li>
+                    <li><svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#area"></use></svg> <span th:text="|${inm.areaM2} m²|"></span></li>
+                </ul>
+                <dl class="ficha-definiciones">
+                    <dt>Dirección de referencia</dt><dd th:text="${inm.direccionReferencia ?: 'Por consultar'}"></dd>
+                    <dt>Perfil familiar</dt><dd th:text="${inm.perfilFamiliar}"></dd>
+                    <dt>Hijos</dt><dd th:text="${inm.cantidadMaxHijos == 0 ? 'No admite' : 'Hasta ' + inm.cantidadMaxHijos}"></dd>
+                    <dt>Mascotas</dt>
+                    <dd th:text="${inm.cantidadMaxMascotas == 0 ? 'No admite' : 'Hasta ' + inm.cantidadMaxMascotas + ' · ' + inm.especiePermitida}"></dd>
+                    <dt>Normas de convivencia</dt><dd th:text="${inm.reglaAreasComunes ?: 'Por consultar'}"></dd>
+                </dl>
+            </section>
+            <section class="ficha-seccion" aria-labelledby="titulo-titular">
+                <h2 id="titulo-titular">Titularidad del anuncio</h2>
+                <dl class="ficha-definiciones">
+                    <dt>Titular o representante</dt><dd th:text="${inm.propietarioNombre ?: 'Por consultar'}"></dd>
+                    <th:block th:if="${inm.tipoAcreditacion != null}">
+                        <dt>Documento de sustento</dt><dd th:text="${inm.tipoAcreditacion}"></dd>
+                    </th:block>
+                </dl>
+            </section>
+            <section class="ficha-seccion" id="resenas-inmueble" aria-labelledby="titulo-resenas">
+                <h2 id="titulo-resenas">Reseñas verificadas</h2>
+                <p th:if="${#lists.isEmpty(resenasFicha)}" class="text-body-secondary">Este inmueble aún no tiene reseñas.</p>
+                <ul th:unless="${#lists.isEmpty(resenasFicha)}" class="list-unstyled">
+                    <li th:each="resena : ${resenasFicha}" class="ficha-resena superficie">
+                        <div><strong th:text="${resena.nombreAutor}"></strong><span th:text="|${resena.promedioSeisCriterios} / 5|"></span></div>
+                        <p th:text="${resena.comentario}"></p>
+                    </li>
+                </ul>
+                <button th:if="${puedeCalificar}" type="button" class="btn btn-outline-primary"
+                        data-bs-toggle="modal" th:data-bs-target="|#modalResena${inm.idInmueble}|">Escribir una reseña</button>
+                <a th:if="${inm.verificado and usuarioActual == null}" th:href="@{/(vista='login',regreso=${regresoResena})}" class="enlace-icono">
+                    Inicia sesión para comprobar si puedes escribir una reseña
+                </a>
+                <p th:if="${inm.verificado and usuarioActual != null and !puedeCalificar}" class="text-body-secondary mb-0">
+                    Puedes escribir una reseña cuando la administración acredite tu contrato y todavía no hayas evaluado el inmueble.
+                </p>
+            </section>
+        </div>
+    </div>
+    <th:block th:if="${turnosFicha != null}">
+        <th:block th:replace="~{fragmentos/catalogo-visita :: modal(${inm}, ${turnosFicha}, ${urlBusqueda})}"></th:block>
+    </th:block>
+    <th:block th:if="${puedeCalificar}">
+        <th:block th:replace="~{fragmentos/catalogo-resena :: modal(${inm}, ${urlBusqueda})}"></th:block>
+    </th:block>
+</div>

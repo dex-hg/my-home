@@ -1,0 +1,80 @@
+<header th:fragment="cabecera" class="cabecera sticky-top"
+        th:with="rol=${usuarioActual != null ? usuarioActual.rol : ''}, explorando=${vistaActiva == 'buscar' or vistaActiva == 'ficha'}">
+    <nav class="marco navbar navbar-expand-lg" aria-label="Navegación principal">
+        <a href="/" class="marca" aria-label="My Home, inicio" th:attr="aria-current=${vistaActiva == 'inicio' ? 'page' : null}">
+            <img src="/images/marca.svg" alt="" width="38" height="38">
+            <span>My Home</span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal"
+                aria-controls="menuPrincipal" aria-expanded="false" aria-label="Abrir o cerrar menú">
+            <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#menu"></use></svg>
+            Menú
+        </button>
+        <div id="menuPrincipal" class="collapse navbar-collapse menu-principal">
+            <ul class="navbar-nav enlaces-principales">
+                <li class="nav-item">
+                    <a class="nav-link" href="/?vista=buscar" th:classappend="${explorando ? 'active' : ''}"
+                       th:attr="aria-current=${explorando ? (vistaActiva == 'buscar' ? 'page' : 'location') : null}">Explorar</a>
+                </li>
+                <li class="nav-item" th:if="${usuarioActual != null and rol != 'ADMIN'}">
+                    <a class="nav-link" href="/?vista=miscitas" th:classappend="${vistaActiva == 'miscitas' ? 'active' : ''}"
+                       th:attr="aria-current=${vistaActiva == 'miscitas' ? 'page' : null}">
+                        Mis visitas <span class="cuenta-nav" th:if="${cantidadCitasPropias > 0}" th:text="${cantidadCitasPropias}"></span>
+                    </a>
+                </li>
+                <li class="nav-item" th:if="${rol == 'PROPIETARIO'}">
+                    <a class="nav-link" href="/?vista=publicar" th:classappend="${vistaActiva == 'publicar' ? 'active' : ''}"
+                       th:attr="aria-current=${vistaActiva == 'publicar' ? 'page' : null}">Mis publicaciones</a>
+                </li>
+                <li class="nav-item" th:if="${rol == 'PROPIETARIO'}">
+                    <a class="nav-link" href="/?vista=agenda" th:classappend="${vistaActiva == 'agenda' ? 'active' : ''}"
+                       th:attr="aria-current=${vistaActiva == 'agenda' ? 'page' : null}">
+                        Agenda <span class="cuenta-nav" th:if="${cantidadCitasAgenda > 0}" th:text="${cantidadCitasAgenda}"></span>
+                    </a>
+                </li>
+                <li class="nav-item" th:if="${rol == 'ADMIN'}">
+                    <a class="nav-link" href="/?vista=admin" th:classappend="${vistaActiva == 'admin' ? 'active' : ''}"
+                       th:attr="aria-current=${vistaActiva == 'admin' ? 'page' : null}">Mesa de validación</a>
+                </li>
+                <li class="nav-item" th:if="${usuarioActual == null or vistaActiva == 'nosotros'}">
+                    <a class="nav-link" href="/?vista=nosotros" th:classappend="${vistaActiva == 'nosotros' ? 'active' : ''}"
+                       th:attr="aria-current=${vistaActiva == 'nosotros' ? 'page' : null}">Cómo funciona</a>
+                </li>
+            </ul>
+            <div class="sesion-nav" th:if="${usuarioActual == null}">
+                <a class="btn btn-outline-secondary" href="/?vista=login"
+                   th:attr="aria-current=${vistaActiva == 'login' ? 'page' : null}">Iniciar sesión</a>
+                <a class="btn btn-primary" href="/?vista=nosotros#publicar-en-my-home">Publicar</a>
+            </div>
+            <div class="sesion-nav dropdown" th:if="${usuarioActual != null}">
+                <button type="button" class="btn btn-outline-secondary boton-cuenta dropdown-toggle" data-bs-toggle="dropdown"
+                        aria-expanded="false" aria-label="Opciones de mi cuenta">
+                    <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#persona"></use></svg>
+                    <span th:text="${usuarioActual.nombreCompleto}"></span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end">
+                    <p class="dropdown-header" th:text="${#strings.capitalize(#strings.toLowerCase(rol))}"></p>
+                    <a th:if="${rol == 'ADMIN'}" class="dropdown-item" href="/?vista=miscitas">Mis visitas</a>
+                    <form method="post" th:action="@{/logout}">
+                        <button type="submit" class="dropdown-item">Cerrar sesión</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+</header>
+<footer th:fragment="pie" class="pie-sitio">
+    <div class="marco pie-interior">
+        <div>
+            <a href="/" class="marca">
+                <img src="/images/marca.svg" alt="" width="32" height="32"><span>My Home</span>
+            </a>
+            <p>Alquileres en San Juan de Lurigancho, Lima.</p>
+        </div>
+        <nav aria-label="Enlaces al pie">
+            <a href="/?vista=buscar">Explorar inmuebles</a>
+            <a href="/?vista=nosotros">Cómo funciona</a>
+            <a th:if="${usuarioActual == null}" href="/?vista=registro">Crear una cuenta</a>
+        </nav>
+    </div>
+</footer>

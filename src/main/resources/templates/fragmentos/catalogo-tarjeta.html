@@ -1,0 +1,48 @@
+<article class="tarjeta-inmueble superficie" th:fragment="tarjeta(inm, busqueda)"
+         th:with="urlFicha=|${busqueda}&inmueble=${inm.idInmueble}&accion=ficha|">
+    <div class="media-inmueble">
+        <div th:replace="~{fragmentos/catalogo-tarjeta :: foto(${inm.imagenUrl}, ${false})}"></div>
+        <span class="sello" th:classappend="${inm.verificado ? 'sello-verificado' : ''}">
+            <svg th:if="${inm.verificado}" class="icono" aria-hidden="true"><use href="/images/iconos.svg#escudo"></use></svg>
+            <span th:text="${#strings.capitalize(#strings.toLowerCase(inm.selloVerificacion))}"></span>
+        </span>
+    </div>
+    <div class="tarjeta-datos">
+        <div class="tarjeta-precio">
+            <strong th:text="|S/ ${#numbers.formatDecimal(inm.precioMensualSoles, 1, 'COMMA', 2, 'POINT')}|">S/ 1,250.00</strong>
+            <span>al mes</span>
+        </div>
+        <h3><a class="stretched-link" th:href="${urlFicha}" th:text="${inm.titulo}">Departamento en Bayóvar</a></h3>
+        <p class="tarjeta-zona">
+            <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#ubicacion"></use></svg>
+            <span th:text="|${inm.zonaSjl}, SJL|"></span>
+        </p>
+        <ul class="tarjeta-caracteristicas list-unstyled">
+            <li>
+                <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#cama"></use></svg>
+                <span th:text="${inm.habitaciones + (inm.habitaciones == 1 ? ' habitación' : ' habitaciones')}"></span>
+            </li>
+            <li><svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#area"></use></svg> <span th:text="|${inm.areaM2} m²|"></span></li>
+        </ul>
+        <p class="tarjeta-convivencia">
+            <span th:text="${inm.cantidadMaxHijos > 0 ? 'Admite hijos' : 'No admite hijos'}"></span>
+            <span aria-hidden="true">·</span>
+            <span th:text="${inm.cantidadMaxMascotas > 0 ? 'Admite mascotas' : 'No admite mascotas'}"></span>
+        </p>
+        <div class="tarjeta-pie">
+            <span>
+                <span th:text="${inm.tipoOperacion == 'Alquiler' ? 'Alquiler mensual' : (inm.tipoOperacion == 'Alquiler Temporal' ? 'Temporal' : (inm.tipoOperacion ?: 'Por consultar'))}"></span>
+                <span th:if="${inm.promedioResenas.signum() > 0}" th:text="| · ${inm.promedioResenas} / 5|"></span>
+            </span>
+            <span class="tarjeta-ir" aria-hidden="true">Ver ficha <svg class="icono"><use href="/images/iconos.svg#derecha"></use></svg></span>
+        </div>
+    </div>
+</article>
+<div class="foto-inmueble" th:fragment="foto(url, principal)">
+    <div class="foto-ausente" th:attr="aria-hidden=${!#strings.isEmpty(url) ? 'true' : null}">
+        <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#foto"></use></svg>
+        <span>Sin foto disponible</span>
+    </div>
+    <img th:unless="${#strings.isEmpty(url)}" th:src="${url}" class="imagen-inmueble" th:alt="${principal ? 'Imagen del anuncio' : ''}"
+         width="800" height="520" decoding="async" th:attr="loading=${principal ? 'eager' : 'lazy'}" referrerpolicy="no-referrer">
+</div>

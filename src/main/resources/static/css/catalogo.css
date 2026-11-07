@@ -1,0 +1,180 @@
+.catalogo-disposicion {
+    display: grid;
+    grid-template-columns: minmax(13rem, 15.25rem) minmax(0, 1fr);
+    gap: clamp(1rem, 2.5vw, 1.75rem);
+    align-items: start;
+}
+.catalogo-resultados { min-width: 0; }
+.filtros { padding: 1rem; }
+.filtros-cabecera { justify-content: space-between; align-items: center; color: var(--verde); margin-bottom: 1rem; }
+.filtros-formulario { display: grid; gap: .9rem; font-size: .9rem; }
+.filtros-formulario .form-control, .filtros-formulario .form-select { font-size: .92rem; }
+.filtros-formulario .input-group-text { background: var(--lienzo); border-color: var(--borde-control); }
+.filtros-adicionales { border-block: 1px solid var(--borde); padding-block: .7rem; }
+.filtros-adicionales summary { cursor: pointer; color: var(--verde); font-weight: 650; }
+.filtros-adicionales > div { padding-top: .65rem; }
+.filtros-adicionales select:not(:last-child) { margin-bottom: .7rem; }
+.filtros-restablecer { justify-self: center; }
+.resultados-cabecera {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .7rem;
+    min-height: 3rem;
+    margin-bottom: 1rem;
+}
+.resultados-cantidad { font-size: 1.13rem; font-weight: 700; margin: 0 auto 0 0; }
+.modos-catalogo { display: inline-flex; border: 1px solid var(--borde-control); border-radius: .5rem; padding: .18rem; background: var(--blanco); }
+.modos-catalogo a {
+    color: var(--texto-secundario);
+    font-weight: 600;
+    font-size: .86rem;
+    padding: .35rem .55rem;
+    text-decoration: none;
+    border-radius: .35rem;
+    white-space: nowrap;
+}
+.modos-catalogo a:hover, .modos-catalogo a[aria-current="page"] { background: var(--verde-suave); color: var(--verde); }
+.orden-catalogo { display: flex; align-items: stretch; gap: .35rem; }
+.orden-catalogo .form-select, .orden-catalogo .btn { font-size: .86rem; }
+.filtros-activos { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 1rem; }
+.filtros-activos a {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .3rem .6rem;
+    color: var(--verde);
+    background: var(--verde-suave);
+    border: 1px solid #c8d8cd;
+    border-radius: 2rem;
+    font-size: .85rem;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.filtros-activos a:hover { border-color: var(--verde); }
+
+.lista-inmuebles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 0; }
+.lista-inmuebles > li { min-width: 0; }
+.tarjeta-inmueble { position: relative; height: 100%; display: flex; flex-direction: column; min-width: 0; }
+.tarjeta-inmueble:hover, .tarjeta-inmueble:focus-within { border-color: var(--verde); box-shadow: var(--sombra); }
+.media-inmueble { position: relative; }
+.foto-inmueble { position: relative; overflow: hidden; background: #e7ebe3; aspect-ratio: 16 / 9; }
+.foto-ausente {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: .45rem;
+    padding: .5rem;
+    color: var(--texto-secundario);
+    font-size: .85rem;
+}
+.foto-ausente .icono { width: 1.8rem; height: 1.8rem; }
+.imagen-inmueble { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tarjeta-inmueble .foto-inmueble { border-radius: calc(var(--radio) - 1px) calc(var(--radio) - 1px) 0 0; }
+.media-inmueble > .sello { position: absolute; inset: .75rem auto auto .75rem; max-width: calc(100% - 1.5rem); }
+.tarjeta-datos { flex: 1; padding: .9rem 1rem 0; display: flex; flex-direction: column; }
+.tarjeta-precio { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .35rem; }
+.tarjeta-precio strong { font-size: clamp(1.3rem, 2.5vw, 1.65rem); letter-spacing: -.03em; }
+.tarjeta-precio span { color: var(--texto-secundario); font-size: .82rem; }
+.tarjeta-datos h3 { margin: .25rem 0; font-size: 1.06rem; line-height: 1.35; font-weight: 700; }
+.tarjeta-datos h3 a { color: var(--tinta); text-decoration: none; }
+.tarjeta-datos h3 a:focus-visible { outline-offset: 2px; }
+.tarjeta-inmueble:hover h3 a { color: var(--verde); text-decoration: underline; text-underline-offset: .15em; }
+.tarjeta-zona { font-size: .88rem; color: var(--texto-secundario); margin: 0 0 .65rem; }
+.tarjeta-zona .icono, .tarjeta-caracteristicas .icono { color: var(--verde); }
+.tarjeta-caracteristicas { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem 1rem; color: var(--texto-secundario); font-size: .88rem; margin-bottom: .8rem; }
+.tarjeta-caracteristicas li { display: inline-flex; align-items: center; gap: .35rem; }
+.tarjeta-convivencia { color: var(--texto-secundario); font-size: .83rem; margin: -.25rem 0 .75rem; }
+.tarjeta-pie {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .25rem .75rem;
+    margin-top: auto;
+    border-top: 1px solid var(--borde);
+    padding-block: .65rem;
+    color: var(--texto-secundario);
+    font-size: .82rem;
+}
+.tarjeta-ir { color: var(--verde); font-weight: 700; }
+
+.resultados-con-mapa {
+    display: grid;
+    grid-template-columns: minmax(14rem, .85fr) minmax(0, 1.2fr);
+    grid-template-areas: "lista mapa";
+    align-items: start;
+    gap: 1rem;
+}
+.resultados-con-mapa .lista-inmuebles { grid-area: lista; grid-template-columns: 1fr; }
+.mapa-panel { grid-area: mapa; position: sticky; top: calc(var(--altura-cabecera) + .75rem); min-width: 0; overflow: hidden; }
+.mapa-panel > header { padding: .85rem 1rem; }
+.mapa-panel h3 { font-size: 1rem; margin-bottom: .25rem; }
+.mapa-panel p { font-size: .85rem; color: var(--texto-secundario); margin-bottom: 0; }
+#mapaSjl { min-height: 19rem; height: clamp(19rem, 52vh, 33rem); background: #e7ebe3; z-index: 0; }
+.mapa-aviso { padding: .55rem 1rem; background: #f6eedc; }
+.mapa-marcador {
+    display: grid;
+    place-items: center;
+    color: var(--blanco);
+    background: var(--verde);
+    border: 2px solid var(--blanco);
+    box-shadow: 0 2px 8px #263b2b66;
+    border-radius: 50%;
+    font: 700 14px/1 var(--bs-body-font-family);
+}
+.mapa-marcador:hover, .mapa-marcador:focus { background: var(--verde-oscuro); outline: 2px solid var(--verde); }
+.mapa-enlaces { list-style: none; padding: 0; margin: .5rem 0 0; }
+.mapa-enlaces li + li { margin-top: .4rem; border-top: 1px solid var(--borde); padding-top: .4rem; }
+.mapa-enlaces a { color: var(--verde); font-weight: 650; }
+
+.ficha-volver { margin-bottom: 1.2rem; }
+.ficha-encabezado { margin-bottom: 1.15rem; }
+.ficha-subtitulo { display: flex; align-items: center; gap: .5rem 1rem; flex-wrap: wrap; font-size: .9rem; }
+.ficha-disposicion {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(17.25rem, 22rem);
+    grid-template-areas: "foto reserva" "datos reserva";
+    gap: 1.45rem clamp(1rem, 3vw, 2rem);
+    align-items: start;
+}
+.ficha-foto { grid-area: foto; margin: 0; min-width: 0; }
+.ficha-foto .foto-inmueble { border-radius: var(--radio); max-height: 30rem; }
+.ficha-reserva { grid-area: reserva; position: sticky; top: calc(var(--altura-cabecera) + 1rem); padding: clamp(1rem, 2.5vw, 1.5rem); box-shadow: var(--sombra); }
+.ficha-reserva h2 { margin-bottom: .35rem; font-size: clamp(1.55rem, 3vw, 2rem); letter-spacing: -.035em; }
+.ficha-reserva h2 small { font-size: .88rem; color: var(--texto-secundario); letter-spacing: 0; }
+.ficha-reserva > p:not(.etiqueta) { font-size: .9rem; color: var(--texto-secundario); }
+.ficha-reserva-acciones { display: grid; gap: .55rem; border-top: 1px solid var(--borde); padding-top: .9rem; }
+.ficha-reserva-acciones p { margin: 0; color: var(--texto-secundario); font-size: .9rem; }
+.ficha-datos { grid-area: datos; min-width: 0; }
+.ficha-seccion { padding-block: 1.1rem; border-top: 1px solid var(--borde); }
+.ficha-seccion h2 { font-size: 1.3rem; letter-spacing: -.025em; margin-bottom: .75rem; }
+.ficha-definiciones { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); gap: .5rem .8rem; margin: 0; }
+.ficha-definiciones dt { color: var(--texto-secundario); font-weight: 600; }
+.ficha-definiciones dd { margin: 0; }
+.ficha-resena { padding: 1rem; margin-bottom: .55rem; }
+.ficha-resena div { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; justify-content: space-between; }
+.ficha-resena div span { color: var(--verde); font-weight: 650; }
+.ficha-resena p { margin: .45rem 0 0; white-space: pre-wrap; }
+@media (max-width: 991.98px) {
+    .catalogo-disposicion { grid-template-columns: 1fr; }
+    .filtros { padding: .65rem; }
+    .filtros-formulario { padding: .8rem .35rem .35rem; }
+    .resultados-con-mapa { grid-template-columns: minmax(13rem, 1fr) minmax(0, 1.45fr); }
+    .ficha-reserva, .mapa-panel { top: 1rem; }
+}
+@media (max-width: 720px) {
+    .resultados-con-mapa { grid-template-columns: 1fr; grid-template-areas: "mapa" "lista"; }
+    .resultados-con-mapa .lista-inmuebles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mapa-panel, .ficha-reserva { position: static; }
+    #mapaSjl { min-height: 16rem; height: min(55vh, 25rem); }
+    .ficha-disposicion { grid-template-columns: minmax(0, 1fr); grid-template-areas: "foto" "reserva" "datos"; gap: 1rem; }
+}
+@media (max-width: 525px) {
+    .lista-inmuebles, .resultados-con-mapa .lista-inmuebles { grid-template-columns: 1fr; }
+    .orden-catalogo { width: 100%; }
+    .ficha-definiciones { grid-template-columns: 1fr; gap: .2rem; }
+    .ficha-definiciones dd:not(:last-child) { margin-bottom: .5rem; }
+}

@@ -4,18 +4,18 @@ Plataforma de búsqueda de vivienda, publicaciones, visitas y reseñas para San 
 
 ## Arranque local
 
-1. Instala JDK 21 y PostgreSQL 18. En Windows, `mvnw.cmd` usa un `JAVA_HOME` válido de JDK 21 o lo busca en el equipo. Si lo instalaste en una carpeta personalizada, indica esa carpeta en `JAVA_HOME`. En Linux y macOS, configura `JAVA_HOME` antes de ejecutar el wrapper.
-2. Si partes de una instalación nueva, crea la base y aplica las migraciones siguiendo [la guía de PostgreSQL de My Home](db/README.md#crear-una-instalación-nueva). Para una instalación existente con historial de Flyway, [aplica las migraciones pendientes](db/README.md#actualizar-una-base-que-ya-usa-flyway). Las bases sin historial siguen [el procedimiento heredado](db/README.md#actualizar-una-base-heredada).
-3. Desde la raíz, ejecuta uno de estos comandos. En Windows también puedes abrir `INICIAR_APP_MY_HOME.bat`. En NetBeans, abre el proyecto Maven y selecciona el JDK 21 para la ejecución.
+1. Instala JDK 21 y PostgreSQL 18. En Windows, `mvnw.cmd` selecciona JDK 21. Si está en una carpeta personalizada, indica esa carpeta en `JAVA_HOME`. En Linux y macOS, configura `JAVA_HOME` antes de ejecutar el wrapper.
+2. Crea y configura tu base local según [la guía de PostgreSQL de My Home](db/README.md#crear-una-instalación-nueva). Para una base con tablas y sin historial de Flyway, sigue [el procedimiento heredado](db/README.md#actualizar-una-base-heredada).
+3. Abre la carpeta raíz del proyecto en VS Code y usa su terminal integrada. Ejecuta el comando de tu sistema con la base local de desarrollo configurada.
 
 | Sistema | Comando |
 | --- | --- |
-| Windows (PowerShell) | `.\mvnw.cmd spring-boot:run` |
-| Linux o macOS | `sh ./mvnw spring-boot:run` |
+| Windows (PowerShell) | `.\mvnw.cmd -Pdesarrollo clean spring-boot:run` |
+| Linux o macOS | `sh ./mvnw -Pdesarrollo clean spring-boot:run` |
 
-Abre [My Home local](http://127.0.0.1:8080) después de que Spring confirme el arranque. El wrapper instala Maven 3.9.16 y verifica su descarga. La primera compilación requiere conexión para obtener Maven y las dependencias. En Linux y macOS, instala `unzip` para extraer la distribución verificada.
+El perfil `desarrollo` limpia `target/desarrollo`, recompila el código y los recursos actuales y aplica las migraciones pendientes de Flyway antes de validar el esquema. La cuenta de PostgreSQL configurada debe poder modificar el esquema de desarrollo. Los demás archivos de `target` quedan fuera de esta limpieza.
 
-También puedes ejecutar `java -jar target/myhome-sjl-1.0.0-FINAL.jar` desde la raíz tras empaquetar. Para ese comando, usa el ejecutable `java` del JDK 21. Bootstrap y Leaflet se sirven desde el JAR. Las teselas del mapa y las imágenes con URL externa requieren acceso a sus proveedores.
+Abre [My Home local](http://127.0.0.1:8080) cuando Spring confirme el arranque. Después de cambiar código, plantillas o migraciones, detén la ejecución con `Ctrl+C` y repite el mismo comando. El wrapper descarga y verifica Maven 3.9.16 en la primera ejecución. Maven necesita conexión al obtener dependencias que aún falten en el equipo. En Linux y macOS, instala `unzip` para extraer la distribución.
 
 ## Organización
 
@@ -80,8 +80,9 @@ Las claves nuevas necesitan al menos ocho caracteres y hasta 72 bytes UTF-8. Se 
 - Si Windows PowerShell 5.1 abre otra carpeta al iniciar en una ruta con corchetes, entra al proyecto con `Set-Location -LiteralPath 'C:\ruta\My Home [equipo]'`, usando tu ruta.
 - Si falla la conexión, comprueba que PostgreSQL esté en ejecución y que la URL JDBC del archivo privado apunte a tu base. El ejemplo usa `jdbc:postgresql://127.0.0.1:5432/myhome_sjl`.
 - Si PostgreSQL rechaza la clave, revisa la cuenta y la contraseña del rol PostgreSQL configurado. El inicio de sesión web utiliza su propia cuenta de My Home.
-- Si el puerto HTTP está ocupado, elige otro con `MYHOME_PUERTO` o revisa el valor de `server.port` en tu configuración privada.
-- Si Spring indica que falta una tabla o el historial de Flyway, revisa el nombre de la base en tu URL JDBC y sigue [la guía de la base de datos](db/README.md).
+- Si el puerto HTTP está ocupado, detén la ejecución anterior de My Home con `Ctrl+C` en su terminal. Si lo usa otro programa, elige otro puerto con `MYHOME_PUERTO` o cambia `server.port` en tu configuración privada.
+- Si Maven no puede limpiar `target/desarrollo` en una carpeta sincronizada por OneDrive, abre el proyecto desde una carpeta local sin sincronización.
+- Si Flyway informa que el historial o las tablas ya no coinciden, confirma la base en tu URL JDBC y consulta [la guía de la base de datos](db/README.md).
 
 ## Controles del backend
 

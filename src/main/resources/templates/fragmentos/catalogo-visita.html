@@ -4,9 +4,9 @@
      th:attr="aria-labelledby=|visita-titulo-${inm.idInmueble}|">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
+            <div class="modal-header">
                 <h2 class="modal-title fs-5" th:id="|visita-titulo-${inm.idInmueble}|">Agendar visita</h2>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
                 <p class="fw-semibold" th:text="${inm.titulo}"></p>

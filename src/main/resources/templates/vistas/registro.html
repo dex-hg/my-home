@@ -1,77 +1,60 @@
-<div th:fragment="contenido" th:if="${vistaActiva == 'registro'}" class="container py-4">
-    <div class="auth-card-boceto">
-        <div class="d-flex align-items-center justify-content-center gap-3 mb-3">
-            <span class="brand-logo-circle" style="width: 58px; height: 58px;">
-                <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 3L2 12h3v8h5v-6h4v6h5v-8h3L12 3z"/>
-                </svg>
-            </span>
-            <span class="fs-4 fw-bold text-secondary">My Home</span>
-        </div>
-
-        <h2 class="auth-title">Crea una cuenta</h2>
-        <div class="auth-subtitle" th:text="${regreso != null ? 'Crea tu cuenta para continuar con el anuncio que elegiste.' : 'Únete y encuentra la vivienda ideal en SJL'}"></div>
-
-        <form method="post" th:action="@{/registro}">
-            <input th:if="${regreso != null}" type="hidden" name="regreso" th:value="${regreso}">
-            <label for="registroNombre" class="fw-bold small mb-1">Nombre completo</label>
-            <div class="input-group-boceto">
-                <span class="icon-box-white">👤</span>
-                <input type="text" id="registroNombre" name="nombreCompleto" required minlength="3" maxlength="150"
-                       autocomplete="name" th:value="${registroPrevio?.get('nombreCompleto')}"
-                       th:attr="aria-invalid=${erroresRegistro?.get('nombreCompleto') != null},aria-describedby=${erroresRegistro?.get('nombreCompleto') != null ? 'errorNombre' : null}">
-            </div>
-            <p id="errorNombre" th:if="${erroresRegistro?.get('nombreCompleto') != null}" class="small text-danger" th:text="${erroresRegistro.get('nombreCompleto')}"></p>
-
-            <label for="registroCorreo" class="fw-bold small mb-1">Correo electrónico</label>
-            <div class="input-group-boceto">
-                <span class="icon-box-white">✉️</span>
-                <input type="email" id="registroCorreo" name="correo" required maxlength="120" autocomplete="username"
-                       th:value="${registroPrevio?.get('correo')}"
-                       th:attr="aria-invalid=${erroresRegistro?.get('correo') != null},aria-describedby=${erroresRegistro?.get('correo') != null ? 'errorCorreo' : null}">
-            </div>
-            <p id="errorCorreo" th:if="${erroresRegistro?.get('correo') != null}" class="small text-danger" th:text="${erroresRegistro.get('correo')}"></p>
-
-            <label for="registroClave" class="fw-bold small mb-1">Contraseña</label>
-            <div class="input-group-boceto">
-                <span class="icon-box-white">🔒</span>
-                <input type="password" id="registroClave" name="password" required minlength="8" maxlength="72"
-                       autocomplete="new-password" aria-describedby="ayudaClave"
-                       th:attr="aria-invalid=${erroresRegistro?.get('contrasena') != null}">
-            </div>
-            <p id="ayudaClave" class="small" th:classappend="${erroresRegistro?.get('contrasena') != null ? 'text-danger' : 'text-muted'}"
-               th:text="${erroresRegistro?.get('contrasena') ?: 'Usa al menos 8 caracteres. El límite es de 72 bytes.'}"></p>
-
-            <div class="row g-2">
-                <div class="col-6">
-                    <label for="registroDni" class="fw-bold small mb-1">DNI (8 dígitos)</label>
-                    <div class="input-group-boceto">
-                        <span class="icon-box-white">🪪</span>
-                        <input type="text" id="registroDni" name="dni" required minlength="8" maxlength="8"
+<div th:fragment="contenido" th:if="${vistaActiva == 'registro'}" class="marco pagina">
+    <div class="acceso superficie">
+        <aside class="acceso-contexto" aria-label="Tipos de cuenta">
+            <p class="etiqueta">MY HOME · SJL</p>
+            <h2 class="titulo-editorial" th:text="${regreso != null ? 'Tu búsqueda sigue aquí' : 'Elige cómo quieres usar My Home'}"></h2>
+            <p th:if="${regreso != null}">Cuando termines, volverás al anuncio que estabas consultando.</p>
+            <p><strong>Inquilino:</strong> busca y agenda visitas.</p>
+            <p><strong>Propietario:</strong> publica inmuebles y administra tus visitas.</p>
+        </aside>
+        <div class="acceso-formulario">
+            <h1 class="titulo-editorial">Crea tu cuenta</h1>
+            <p class="text-body-secondary">Completa tus datos para empezar.</p>
+            <form method="post" th:action="@{/registro}">
+                <input th:if="${regreso != null}" type="hidden" name="regreso" th:value="${regreso}">
+                <div>
+                    <label for="registroNombre" class="form-label">Nombre completo</label>
+                    <input class="form-control" type="text" id="registroNombre" name="nombreCompleto" required minlength="3" maxlength="150"
+                           autocomplete="name" th:value="${registroPrevio?.get('nombreCompleto')}"
+                           th:attr="aria-invalid=${erroresRegistro?.get('nombreCompleto') != null},aria-describedby=${erroresRegistro?.get('nombreCompleto') != null ? 'errorNombre' : null}">
+                    <div id="errorNombre" th:if="${erroresRegistro?.get('nombreCompleto') != null}" class="form-text text-danger" th:text="${erroresRegistro.get('nombreCompleto')}"></div>
+                </div>
+                <div>
+                    <label for="registroCorreo" class="form-label">Correo electrónico</label>
+                    <input class="form-control" type="email" id="registroCorreo" name="correo" required maxlength="120" autocomplete="username"
+                           th:value="${registroPrevio?.get('correo')}"
+                           th:attr="aria-invalid=${erroresRegistro?.get('correo') != null},aria-describedby=${erroresRegistro?.get('correo') != null ? 'errorCorreo' : null}">
+                    <div id="errorCorreo" th:if="${erroresRegistro?.get('correo') != null}" class="form-text text-danger" th:text="${erroresRegistro.get('correo')}"></div>
+                </div>
+                <div>
+                    <label for="registroClave" class="form-label">Contraseña</label>
+                    <input class="form-control" type="password" id="registroClave" name="password" required minlength="8" maxlength="72"
+                           autocomplete="new-password" aria-describedby="ayudaClave"
+                           th:attr="aria-invalid=${erroresRegistro?.get('contrasena') != null}">
+                    <div id="ayudaClave" class="form-text" th:classappend="${erroresRegistro?.get('contrasena') != null ? 'text-danger' : ''}"
+                         th:text="${erroresRegistro?.get('contrasena') ?: 'Usa al menos 8 caracteres.'}"></div>
+                </div>
+                <div class="row g-2">
+                    <div class="col-sm-5">
+                        <label for="registroDni" class="form-label">DNI</label>
+                        <input class="form-control" type="text" id="registroDni" name="dni" required minlength="8" maxlength="8" placeholder="8 dígitos"
                                pattern="[0-9]{8}" inputmode="numeric" th:value="${registroPrevio?.get('dni')}"
                                th:attr="aria-invalid=${erroresRegistro?.get('dni') != null},aria-describedby=${erroresRegistro?.get('dni') != null ? 'errorDni' : null}">
+                        <div id="errorDni" th:if="${erroresRegistro?.get('dni') != null}" class="form-text text-danger" th:text="${erroresRegistro.get('dni')}"></div>
                     </div>
-                    <p id="errorDni" th:if="${erroresRegistro?.get('dni') != null}" class="small text-danger" th:text="${erroresRegistro.get('dni')}"></p>
-                </div>
-                <div class="col-6">
-                    <label for="registroRol" class="fw-bold small mb-1">Rol en My Home</label>
-                    <div class="input-group-boceto">
-                        <select id="registroRol" name="rol" required
+                    <div class="col-sm-7">
+                        <label for="registroRol" class="form-label">Tipo de cuenta</label>
+                        <select class="form-select" id="registroRol" name="rol" required
                                 th:attr="aria-invalid=${erroresRegistro?.get('rol') != null},aria-describedby=${erroresRegistro?.get('rol') != null ? 'errorRol' : null}">
                             <option value="INQUILINO">Inquilino</option>
                             <option value="PROPIETARIO" th:selected="${registroPrevio?.get('rol') == 'PROPIETARIO'}">Propietario</option>
                         </select>
+                        <div id="errorRol" th:if="${erroresRegistro?.get('rol') != null}" class="form-text text-danger" th:text="${erroresRegistro.get('rol')}"></div>
                     </div>
-                    <p id="errorRol" th:if="${erroresRegistro?.get('rol') != null}" class="small text-danger" th:text="${erroresRegistro.get('rol')}"></p>
                 </div>
-            </div>
-
-            <button type="submit" class="btn-auth-submit">Registrarse</button>
-        </form>
-
-        <div class="text-center mt-3 fw-bold">
-            <span>¿Ya tienes una cuenta?</span>
-            <a th:href="@{/(vista='login',regreso=${regreso})}" class="ms-2 text-primary text-decoration-none">Inicia sesión</a>
+                <button type="submit" class="btn btn-primary">Crear cuenta</button>
+            </form>
+            <p class="acceso-pie">¿Ya tienes cuenta? <a th:href="@{/(vista='login',regreso=${regreso})}">Inicia sesión</a></p>
         </div>
     </div>
 </div>

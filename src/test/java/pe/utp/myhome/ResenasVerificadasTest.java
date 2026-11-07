@@ -31,8 +31,9 @@ class ResenasVerificadasTest extends PruebasBackendBase {
         var visitante = cuenta("Visitante", "INQUILINO");
         var administrador = cuenta("Administrador", "ADMIN");
         var inmueble = propiedad(propietario);
+        String ficha = "/?vista=buscar&accion=ficha&inmueble=" + inmueble.getIdInmueble();
         String modal = "id=\"modalResena" + inmueble.getIdInmueble() + "\"";
-        String antes = navegador.perform(get("/?vista=buscar").with(como(visitante))).andExpect(status().isOk())
+        String antes = navegador.perform(get(ficha).with(como(visitante))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(antes).doesNotContain(modal);
         navegador.perform(post("/admin/resenas/acreditar-formulario").with(como(administrador))
@@ -40,12 +41,12 @@ class ResenasVerificadasTest extends PruebasBackendBase {
                 .param("correoInquilino", visitante.getCorreo()).param("codigoContrato", "CONTRATO-FICTICIO")
                 .param("observacion", "Acreditación ficticia de la prueba."))
                 .andExpect(redirectedUrl("/?vista=admin#acreditar-resena"));
-        String despues = navegador.perform(get("/?vista=buscar").with(como(visitante))).andExpect(status().isOk())
+        String despues = navegador.perform(get(ficha).with(como(visitante))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(despues).contains(modal).doesNotContain("CONTRATO-FICTICIO");
         actuarComo(visitante);
         servicio.publicar(opinion(inmueble, 5));
-        String publica = navegador.perform(get("/?vista=buscar")).andExpect(status().isOk())
+        String publica = navegador.perform(get(ficha)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(publica).contains("Comentario ficticio de una prueba").doesNotContain("CONTRATO-FICTICIO");
     }

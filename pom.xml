@@ -21,6 +21,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <start-class>pe.utp.myhome.MyHomeApplication</start-class>
         <maven.compiler.showDeprecation>true</maven.compiler.showDeprecation>
+        <myhome.directorio.compilacion>${project.basedir}/target</myhome.directorio.compilacion>
     </properties>
 
     <dependencies>
@@ -97,6 +98,7 @@
     </dependencies>
 
     <build>
+        <directory>${myhome.directorio.compilacion}</directory>
         <resources>
             <resource>
                 <directory>src/main/resources</directory>
@@ -145,4 +147,27 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>desarrollo</id>
+            <properties>
+                <myhome.directorio.compilacion>${project.basedir}/target/desarrollo</myhome.directorio.compilacion>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.springframework.boot</groupId>
+                        <artifactId>spring-boot-maven-plugin</artifactId>
+                        <configuration>
+                            <arguments>
+                                <argument>--spring.flyway.enabled=true</argument>
+                                <argument>--spring.flyway.baseline-on-migrate=false</argument>
+                            </arguments>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
