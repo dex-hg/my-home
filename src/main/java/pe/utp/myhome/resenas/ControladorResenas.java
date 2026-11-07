@@ -55,7 +55,7 @@ public class ControladorResenas {
     public String moderar(@RequestParam Long idResena, RedirectAttributes redireccion) {
         resenas.moderar(idResena);
         redireccion.addFlashAttribute("mensajeExito", "Reseña retirada del catálogo.");
-        return "redirect:/?vista=admin";
+        return "redirect:/?vista=admin&seccion=contratos";
     }
 
     @PostMapping("/admin/resenas/acreditar")
@@ -77,6 +77,6 @@ public class ControladorResenas {
             redireccion.addFlashAttribute("acreditacionPrevia", Map.of("idInmueble", idInmueble,
                     "correo", correoInquilino, "observacion", observacion));
         }
-        return "redirect:/?vista=admin#acreditar-resena";
+        return "redirect:/?vista=admin&seccion=contratos#acreditar-resena";
     }
 }

@@ -40,7 +40,7 @@ class ResenasVerificadasTest extends PruebasBackendBase {
                 .header("Origin", "http://localhost").param("idInmueble", inmueble.getIdInmueble().toString())
                 .param("correoInquilino", visitante.getCorreo()).param("codigoContrato", "CONTRATO-FICTICIO")
                 .param("observacion", "Acreditación ficticia de la prueba."))
-                .andExpect(redirectedUrl("/?vista=admin#acreditar-resena"));
+                .andExpect(redirectedUrl("/?vista=admin&seccion=contratos#acreditar-resena"));
         String despues = navegador.perform(get(ficha).with(como(visitante))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(despues).contains(modal).doesNotContain("CONTRATO-FICTICIO");

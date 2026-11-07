@@ -1,0 +1,63 @@
+<section th:fragment="contenido" aria-labelledby="titulo-accesos">
+    <header class="accion-seccion">
+        <div>
+            <h2 id="titulo-accesos">Administradores</h2>
+            <p>Cada persona ingresa con su correo y su propia contraseña.</p>
+        </div>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#invitarAdministrador">Invitar administrador</button>
+    </header>
+    <section th:if="${invitacionCreada != null}" class="enlace-invitacion superficie" aria-labelledby="titulo-enlace">
+        <h3 id="titulo-enlace">Invitación creada</h3>
+        <p>Comparte este enlace con <strong th:text="${invitacionCreada.correo()}"></strong>. Podrá elegir su contraseña durante las próximas 48 horas.</p>
+        <label for="enlaceInvitacion" class="form-label">Enlace de activación</label>
+        <div class="copiar-enlace">
+            <input type="text" id="enlaceInvitacion" class="form-control" readonly
+                   th:attr="data-enlace-relativo=@{/activar-acceso(token=${invitacionCreada.token()})}">
+            <button type="button" class="btn btn-outline-primary" data-copiar-enlace="enlaceInvitacion">Copiar enlace</button>
+        </div>
+        <p class="form-text mb-0" role="status" data-resultado-copia>El enlace se muestra una sola vez. Si necesitas otro, genera una nueva invitación.</p>
+    </section>
+    <div class="superficie lista-cuentas">
+        <article th:each="cuenta : ${administradores}" class="fila-cuenta">
+            <div>
+                <h3 th:text="${cuenta.nombreCompleto}"></h3>
+                <p th:text="${cuenta.correo}"></p>
+            </div>
+            <span th:text="${cuenta.idUsuario == usuarioActual.idUsuario ? 'Tu cuenta' : (cuenta.estadoCuenta == 'ACTIVO' ? 'Activa' : 'Requiere recuperación')}"></span>
+        </article>
+    </div>
+    <section class="historial-invitaciones" aria-labelledby="titulo-invitaciones">
+        <h3 id="titulo-invitaciones">Invitaciones recientes</h3>
+        <p class="text-body-secondary">Son de un solo uso. Generar otra para el mismo correo invalida la anterior.</p>
+        <p th:if="${#lists.isEmpty(invitaciones)}" class="estado-vacio">Todavía no hay invitaciones.</p>
+        <ul th:unless="${#lists.isEmpty(invitaciones)}" class="list-unstyled superficie lista-cuentas">
+            <li th:each="invitacion : ${invitaciones}" class="fila-cuenta">
+                <div><strong th:text="${invitacion.correo}"></strong><p th:text="|Vence: ${invitacion.vencimientoVisible} (Lima)|"></p></div>
+                <span th:text="${invitacion.estado(ahora)}"></span>
+                <form th:if="${invitacion.vigente(ahora)}" method="post" th:action="@{/admin/invitaciones/revocar}">
+                    <input type="hidden" name="idInvitacion" th:value="${invitacion.idInvitacion}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Revocar enlace</button>
+                </form>
+            </li>
+        </ul>
+    </section>
+    <div class="modal fade" id="invitarAdministrador" tabindex="-1" aria-labelledby="tituloInvitarAdministrador" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" method="post" th:action="@{/admin/invitaciones}">
+                <div class="modal-header">
+                    <h2 id="tituloInvitarAdministrador" class="modal-title fs-5">Invitar administrador</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-body-secondary">La persona invitada tendrá acceso a la revisión de anuncios, contratos y administración de cuentas.</p>
+                    <label for="correoInvitacion" class="form-label">Correo de la persona invitada</label>
+                    <input type="email" class="form-control" id="correoInvitacion" name="correo" maxlength="120" autocomplete="off" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Generar invitación</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>

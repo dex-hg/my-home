@@ -1,0 +1,92 @@
+<section th:fragment="contenido" aria-labelledby="titulo-revision">
+    <div class="revision-herramientas">
+        <nav class="estados-mesa" aria-label="Estado de los anuncios">
+            <a th:href="@{/(vista='admin',estado='pendientes',consulta=${consultaAdmin})}"
+               th:attr="aria-current=${estadoAdmin == 'pendientes' ? 'page' : null}">Por revisar <span th:text="${totalPendientes}"></span></a>
+            <a th:href="@{/(vista='admin',estado='aprobados',consulta=${consultaAdmin})}"
+               th:attr="aria-current=${estadoAdmin == 'aprobados' ? 'page' : null}">Aprobados <span th:text="${totalAprobados}"></span></a>
+            <a th:href="@{/(vista='admin',estado='rechazados',consulta=${consultaAdmin})}"
+               th:attr="aria-current=${estadoAdmin == 'rechazados' ? 'page' : null}">Rechazados <span th:text="${totalRechazados}"></span></a>
+            <a th:href="@{/(vista='admin',estado='todos',consulta=${consultaAdmin})}"
+               th:attr="aria-current=${estadoAdmin == 'todos' ? 'page' : null}">Todos <span th:text="${totalAnuncios}"></span></a>
+        </nav>
+        <form method="get" action="/" class="busqueda-mesa" role="search">
+            <input type="hidden" name="vista" value="admin">
+            <input type="hidden" name="estado" th:value="${estadoAdmin}">
+            <label class="visually-hidden" for="consultaMesa">Buscar por título, zona o propietario</label>
+            <input type="search" id="consultaMesa" name="consulta" class="form-control" maxlength="120"
+                   placeholder="Título, zona o propietario" th:value="${consultaAdmin}">
+            <button class="btn btn-outline-secondary" type="submit">Buscar</button>
+        </form>
+    </div>
+    <div class="titulo-revision">
+        <h2 id="titulo-revision" th:text="${estadoAdmin == 'pendientes' ? 'Anuncios por revisar' : (estadoAdmin == 'aprobados' ? 'Anuncios aprobados' : (estadoAdmin == 'rechazados' ? 'Anuncios rechazados' : 'Todos los anuncios'))}"></h2>
+        <p th:text="${#lists.size(anunciosRevision) == 1 ? '1 resultado' : #lists.size(anunciosRevision) + ' resultados'}"></p>
+    </div>
+    <p th:if="${#lists.isEmpty(anunciosRevision)}" class="estado-vacio"
+       th:text="${estadoAdmin == 'pendientes' and #strings.isEmpty(consultaAdmin) ? 'No hay anuncios pendientes de revisión.' : 'No hay anuncios con estos criterios.'}"></p>
+    <div class="superficie lista-revision" th:unless="${#lists.isEmpty(anunciosRevision)}">
+        <article th:each="item : ${anunciosRevision}" class="revision-anuncio">
+            <div class="revision-principal">
+                <span class="estado-mesa" th:classappend="${item.verificado ? 'estado-aprobado' : (item.rechazado ? 'estado-rechazado' : 'estado-pendiente')}"
+                      th:text="${item.estadoRevision}"></span>
+                <h3 th:text="${item.titulo}"></h3>
+                <p class="revision-ubicacion" th:text="|${item.zonaSjl} · ${item.habitaciones} hab. · ${item.areaM2} m²|"></p>
+                <p class="revision-propietario">Publicado por <span th:text="${item.propietarioNombre}"></span></p>
+            </div>
+            <div class="revision-sustento">
+                <span class="dato-etiqueta">Sustento presentado</span>
+                <strong th:text="${item.tipoAcreditacion ?: 'Por completar'}"></strong>
+                <code th:text="${item.codigoDocumento}"></code>
+                <span class="revision-precio" th:text="|S/ ${#numbers.formatDecimal(item.precioMensualSoles, 1, 'COMMA', 2, 'POINT')} al mes|"></span>
+            </div>
+            <div class="revision-acciones">
+                <form th:unless="${item.verificado}" method="post" th:action="@{/admin/aprobar}">
+                    <input type="hidden" name="idInmueble" th:value="${item.idInmueble}">
+                    <button type="submit" class="btn btn-primary text-nowrap">Aprobar anuncio</button>
+                </form>
+                <button th:unless="${item.rechazado}" type="button" class="btn btn-outline-danger text-nowrap"
+                        data-bs-toggle="modal" data-bs-target="#rechazoAnuncio"
+                        th:attr="data-id-inmueble=${item.idInmueble},data-titulo-anuncio=${item.titulo}">Rechazar anuncio</button>
+            </div>
+            <details class="revision-detalles">
+                <summary>Ver datos del anuncio</summary>
+                <dl class="datos-revision">
+                    <dt>Dirección</dt><dd th:text="${item.direccionReferencia ?: 'Por completar'}"></dd>
+                    <dt>Garantía</dt><dd th:text="${item.garantiaSoles == null ? 'Por consultar' : 'S/ ' + item.garantiaSoles}"></dd>
+                    <dt>Perfil familiar</dt><dd th:text="${item.perfilFamiliar}"></dd>
+                    <dt>Hijos</dt><dd th:text="${item.cantidadMaxHijos}"></dd>
+                    <dt>Mascotas</dt><dd th:text="${item.cantidadMaxMascotas == 0 ? 'No admite' : item.cantidadMaxMascotas + ' · ' + item.especiePermitida}"></dd>
+                    <dt>Convivencia</dt><dd th:text="${item.reglaAreasComunes}"></dd>
+                </dl>
+            </details>
+            <p th:if="${item.rechazado}" class="revision-motivo"><strong>Motivo del rechazo:</strong> <span th:text="${item.motivoRechazo ?: 'Sin motivo registrado.'}"></span></p>
+        </article>
+    </div>
+    <div class="modal fade" id="rechazoAnuncio" tabindex="-1" aria-labelledby="tituloRechazoAnuncio"
+         aria-describedby="efectoRechazoAnuncio" aria-hidden="true"
+         th:attr="data-rechazo-previo=${rechazoPrevio?.get('idInmueble')}">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <form class="modal-content" method="post" th:action="@{/admin/rechazar}">
+                <input type="hidden" name="idInmueble">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="tituloRechazoAnuncio">Rechazar anuncio</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="fw-semibold text-break" data-titulo-rechazo></p>
+                    <p class="alert alert-warning" id="efectoRechazoAnuncio">El anuncio se retirará del catálogo. Si tiene visitas futuras, se cancelarán.</p>
+                    <p th:if="${rechazoPrevio != null}" class="alert alert-danger" role="alert" data-error-rechazo th:text="${mensajeError}"></p>
+                    <label class="form-label" for="motivoRechazoAnuncio">Motivo del rechazo</label>
+                    <textarea class="form-control" id="motivoRechazoAnuncio" name="motivo" rows="4"
+                              required minlength="3" maxlength="500" aria-describedby="ayudaMotivoRechazo" th:text="${rechazoPrevio?.get('motivo')}"></textarea>
+                    <div class="form-text" id="ayudaMotivoRechazo">Indica qué debe corregir el propietario. Escribe entre 3 y 500 caracteres.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Volver</button>
+                    <button type="submit" class="btn btn-danger">Confirmar rechazo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
