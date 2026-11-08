@@ -118,7 +118,8 @@ def principal():
                       "-w", "-t", "30", "start"], registro, entorno)
             iniciado = True
             for nombre in ("myhome_pruebas", "myhome_legado_pruebas", "myhome_conflicto_pruebas",
-                           "myhome_mantenimiento_pruebas", "myhome_arranque_pruebas", "myhome_notificaciones_pruebas"):
+                           "myhome_mantenimiento_pruebas", "myhome_arranque_pruebas", "myhome_notificaciones_pruebas",
+                           "myhome_demostracion_pruebas"):
                 ejecutar([herramientas["createdb"], "-h", "127.0.0.1", "-p", puerto,
                           "-U", "auditor_pruebas", nombre], registro, entorno)
             maven = [RAIZ / "mvnw.cmd"] if ES_WINDOWS else ["sh", RAIZ / "mvnw"]

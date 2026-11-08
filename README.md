@@ -17,6 +17,8 @@ El perfil `desarrollo` limpia `target/desarrollo`, recompila el código y los re
 
 Abre [My Home local](http://127.0.0.1:8080) cuando Spring confirme el arranque. Después de cambiar código, plantillas o migraciones, detén la ejecución con `Ctrl+C` y repite el mismo comando. El wrapper descarga y verifica Maven 3.9.16 en la primera ejecución. Maven necesita conexión al obtener dependencias que aún falten en el equipo. En Linux y macOS, instala `unzip` para extraer la distribución.
 
+Para recorrer el sistema con cuentas y escenarios ficticios, consulta [la carga opcional de datos de prueba](db/DATOS-PRUEBA.md).
+
 ## Organización
 
 | Ruta | Contenido |

@@ -4,6 +4,10 @@
 - [V2, migración de credenciales](../src/main/java/db/migration/V2__SanearCredenciales.java). Convierte las claves heredadas a bcrypt cuando corresponde y vacía la columna antigua. Las cuentas administrativas heredadas y las claves inválidas o compartidas requieren restablecimiento.
 - [V3, calendario de visitas](migration/V3__calendarizar_visitas.sql). Añade una fecha al turno y evita dobles reservas por inmueble o visitante. Las citas antiguas conservan el texto de su horario en el historial.
 - [V4, motivo de rechazo](migration/V4__motivo_rechazo_inmueble.sql). Añade un campo opcional a los anuncios existentes para guardar el motivo al rechazar un anuncio.
+- [V6, cierre del alquiler](migration/V6__confirmar_alquiler.sql). Registra propuestas y disponibilidad del inmueble.
+- [V7, avisos de alquiler](migration/V7__notificaciones_alquiler.sql). Crea la bandeja y avisa de propuestas pendientes anteriores.
+- [V8, historial de anuncios](migration/V8__historial_anuncios.sql). Conserva decisiones y correcciones; recupera la última decisión conocida sin inventar datos anteriores ausentes.
+- [Datos ficticios para pruebas visuales](DATOS-PRUEBA.md). Carga SQL opcional con cuentas y escenarios para recorrer el sistema.
 - [Esquema original de PostgreSQL 16](legado/script_bd_myhome_postgresql16.sql). Contiene las siete definiciones de tablas recuperadas del historial. Se usa para probar la migración desde el esquema anterior y se comparte sin registros ni credenciales.
 
 Maven coloca las migraciones SQL de esta carpeta y la clase compilada de V2 en la misma ruta del classpath, `db/migration`. Flyway detecta ambas fuentes y ejecuta las migraciones en orden de versión. V2 está escrita en Java para convertir las credenciales a bcrypt.
@@ -67,7 +71,7 @@ Usa la línea base 0 solo para bases heredadas sin historial.
 
 V1 agrega las relaciones de propiedad, visitas y reseñas sin deducir identidades a partir de nombres, DNI ni correo. Conserva las opiniones antiguas fuera de publicación cuando carecen de autor por ID. También conserva el promedio anterior en `promedio_resenas_legado` y los detalles históricos de visitas y mascotas.
 
-Si Flyway detecta correos normalizados repetidos o turnos activos duplicados, la transacción de V1 se revierte. Revisa el error y concilia los datos en la copia de ensayo. PostgreSQL puede emitir avisos informativos por las tablas o columnas que V1 encuentra al usar `IF NOT EXISTS`. Comprueba que la salida termine con V4 aplicada.
+Si Flyway detecta correos normalizados repetidos o turnos activos duplicados, la transacción de V1 se revierte. Revisa el error y concilia los datos en la copia de ensayo. PostgreSQL puede emitir avisos informativos por las tablas o columnas que V1 encuentra al usar `IF NOT EXISTS`. Comprueba que la salida termine con la versión vigente aplicada, actualmente V8.
 
 ## Recuperar un administrador heredado
 
