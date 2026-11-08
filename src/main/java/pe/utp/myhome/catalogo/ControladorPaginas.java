@@ -15,6 +15,7 @@ import pe.utp.myhome.notificaciones.ServicioNotificaciones;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.inmuebles.DatosInmuebleVista;
+import pe.utp.myhome.inmuebles.DatosPublicacion;
 import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.ServicioInmuebles;
 import pe.utp.myhome.resenas.ResenaVerificada;
@@ -62,16 +63,17 @@ public class ControladorPaginas {
                          @RequestParam(required = false) String orden,
                          @RequestParam(required = false) String regreso,
                          @RequestParam(name = "inmueble", required = false) Long inmuebleObjetivo,
+                         @RequestParam(required = false) Long editar,
                          @RequestParam(required = false) String accion,
                          @RequestParam(defaultValue = "1") int pagina,
                          @RequestParam(defaultValue = "false") boolean soloNoLeidas,
                          @RequestParam(required = false) String msg,
                          @RequestParam(required = false) String err, HttpServletRequest solicitud, Model modelo) {
-        if (!Set.of("inicio", "buscar", "publicar", "agenda", "miscitas", "admin", "cuenta", "login", "registro", "nosotros", "notificaciones").contains(vista)) {
+        if (!Set.of("inicio", "buscar", "publicar", "agenda", "miscitas", "admin", "cuenta", "login", "registro", "nosotros", "notificaciones", "historial-anuncio").contains(vista)) {
             throw ExcepcionOperacion.noEncontrado();
         }
         Usuario usuario = sesiones.actual();
-        if (Set.of("publicar", "agenda", "miscitas", "admin", "cuenta", "notificaciones").contains(vista) && usuario == null) {
+        if (Set.of("publicar", "agenda", "miscitas", "admin", "cuenta", "notificaciones", "historial-anuncio").contains(vista) && usuario == null) {
             return "redirect:/?vista=login";
         }
         if (Set.of("publicar", "agenda").contains(vista)) { sesiones.exigirRol("PROPIETARIO"); }
@@ -114,6 +116,8 @@ public class ControladorPaginas {
             modelo.addAttribute("urlSinFiltros", RutasCatalogo.sinFiltros(busqueda));
             modelo.addAttribute("filtrosActivos", RutasCatalogo.filtrosActivos(busqueda));
             prepararBusqueda(filtrados, usuario, inmuebleObjetivo, accion, mapa, ahora, modelo);
+        } else if ("historial-anuncio".equals(vista)) {
+            modelo.addAttribute("historialAnuncio", inmuebles.consultarHistorial(inmuebleObjetivo));
         } else if ("notificaciones".equals(vista)) {
             modelo.addAttribute("bandejaNotificaciones", notificaciones.listar(pagina, soloNoLeidas));
             modelo.addAttribute("soloNoLeidas", soloNoLeidas);
@@ -121,6 +125,13 @@ public class ControladorPaginas {
             mesa.preparar(solicitud.getParameter("seccion"), solicitud.getParameter("estado"),
                     solicitud.getParameter("consulta"), ahora, modelo);
         } else if ("publicar".equals(vista)) {
+            if (editar != null) {
+                Inmueble correccion = inmuebles.cargarParaCorregir(editar);
+                modelo.addAttribute("inmuebleEdicion", correccion);
+                if (!modelo.containsAttribute("publicacionPrevia")) {
+                    modelo.addAttribute("publicacionPrevia", DatosPublicacion.desde(correccion));
+                }
+            }
             List<Inmueble> visibles = inmuebles.listarParaCuenta();
             modelo.addAttribute("todosInmuebles", visibles.stream().map(DatosInmuebleVista::new).toList());
             List<ResenaVerificada> opiniones = resenas.listarPublicas();

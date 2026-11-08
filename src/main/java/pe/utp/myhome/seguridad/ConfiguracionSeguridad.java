@@ -45,7 +45,7 @@ public class ConfiguracionSeguridad {
                                 "/images/**", "/webjars/**", "/favicon.ico", "/activar-acceso").permitAll()
                         .requestMatchers(HttpMethod.POST, "/registro", "/login", "/activar-acceso").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/publicar").hasRole("PROPIETARIO")
+                        .requestMatchers(HttpMethod.POST, "/publicar", "/inmuebles/reenviar").hasRole("PROPIETARIO")
                         .requestMatchers(HttpMethod.POST, "/alquileres/proponer", "/alquileres/retirar").hasRole("PROPIETARIO")
                         .requestMatchers(HttpMethod.POST, "/alquileres/aceptar", "/alquileres/rechazar").authenticated()
                         .requestMatchers(HttpMethod.POST, "/notificaciones/abrir", "/notificaciones/leer", "/notificaciones/leer-todas").authenticated()

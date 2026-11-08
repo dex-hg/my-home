@@ -96,7 +96,8 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         String tokenAprobar = tokenFormulario(html, "/admin/aprobar");
 
         navegador.perform(post("/admin/aprobar").session(sesion).accept(MediaType.TEXT_HTML)
-                        .param("_csrf", tokenAprobar).param("idInmueble", identificador))
+                        .param("_csrf", tokenAprobar).param("idInmueble", identificador)
+                        .param("versionInmueble", inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getVersion().toString()))
                 .andExpect(redirectedUrl("/?vista=admin"))
                 .andExpect(flash().attribute("mensajeExito", "Anuncio aprobado. Ya puede recibir visitas."));
         var aprobado = inmuebles.findById(inmueble.getIdInmueble()).orElseThrow();
@@ -111,7 +112,8 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         assertThat(panelAprobado).contains("Anuncio aprobado. Ya puede recibir visitas.");
         String tokenRechazar = tokenFormulario(panelAprobado, "/admin/rechazar");
         navegador.perform(post("/admin/rechazar").session(sesion).accept(MediaType.TEXT_HTML)
-                        .param("_csrf", tokenRechazar).param("idInmueble", identificador).param("motivo", "No"))
+                        .param("_csrf", tokenRechazar).param("idInmueble", identificador)
+                        .param("versionInmueble", inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getVersion().toString()).param("motivo", "No"))
                 .andExpect(redirectedUrl("/?vista=admin"))
                 .andExpect(flash().attribute("rechazoPrevio", Map.of("idInmueble", inmueble.getIdInmueble(), "motivo", "No")));
         String panelReintento = navegador.perform(get("/?vista=admin").session(sesion))
@@ -121,17 +123,20 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
 
         String motivo = "<b>El código no coincide con el inmueble.</b>";
         navegador.perform(post("/admin/rechazar").session(sesion).accept(MediaType.TEXT_HTML)
-                        .param("_csrf", tokenRechazar).param("idInmueble", identificador).param("motivo", "  " + motivo + "  "))
+                        .param("_csrf", tokenRechazar).param("idInmueble", identificador)
+                        .param("versionInmueble", inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getVersion().toString()).param("motivo", "  " + motivo + "  "))
                 .andExpect(redirectedUrl("/?vista=admin"));
         var rechazado = inmuebles.findById(inmueble.getIdInmueble()).orElseThrow();
         assertThat(rechazado.getSelloVerificacion()).isEqualTo("RECHAZADO");
         assertThat(rechazado.getMotivoRechazo()).isEqualTo(motivo);
         assertThat(inmuebles.listarPublicos()).isEmpty();
         navegador.perform(post("/admin/rechazar").session(sesion)
-                        .param("_csrf", tokenRechazar).param("idInmueble", identificador).param("motivo", motivo))
+                        .param("_csrf", tokenRechazar).param("idInmueble", identificador)
+                        .param("versionInmueble", inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getVersion().toString()).param("motivo", motivo))
                 .andExpect(redirectedUrl("/?vista=admin"));
         navegador.perform(post("/admin/rechazar").session(sesion)
-                        .param("_csrf", tokenRechazar).param("idInmueble", identificador).param("motivo", "Otro motivo distinto"))
+                        .param("_csrf", tokenRechazar).param("idInmueble", identificador)
+                        .param("versionInmueble", inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getVersion().toString()).param("motivo", "Otro motivo distinto"))
                 .andExpect(status().isConflict());
         assertThat(inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getMotivoRechazo()).isEqualTo(motivo);
         String panelPropietario = navegador.perform(get("/?vista=publicar").with(como(propietario)))
@@ -140,7 +145,8 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
                 .doesNotContain(motivo);
 
         navegador.perform(post("/admin/aprobar").session(sesion).accept(MediaType.TEXT_HTML)
-                        .param("_csrf", tokenAprobar).param("idInmueble", identificador))
+                        .param("_csrf", tokenAprobar).param("idInmueble", identificador)
+                        .param("versionInmueble", inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getVersion().toString()))
                 .andExpect(redirectedUrl("/?vista=admin"));
         assertThat(inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getMotivoRechazo()).isNull();
     }
@@ -160,7 +166,7 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         var administrador = cuenta("Administrador de prueba", "ADMIN");
         var inmueble = propiedad(propietario);
         navegador.perform(post("/admin/aprobar").with(como(administrador)).header("Origin", "http://localhost")
-                .param("idInmueble", inmueble.getIdInmueble().toString()).param("sello", "SELLO INVENTADO"))
+                .param("idInmueble", inmueble.getIdInmueble().toString()).param("versionInmueble", inmueble.getVersion().toString()).param("sello", "SELLO INVENTADO"))
                 .andExpect(status().isBadRequest());
     }
 

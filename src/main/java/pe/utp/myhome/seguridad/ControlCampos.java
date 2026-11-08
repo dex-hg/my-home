@@ -14,6 +14,8 @@ import static java.util.Map.entry;
 @Component
 public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
     private static final Map<String, Set<String>> CAMPOS = Map.ofEntries(
+            entry("/admin/aprobar", Set.of("idInmueble", "versionInmueble", "sello")),
+            entry("/admin/rechazar", Set.of("idInmueble", "versionInmueble", "motivo")),
             entry("/activar-acceso", Set.of("token", "nombreCompleto", "dni", "contrasena", "confirmacion")),
             entry("/admin/invitaciones", Set.of("correo")),
             entry("/admin/invitaciones/revocar", Set.of("idInvitacion")),
@@ -30,6 +32,10 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
                     "areaM2", "habitaciones", "propietarioNombre", "tipoAcreditacion", "codigoDocumento",
                     "perfilFamiliar", "cantidadMaxHijos", "cantidadMaxMascotas", "especiePermitida",
                     "tipoOperacion", "imagenUrl", "reglaAreasComunes")),
+            entry("/inmuebles/reenviar", Set.of("idInmueble", "versionInmueble", "titulo", "zonaSjl", "direccionReferencia",
+                    "precioMensualSoles", "garantiaSoles", "areaM2", "habitaciones", "tipoAcreditacion", "codigoDocumento",
+                    "perfilFamiliar", "cantidadMaxHijos", "cantidadMaxMascotas", "especiePermitida", "tipoOperacion",
+                    "imagenUrl", "reglaAreasComunes")),
             entry("/visitas/agendar", Set.of("idInmueble", "tituloInmueble", "direccionInmueble", "nombreInquilino",
                     "dniInquilino", "telefonoInquilino", "fechaHoraVisita", "conPareja", "tieneHijos",
                     "cantidadHijosCita", "tieneMascotas", "cantidadMascotasCita", "regreso")),

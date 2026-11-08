@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${vistaActiva == 'notificaciones' ? 'Notificaciones | My Home' : (vistaActiva == 'ficha' ? ficha.titulo + ' | My Home' : (vistaActiva == 'buscar' ? 'Alquileres en San Juan de Lurigancho | My Home' : (vistaActiva == 'admin' ? 'Mesa de validación | My Home' : (vistaActiva == 'cuenta' ? 'Mi cuenta | My Home' : (vistaActiva == 'activar' ? 'Configura tu acceso | My Home' : 'My Home | Alquileres en SJL')))))}">My Home | Alquileres en SJL</title>
+    <title th:text="${vistaActiva == 'historial-anuncio' ? 'Historial del anuncio | My Home' : (vistaActiva == 'notificaciones' ? 'Notificaciones | My Home' : (vistaActiva == 'ficha' ? ficha.titulo + ' | My Home' : (vistaActiva == 'buscar' ? 'Alquileres en San Juan de Lurigancho | My Home' : (vistaActiva == 'admin' ? 'Mesa de validación | My Home' : (vistaActiva == 'cuenta' ? 'Mi cuenta | My Home' : (vistaActiva == 'activar' ? 'Configura tu acceso | My Home' : 'My Home | Alquileres en SJL'))))))}">My Home | Alquileres en SJL</title>
     <meta name="description" content="Explora alquileres en San Juan de Lurigancho, compara las condiciones de cada inmueble y agenda una visita.">
-    <meta th:if="${vistaActiva == 'admin' or vistaActiva == 'cuenta' or vistaActiva == 'activar' or vistaActiva == 'notificaciones'}" name="robots" content="noindex, nofollow">
+    <meta th:if="${vistaActiva == 'admin' or vistaActiva == 'cuenta' or vistaActiva == 'activar' or vistaActiva == 'notificaciones' or vistaActiva == 'historial-anuncio' or vistaActiva == 'publicar'}" name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/svg+xml" th:href="@{/images/marca.svg}">
     <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
     <link th:if="${vistaActiva == 'buscar' and modoMapa}" rel="stylesheet" th:href="@{/webjars/leaflet/1.9.4/dist/leaflet.css}">
@@ -44,6 +44,7 @@
     <th:block th:replace="~{vistas/admin :: contenido}"></th:block>
     <th:block th:replace="~{vistas/cuenta :: contenido}"></th:block>
     <th:block th:replace="~{vistas/notificaciones :: contenido}"></th:block>
+    <th:block th:replace="~{vistas/historial-anuncio :: contenido}"></th:block>
     <th:block th:replace="~{vistas/activar :: contenido}"></th:block>
     <th:block th:replace="~{vistas/nosotros :: contenido}"></th:block>
 </main>

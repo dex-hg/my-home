@@ -1,0 +1,23 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'historial-anuncio'}" class="marco pagina">
+    <header class="encabezado-pagina">
+        <p class="etiqueta">SEGUIMIENTO PRIVADO</p>
+        <h1 class="titulo-editorial titulo-pagina">Historial del anuncio</h1>
+        <p>Decisiones de revisión y correcciones. Los horarios se muestran en hora de Lima.</p>
+        <a class="btn btn-sm btn-outline-secondary" th:href="${usuarioActual.rol == 'ADMIN'} ? @{/(vista='admin')} : @{/(vista='publicar')}">Volver a la gestión de anuncios</a>
+    </header>
+    <h2 class="h4 mb-4 text-break" th:text="${historialAnuncio.inmueble.titulo}"></h2>
+    <p th:if="${#lists.isEmpty(historialAnuncio.eventos)}" class="estado-vacio">Todavía no hay decisiones ni correcciones registradas para este anuncio.</p>
+    <ol class="list-unstyled d-grid gap-3" aria-label="Movimientos del anuncio" th:unless="${#lists.isEmpty(historialAnuncio.eventos)}">
+        <li th:each="evento : ${historialAnuncio.eventos}">
+            <article class="superficie p-3 p-md-4" th:attr="aria-labelledby=|evento-${evento.idEvento}|">
+                <h3 class="h5 mb-2" th:id="|evento-${evento.idEvento}|" th:text="${evento.titulo}"></h3>
+                <p class="small text-body-secondary mb-2">
+                    <time th:datetime="${evento.fechaEvento}" th:text="${evento.fechaVisible}"></time>
+                    <span aria-hidden="true"> · </span><span th:text="${evento.nombreActor}"></span>
+                </p>
+                <p th:if="${evento.observacion != null}" class="text-break mb-0" th:text="${evento.observacion}"></p>
+                <p th:if="${evento.accion == 'RECHAZADO' and evento.observacion == null}" class="mb-0">Sin motivo registrado en el esquema anterior.</p>
+            </article>
+        </li>
+    </ol>
+</div>

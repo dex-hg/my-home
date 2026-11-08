@@ -42,11 +42,42 @@ public class ControladorInmuebles {
         return "redirect:/?vista=publicar";
     }
 
+    @PostMapping("/inmuebles/reenviar")
+    public String reenviar(@RequestParam Long idInmueble, @RequestParam Long versionInmueble,
+                           @ModelAttribute DatosPublicacion datos, BindingResult validacion,
+                           HttpServletRequest solicitud, RedirectAttributes redireccion) throws BindException {
+        boolean pagina = FormulariosWeb.solicitaPagina(solicitud);
+        if (validacion.hasErrors()) {
+            if (!pagina) { throw new BindException(validacion); }
+            return volverCorreccion(idInmueble, versionInmueble, datos, redireccion, "Revisa los importes y las cantidades del anuncio.");
+        }
+        try {
+            inmuebles.reenviar(idInmueble, versionInmueble, datos);
+            redireccion.addFlashAttribute("mensajeExito", "Corrección enviada a revisión. Las visitas canceladas conservan su estado.");
+        } catch (ExcepcionOperacion excepcion) {
+            if (!pagina) { throw excepcion; }
+            if (excepcion.getEstado() == HttpStatus.BAD_REQUEST) {
+                return volverCorreccion(idInmueble, versionInmueble, datos, redireccion, excepcion.getMessage());
+            }
+            redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
+        }
+        return "redirect:/?vista=publicar";
+    }
+
+    private String volverCorreccion(Long identificador, Long version, DatosPublicacion datos,
+                                    RedirectAttributes redireccion, String mensaje) {
+        redireccion.addFlashAttribute("publicacionPrevia", datos);
+        redireccion.addFlashAttribute("versionCorreccionPrevia", version);
+        redireccion.addFlashAttribute("mensajeError", mensaje);
+        return "redirect:/?vista=publicar&editar=" + identificador;
+    }
+
     @PostMapping("/admin/aprobar")
-    public String aprobar(@RequestParam Long idInmueble, @RequestParam(required = false) String sello,
+    public String aprobar(@RequestParam Long idInmueble, @RequestParam Long versionInmueble,
+                          @RequestParam(required = false) String sello,
                           HttpServletRequest solicitud, RedirectAttributes redireccion) {
         try {
-            inmuebles.aprobar(idInmueble, sello);
+            inmuebles.aprobar(idInmueble, sello, versionInmueble);
             redireccion.addFlashAttribute("mensajeExito", "Anuncio aprobado. Ya puede recibir visitas.");
         } catch (ExcepcionOperacion excepcion) {
             if (!FormulariosWeb.solicitaPagina(solicitud)) { throw excepcion; }
@@ -56,10 +87,11 @@ public class ControladorInmuebles {
     }
 
     @PostMapping("/admin/rechazar")
-    public String rechazar(@RequestParam Long idInmueble, @RequestParam(required = false) String motivo,
+    public String rechazar(@RequestParam Long idInmueble, @RequestParam Long versionInmueble,
+                           @RequestParam(required = false) String motivo,
                            HttpServletRequest solicitud, RedirectAttributes redireccion) {
         try {
-            inmuebles.rechazar(idInmueble, motivo);
+            inmuebles.rechazar(idInmueble, motivo, versionInmueble);
             redireccion.addFlashAttribute("mensajeExito", "Anuncio rechazado. Se guardó el motivo de la decisión.");
         } catch (ExcepcionOperacion excepcion) {
             if (!FormulariosWeb.solicitaPagina(solicitud)) { throw excepcion; }

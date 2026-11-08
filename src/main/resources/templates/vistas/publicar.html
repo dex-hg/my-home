@@ -10,9 +10,16 @@
         <div class="col-lg-7">
             <div class="card">
                 <div class="card-body p-3 p-md-4">
-                    <h2 class="h5 mb-2">Nuevo anuncio</h2>
+                    <h2 class="h5 mb-2" th:text="${inmuebleEdicion == null ? 'Nuevo anuncio' : 'Corregir anuncio rechazado'}">Nuevo anuncio</h2>
                     <p class="text-body-secondary small mb-3">La mesa de validación revisará el sustento antes de habilitar las visitas.</p>
-                    <form id="publicacionInmueble" method="post" th:action="@{/publicar}" class="d-grid gap-3">
+                    <div th:if="${inmuebleEdicion != null}" class="alert alert-warning">
+                        <strong>Observación que debes corregir</strong>
+                        <p class="mb-2 text-break" th:text="${inmuebleEdicion.motivoRechazo ?: 'Sin motivo registrado.'}"></p>
+                        <p class="small mb-0">Se actualizará este mismo anuncio y volverá a revisión. Las visitas canceladas no se reactivarán.</p>
+                    </div>
+                    <form id="publicacionInmueble" method="post" th:action="${inmuebleEdicion == null} ? @{/publicar} : @{/inmuebles/reenviar}" class="d-grid gap-3">
+                        <input th:if="${inmuebleEdicion != null}" type="hidden" name="idInmueble" th:value="${inmuebleEdicion.idInmueble}">
+                        <input th:if="${inmuebleEdicion != null}" type="hidden" name="versionInmueble" th:value="${versionCorreccionPrevia ?: inmuebleEdicion.version}">
                         <fieldset class="grupo-formulario">
                             <legend>Datos del inmueble</legend>
                             <div class="row g-3">
@@ -125,6 +132,7 @@
                                 <div class="col-md-7">
                                     <label for="publicacion-imagenUrl" class="form-label small">Imagen referencial</label>
                                     <select name="imagenUrl" id="publicacion-imagenUrl" class="form-select" required>
+                                        <option th:if="${publicacionPrevia?.imagenUrl() != null}" th:value="${publicacionPrevia.imagenUrl()}" selected>Imagen elegida para el anuncio</option>
                                         <option value="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80" th:selected="${publicacionPrevia?.imagenUrl() == 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80'}">Departamento Familiar Moderno (Sala amplia)</option>
                                         <option value="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80" th:selected="${publicacionPrevia?.imagenUrl() == 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80'}">Departamento Iluminado (Acabados en madera)</option>
                                         <option value="https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80" th:selected="${publicacionPrevia?.imagenUrl() == 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80'}">Departamento Residencial en Condominio</option>
@@ -141,7 +149,8 @@
                                 </div>
                             </div>
                         </fieldset>
-                        <button type="submit" class="btn btn-primary">Enviar anuncio a revisión</button>
+                        <button type="submit" class="btn btn-primary" th:text="${inmuebleEdicion == null ? 'Enviar anuncio a revisión' : 'Guardar corrección y reenviar'}">Enviar anuncio a revisión</button>
+                        <a th:if="${inmuebleEdicion != null}" href="/?vista=publicar" class="btn btn-outline-secondary">Volver a mis publicaciones</a>
                     </form>
                 </div>
             </div>
@@ -169,6 +178,12 @@
                                 <strong class="d-block">Motivo del rechazo</strong>
                                 <span th:text="${item.motivoRechazo ?: 'Sin motivo registrado.'}"></span>
                             </p>
+                            <div class="d-flex flex-wrap gap-2 w-100">
+                                <a th:if="${item.rechazado and !item.alquilado}" class="btn btn-sm btn-primary"
+                                   th:href="@{/(vista='publicar',editar=${item.idInmueble})}">Corregir y reenviar</a>
+                                <a class="btn btn-sm btn-outline-secondary"
+                                   th:href="@{/(vista='historial-anuncio',inmueble=${item.idInmueble})}">Ver historial</a>
+                            </div>
                         </div>
                     </div>
                 </div>

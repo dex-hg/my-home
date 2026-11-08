@@ -49,6 +49,7 @@ function prepararDialogoRechazo() {
             return;
         }
         formulario.elements.idInmueble.value = datos.idInmueble;
+        formulario.elements.versionInmueble.value = datos.versionInmueble;
         titulo.textContent = datos.tituloAnuncio || 'Anuncio #' + datos.idInmueble;
         const reintento = datos.idInmueble === idPrevio;
         motivo.value = reintento ? motivoPrevio : '';
