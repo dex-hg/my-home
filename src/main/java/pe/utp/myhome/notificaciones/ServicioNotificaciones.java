@@ -1,0 +1,81 @@
+package pe.utp.myhome.notificaciones;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import pe.utp.myhome.compartido.ExcepcionOperacion;
+import pe.utp.myhome.compartido.Validaciones;
+import pe.utp.myhome.seguridad.ServicioSesion;
+import pe.utp.myhome.visitas.CalendarioVisitas;
+
+@Service
+public class ServicioNotificaciones {
+    private static final int TAMANO_PAGINA = 20;
+    private final RepositorioNotificaciones notificaciones;
+    private final ServicioSesion sesiones;
+
+    public ServicioNotificaciones(RepositorioNotificaciones notificaciones, ServicioSesion sesiones) {
+        this.notificaciones = notificaciones;
+        this.sesiones = sesiones;
+    }
+
+    /** El aviso y el hecho que lo origina se confirman o revierten juntos. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registrar(Long destinatario, TipoNotificacion tipo, Long referencia, String contenido) {
+        Validaciones.identificador(destinatario);
+        Validaciones.identificador(referencia);
+        if (tipo == null) { throw ExcepcionOperacion.datosInvalidos("El tipo de notificación no es válido."); }
+        String texto = Validaciones.texto(contenido, 1, 500, "notificación");
+        if (!notificaciones.existeEvento(destinatario, tipo, referencia)) {
+            notificaciones.save(new Notificacion(destinatario, tipo, referencia, texto, CalendarioVisitas.ahora()));
+        }
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void atenderPropuesta(Long referencia) {
+        notificaciones.marcarEventoLeido(sesiones.exigirUsuario().getIdUsuario(), TipoNotificacion.PROPUESTA_RECIBIDA,
+                referencia, CalendarioVisitas.ahora());
+    }
+
+    @Transactional(readOnly = true)
+    public long contarSinLeer() { return notificaciones.contarSinLeer(sesiones.exigirUsuario().getIdUsuario()); }
+
+    @Transactional(readOnly = true)
+    public Page<Notificacion> listar(int numeroPagina, boolean soloNoLeidas) {
+        Validaciones.numero(numeroPagina, 1, 1_000_000, "página");
+        Long cuenta = sesiones.exigirUsuario().getIdUsuario();
+        var pagina = notificaciones.listarPropias(cuenta, soloNoLeidas, PageRequest.of(numeroPagina - 1, TAMANO_PAGINA));
+        if (numeroPagina > 1 && pagina.isEmpty()) {
+            return notificaciones.listarPropias(cuenta, soloNoLeidas,
+                    PageRequest.of(Math.max(0, pagina.getTotalPages() - 1), TAMANO_PAGINA));
+        }
+        return pagina;
+    }
+
+    @Transactional
+    public String abrir(Long identificador) {
+        Long cuenta = sesiones.exigirUsuario().getIdUsuario();
+        Notificacion aviso = exigirPropia(identificador, cuenta);
+        notificaciones.marcarLeida(identificador, cuenta, CalendarioVisitas.ahora());
+        return aviso.getDestino();
+    }
+
+    @Transactional
+    public void marcarLeida(Long identificador) {
+        Long cuenta = sesiones.exigirUsuario().getIdUsuario();
+        exigirPropia(identificador, cuenta);
+        notificaciones.marcarLeida(identificador, cuenta, CalendarioVisitas.ahora());
+    }
+
+    @Transactional
+    public void marcarTodasLeidas() {
+        notificaciones.marcarTodasLeidas(sesiones.exigirUsuario().getIdUsuario(), CalendarioVisitas.ahora());
+    }
+
+    private Notificacion exigirPropia(Long identificador, Long cuenta) {
+        Validaciones.identificador(identificador);
+        return notificaciones.buscarPropia(identificador, cuenta).orElseThrow(ExcepcionOperacion::noEncontrado);
+    }
+}

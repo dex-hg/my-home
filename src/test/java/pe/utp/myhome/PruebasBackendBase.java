@@ -32,6 +32,7 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import pe.utp.myhome.cuenta.RepositorioRoles;
 import pe.utp.myhome.alquileres.RepositorioAlquileres;
+import pe.utp.myhome.notificaciones.RepositorioNotificaciones;
 import pe.utp.myhome.cuenta.RepositorioUsuarios;
 import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.cuenta.VerificadorDni;
@@ -60,6 +61,7 @@ public abstract class PruebasBackendBase {
     @Autowired protected RepositorioUsuarios usuarios;
     @Autowired protected RepositorioInmuebles inmuebles;
     @Autowired protected RepositorioAlquileres propuestas;
+    @Autowired protected RepositorioNotificaciones notificaciones;
     @Autowired protected RepositorioCitas citas;
     @Autowired protected RepositorioResenas resenas;
     @Autowired protected RepositorioAcreditaciones acreditaciones;
@@ -101,6 +103,7 @@ public abstract class PruebasBackendBase {
             throw new IllegalStateException("Las pruebas solo pueden limpiar una base dedicada myhome_pruebas.");
         }
         SecurityContextHolder.clearContext();
+        notificaciones.deleteAll();
         propuestas.deleteAll();
         acreditaciones.deleteAll();
         consultas.update("DELETE FROM invitaciones_administrativas");

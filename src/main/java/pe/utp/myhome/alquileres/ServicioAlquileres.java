@@ -12,6 +12,8 @@ import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.RepositorioInmuebles;
 import pe.utp.myhome.inmuebles.ServicioInmuebles;
 import pe.utp.myhome.seguridad.ServicioSesion;
+import pe.utp.myhome.notificaciones.ServicioNotificaciones;
+import pe.utp.myhome.notificaciones.TipoNotificacion;
 import pe.utp.myhome.visitas.CalendarioVisitas;
 import pe.utp.myhome.visitas.CitaVisita;
 import pe.utp.myhome.visitas.RepositorioCitas;
@@ -25,16 +27,18 @@ public class ServicioAlquileres {
     private final RepositorioUsuarios usuarios;
     private final ServicioSesion sesiones;
     private final ServicioVisitas visitas;
+    private final ServicioNotificaciones notificaciones;
 
     public ServicioAlquileres(RepositorioAlquileres propuestas, RepositorioInmuebles inmuebles,
                              RepositorioCitas citas, RepositorioUsuarios usuarios,
-                             ServicioSesion sesiones, ServicioVisitas visitas) {
+                             ServicioSesion sesiones, ServicioVisitas visitas, ServicioNotificaciones notificaciones) {
         this.propuestas = propuestas;
         this.inmuebles = inmuebles;
         this.citas = citas;
         this.usuarios = usuarios;
         this.sesiones = sesiones;
         this.visitas = visitas;
+        this.notificaciones = notificaciones;
     }
 
     @Transactional
@@ -64,7 +68,12 @@ public class ServicioAlquileres {
                 || inmueble.getGarantiaSoles() == null || inmueble.getGarantiaSoles().signum() < 0) {
             throw ExcepcionOperacion.conflicto("El anuncio debe tener un precio y una garantía válidos antes de proponer el alquiler.");
         }
-        return propuestas.saveAndFlush(new PropuestaAlquiler(inmueble, idCita, propietario, inquilino, CalendarioVisitas.ahora()));
+        PropuestaAlquiler propuesta = propuestas.saveAndFlush(
+                new PropuestaAlquiler(inmueble, idCita, propietario, inquilino, CalendarioVisitas.ahora()));
+        notificaciones.registrar(inquilino.getIdUsuario(), TipoNotificacion.PROPUESTA_RECIBIDA, propuesta.getIdPropuesta(),
+                propietario.getNombreCompleto() + " te ha propuesto el alquiler de " + propuesta.getTituloInmueble()
+                        + ". Revisa los importes y responde.");
+        return propuesta;
     }
 
     @Transactional
@@ -87,6 +96,9 @@ public class ServicioAlquileres {
         inmueble.marcarAlquilado();
         visitas.cancelarPorAlquiler(inmueble.getIdInmueble(), propuesta.getIdCita(), inquilino.getIdUsuario());
         propuestas.saveAndFlush(propuesta);
+        notificaciones.atenderPropuesta(idPropuesta);
+        notificaciones.registrar(propuesta.getIdPropietario(), TipoNotificacion.PROPUESTA_ACEPTADA, idPropuesta,
+                propuesta.getNombreInquilino() + " confirmó el alquiler de " + propuesta.getTituloInmueble() + ".");
     }
 
     @Transactional
@@ -98,6 +110,9 @@ public class ServicioAlquileres {
         if (PropuestaAlquiler.RECHAZADA.equals(propuesta.getEstado())) { return; }
         exigirPendiente(propuesta);
         propuesta.resolver(PropuestaAlquiler.RECHAZADA, CalendarioVisitas.ahora());
+        notificaciones.atenderPropuesta(idPropuesta);
+        notificaciones.registrar(propuesta.getIdPropietario(), TipoNotificacion.PROPUESTA_RECHAZADA, idPropuesta,
+                propuesta.getNombreInquilino() + " rechazó la propuesta para " + propuesta.getTituloInmueble() + ".");
     }
 
     @Transactional
@@ -109,6 +124,8 @@ public class ServicioAlquileres {
         if (PropuestaAlquiler.RETIRADA.equals(propuesta.getEstado())) { return; }
         exigirPendiente(propuesta);
         propuesta.resolver(PropuestaAlquiler.RETIRADA, CalendarioVisitas.ahora());
+        notificaciones.registrar(propuesta.getIdInquilino(), TipoNotificacion.PROPUESTA_RETIRADA, idPropuesta,
+                propuesta.getNombrePropietario() + " retiró la propuesta para " + propuesta.getTituloInmueble() + ".");
     }
 
     @Transactional(readOnly = true)

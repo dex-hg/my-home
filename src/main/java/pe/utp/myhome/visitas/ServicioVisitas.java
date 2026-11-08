@@ -20,6 +20,8 @@ import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.RepositorioInmuebles;
 import pe.utp.myhome.inmuebles.ServicioInmuebles;
 import pe.utp.myhome.seguridad.ServicioSesion;
+import pe.utp.myhome.notificaciones.ServicioNotificaciones;
+import pe.utp.myhome.notificaciones.TipoNotificacion;
 
 @Service
 public class ServicioVisitas {
@@ -27,13 +29,15 @@ public class ServicioVisitas {
     private final RepositorioInmuebles inmuebles;
     private final RepositorioUsuarios usuarios;
     private final ServicioSesion sesiones;
+    private final ServicioNotificaciones notificaciones;
 
     public ServicioVisitas(RepositorioCitas citas, RepositorioInmuebles inmuebles, RepositorioUsuarios usuarios,
-                           ServicioSesion sesiones) {
+                           ServicioSesion sesiones, ServicioNotificaciones notificaciones) {
         this.citas = citas;
         this.inmuebles = inmuebles;
         this.usuarios = usuarios;
         this.sesiones = sesiones;
+        this.notificaciones = notificaciones;
     }
 
     public record TurnoDisponible(String valor, String etiqueta) { }
@@ -114,7 +118,14 @@ public class ServicioVisitas {
         OffsetDateTime ahora = CalendarioVisitas.ahora();
         citas.findByIdInmuebleAndEstadoCitaAndInicioVisitaAfter(idInmueble, CitaVisita.CONFIRMADA, ahora)
                 .stream().filter(cita -> !cita.getIdCita().equals(idCitaElegida))
-                .forEach(cita -> cita.cancelar(idConfirmador, ahora, CitaVisita.INMUEBLE_ALQUILADO));
+                .forEach(cita -> {
+                    cita.cancelar(idConfirmador, ahora, CitaVisita.INMUEBLE_ALQUILADO);
+                    if (cita.getIdInquilino() != null) {
+                        notificaciones.registrar(cita.getIdInquilino(), TipoNotificacion.VISITA_CANCELADA_POR_ALQUILER,
+                                cita.getIdCita(), "Tu visita a " + cita.getTituloInmueble()
+                                        + " fue cancelada porque se confirmó el alquiler. El registro y el motivo se conservan en Mis visitas.");
+                    }
+                });
     }
 
     @Transactional(readOnly = true)

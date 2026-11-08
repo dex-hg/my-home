@@ -30,7 +30,7 @@ class MigracionesPostgresqlTest {
                 .target(MigrationVersion.fromVersion("4")).load();
         assertThat(validacion.migrate().migrationsExecuted).isEqualTo(1);
         Flyway migrador = migrador(url);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(2);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(3);
         try (Connection conexion = conexion(url)) {
             assertThat(numero(conexion, "SELECT count(*) FROM usuarios")).isEqualTo(4);
             assertThat(numero(conexion, "SELECT count(*) FROM inmuebles")).isEqualTo(1);
@@ -47,6 +47,7 @@ class MigracionesPostgresqlTest {
             assertThat(texto(conexion, "SELECT motivo_rechazo FROM inmuebles WHERE id_inmueble=201")).isNull();
             assertThat(texto(conexion, "SELECT estado_disponibilidad FROM inmuebles WHERE id_inmueble=201")).isEqualTo("DISPONIBLE");
             assertThat(numero(conexion, "SELECT count(*) FROM propuestas_alquiler")).isZero();
+            assertThat(numero(conexion, "SELECT count(*) FROM notificaciones")).isZero();
             assertThat(numero(conexion, "SELECT count(*) FROM pg_indexes WHERE indexname='uq_myhome_alquiler_vigente'")).isEqualTo(1);
             assertThat(numero(conexion, "SELECT count(*) FROM invitaciones_administrativas")).isZero();
             assertThat(numero(conexion, "SELECT count(*) FROM pg_indexes WHERE indexname='uq_myhome_invitacion_pendiente'")).isEqualTo(1);
@@ -86,13 +87,46 @@ class MigracionesPostgresqlTest {
         }
     }
 
+    @Test
+    void notificaPropuestasYaPendientesSinRepetirAvisosDelHistorial() throws Exception {
+        String url = System.getenv("MYHOME_LEGADO_URL").replace("myhome_legado_pruebas", "myhome_notificaciones_pruebas");
+        prepararLegado(url, false);
+        Flyway.configure().dataSource(url, "auditor_pruebas", "").baselineOnMigrate(true).baselineVersion("0")
+                .target(MigrationVersion.fromVersion("6")).load().migrate();
+        try (Connection conexion = conexion(url); var sentencia = conexion.createStatement()) {
+            sentencia.execute("UPDATE citas_visita SET id_inquilino=101, estado_cita='CONFIRMADA' WHERE id_cita=301");
+            sentencia.execute("""
+                    INSERT INTO propuestas_alquiler(id_propuesta,id_inmueble,id_cita,id_propietario,id_inquilino,
+                        titulo_inmueble,nombre_propietario,nombre_inquilino,precio_mensual_soles,garantia_soles,
+                        estado,fecha_propuesta,fecha_respuesta)
+                    VALUES (501,201,301,102,101,'Título heredado','Propietario ficticio','Inquilino ficticio',1000,1000,
+                        'PENDIENTE',CURRENT_TIMESTAMP,NULL),
+                        (502,201,301,102,101,'Título heredado','Propietario ficticio','Inquilino ficticio',1000,1000,
+                        'RECHAZADA',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
+                    """);
+        }
+        Flyway migrador = migrador(url);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(1);
+        try (Connection conexion = conexion(url)) {
+            assertThat(numero(conexion, "SELECT count(*) FROM notificaciones")).isEqualTo(1);
+            assertThat(numero(conexion, "SELECT id_destinatario FROM notificaciones")).isEqualTo(101);
+            assertThat(numero(conexion, "SELECT id_referencia FROM notificaciones")).isEqualTo(501);
+            assertThat(texto(conexion, "SELECT tipo FROM notificaciones")).isEqualTo("PROPUESTA_RECIBIDA");
+            assertThat(numero(conexion, "SELECT count(*) FROM notificaciones WHERE fecha_lectura IS NULL")).isEqualTo(1);
+            assertThat(numero(conexion, "SELECT count(*) FROM propuestas_alquiler")).isEqualTo(2);
+            assertThat(texto(conexion, "SELECT estado FROM propuestas_alquiler WHERE id_propuesta=501")).isEqualTo("PENDIENTE");
+            assertThat(migrador.migrate().migrationsExecuted).isZero();
+            assertThat(numero(conexion, "SELECT count(*) FROM notificaciones")).isEqualTo(1);
+        }
+    }
+
     private Flyway migrador(String url) {
         return Flyway.configure().dataSource(url, "auditor_pruebas", "")
                 .baselineOnMigrate(true).baselineVersion("0").load();
     }
 
     private Connection conexion(String url) throws Exception {
-        if (!url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/myhome_(legado|conflicto)_pruebas")) {
+        if (!url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/myhome_(legado|conflicto|notificaciones)_pruebas")) {
             throw new IllegalArgumentException("Solo se admiten las bases temporales del verificador.");
         }
         return DriverManager.getConnection(url, "auditor_pruebas", "");
