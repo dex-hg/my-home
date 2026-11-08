@@ -46,6 +46,8 @@ public class ConfiguracionSeguridad {
                         .requestMatchers(HttpMethod.POST, "/registro", "/login", "/activar-acceso").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/publicar").hasRole("PROPIETARIO")
+                        .requestMatchers(HttpMethod.POST, "/alquileres/proponer", "/alquileres/retirar").hasRole("PROPIETARIO")
+                        .requestMatchers(HttpMethod.POST, "/alquileres/aceptar", "/alquileres/rechazar").authenticated()
                         .requestMatchers(HttpMethod.POST, "/visitas/agendar", "/visitas/cancelar", "/resenas/publicar").authenticated()
                         .requestMatchers("/logout", "/cuenta/contrasena").authenticated()
                         .anyRequest().denyAll())

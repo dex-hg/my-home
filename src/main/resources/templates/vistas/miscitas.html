@@ -8,6 +8,8 @@
         <a href="/?vista=buscar" class="btn btn-outline-primary">Explorar inmuebles</a>
     </header>
 
+    <th:block th:replace="~{fragmentos/alquileres :: propuestas(false)}"></th:block>
+
     <section class="mt-3">
         <h2 class="h5">Próximas visitas</h2>
         <p th:if="${#lists.isEmpty(misCitasActivas)}" class="estado-vacio">No tienes visitas próximas.</p>

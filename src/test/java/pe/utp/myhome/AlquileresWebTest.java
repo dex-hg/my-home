@@ -1,0 +1,133 @@
+package pe.utp.myhome;
+
+import java.nio.charset.StandardCharsets;
+import java.time.DayOfWeek;
+import java.time.temporal.TemporalAdjusters;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import pe.utp.myhome.alquileres.ServicioAlquileres;
+import pe.utp.myhome.cuenta.Usuario;
+import pe.utp.myhome.inmuebles.Inmueble;
+import pe.utp.myhome.visitas.CalendarioVisitas;
+import pe.utp.myhome.visitas.CitaVisita;
+import pe.utp.myhome.visitas.DatosReserva;
+import pe.utp.myhome.visitas.ServicioVisitas;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+class AlquileresWebTest extends PruebasBackendBase {
+    @Autowired private ServicioAlquileres alquileres;
+    @Autowired private ServicioVisitas visitas;
+    private Usuario propietario;
+    private Usuario inquilino;
+    private Usuario ajeno;
+    private Inmueble inmueble;
+    private CitaVisita cita;
+
+    @BeforeEach
+    void prepararRecorrido() {
+        propietario = cuenta("Propietario de la propuesta privada", "PROPIETARIO");
+        inquilino = cuenta("Inquilino de la propuesta privada", "INQUILINO");
+        ajeno = cuenta("Usuario ajeno", "INQUILINO");
+        inmueble = propiedad(propietario);
+        actuarComo(inquilino);
+        String turno = CalendarioVisitas.ahora().with(TemporalAdjusters.next(DayOfWeek.SATURDAY))
+                .withHour(10).withMinute(30).withSecond(0).withNano(0).toString();
+        cita = visitas.reservar(new DatosReserva(inmueble.getIdInmueble(), "999111222", turno, "No", "No", 0, "No", 0));
+    }
+
+    @Test
+    void propietarioEInquilinoCompletanElRecorridoDesdeSusPaneles() throws Exception {
+        String agenda = pagina("agenda", propietario);
+        assertThat(agenda).contains("Proponer alquiler", "Enviar propuesta al inquilino", "versionInmueble");
+        navegador.perform(post("/alquileres/proponer").with(como(propietario)).header("Origin", "http://localhost")
+                        .param("idCita", cita.getIdCita().toString()).param("versionInmueble", inmueble.getVersion().toString()))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/?vista=agenda#propuestas-alquiler"));
+        var propuesta = propuestas.findAll().getFirst();
+        assertThat(pagina("agenda", propietario)).contains("Pendiente de respuesta del inquilino", "Retirar propuesta")
+                .doesNotContain("Enviar propuesta al inquilino");
+        assertThat(pagina("miscitas", inquilino)).contains("Propietario de la propuesta privada", "1,000.00", "Confirmar alquiler por estos importes");
+        navegador.perform(post("/alquileres/aceptar").with(como(inquilino)).header("Origin", "http://localhost")
+                        .param("idPropuesta", propuesta.getIdPropuesta().toString()))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/?vista=miscitas#propuestas-alquiler"));
+        assertThat(pagina("miscitas", inquilino)).contains("Alquiler confirmado por ambas partes")
+                .doesNotContain("Confirmar alquiler por estos importes");
+        assertThat(pagina("agenda", propietario)).contains("Alquiler confirmado por ambas partes").doesNotContain("Retirar propuesta");
+        assertThat(pagina("publicar", propietario)).contains("Alquilado · sin nuevas visitas");
+        String enlace = "/?vista=buscar&inmueble=" + inmueble.getIdInmueble();
+        String catalogo = navegador.perform(get(enlace)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(catalogo).contains("El anuncio ya no está disponible en esta búsqueda.");
+    }
+
+    @Test
+    void noExponePropuestasAUsuariosAjenosNiPermiteResolverlas() throws Exception {
+        actuarComo(propietario);
+        var propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion());
+        assertThat(pagina("miscitas", ajeno)).contains("Todavía no has recibido propuestas de alquiler.")
+                .doesNotContain("Propietario de la propuesta privada", "Inquilino de la propuesta privada", "idPropuesta");
+        for (String accion : new String[]{"aceptar", "rechazar"}) {
+            navegador.perform(post("/alquileres/" + accion).with(como(ajeno)).header("Origin", "http://localhost")
+                            .param("idPropuesta", propuesta.getIdPropuesta().toString()))
+                    .andExpect(status().isForbidden());
+        }
+        navegador.perform(post("/alquileres/retirar").with(como(ajeno)).header("Origin", "http://localhost")
+                        .param("idPropuesta", propuesta.getIdPropuesta().toString()))
+                .andExpect(status().isForbidden());
+        assertThat(propuestas.findById(propuesta.getIdPropuesta()).orElseThrow().isPendiente()).isTrue();
+    }
+
+    @Test
+    void formulariosRechazanIdentidadesImportesYCamposRepetidos() throws Exception {
+        navegador.perform(post("/alquileres/proponer").with(como(inquilino)).header("Origin", "http://localhost")
+                        .param("idCita", cita.getIdCita().toString()).param("versionInmueble", inmueble.getVersion().toString()))
+                .andExpect(status().isForbidden());
+        for (String campo : new String[]{"idInquilino", "idPropietario", "precioMensualSoles", "garantiaSoles", "estado"}) {
+            navegador.perform(post("/alquileres/proponer").with(como(propietario)).header("Origin", "http://localhost")
+                            .param("idCita", cita.getIdCita().toString()).param("versionInmueble", inmueble.getVersion().toString())
+                            .param(campo, "1"))
+                    .andExpect(status().isBadRequest());
+        }
+        navegador.perform(post("/alquileres/proponer").with(como(propietario)).header("Origin", "http://localhost")
+                        .param("idCita", cita.getIdCita().toString(), cita.getIdCita().toString())
+                        .param("versionInmueble", inmueble.getVersion().toString()))
+                .andExpect(status().isBadRequest());
+        assertThat(propuestas.count()).isZero();
+    }
+
+    @Test
+    void accionesRequierenProteccionDeSolicitudYNoSeEjecutanPorGet() throws Exception {
+        navegador.perform(post("/alquileres/proponer").with(como(propietario))
+                        .param("idCita", cita.getIdCita().toString()).param("versionInmueble", inmueble.getVersion().toString()))
+                .andExpect(status().isForbidden());
+        actuarComo(propietario);
+        var propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion());
+        for (String accion : new String[]{"aceptar", "rechazar", "retirar"}) {
+            navegador.perform(get("/alquileres/" + accion).with(como(inquilino))
+                            .param("idPropuesta", propuesta.getIdPropuesta().toString()))
+                    .andExpect(status().isForbidden());
+        }
+        navegador.perform(post("/alquileres/aceptar").with(como(inquilino)).header("Origin", "https://otro.invalid")
+                        .param("idPropuesta", propuesta.getIdPropuesta().toString()))
+                .andExpect(status().isForbidden());
+        assertThat(propuestas.findById(propuesta.getIdPropuesta()).orElseThrow().isPendiente()).isTrue();
+    }
+
+    @Test
+    void elErrorDeNegocioVuelveAlPanelConUnMensaje() throws Exception {
+        actuarComo(propietario);
+        var propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion());
+        alquileres.retirar(propuesta.getIdPropuesta());
+        navegador.perform(post("/alquileres/aceptar").with(como(inquilino)).header("Origin", "http://localhost")
+                        .header("Accept", "text/html").param("idPropuesta", propuesta.getIdPropuesta().toString()))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/?vista=miscitas#propuestas-alquiler"))
+                .andExpect(flash().attribute("mensajeError", "Esta propuesta ya fue resuelta. Actualiza la página."));
+    }
+
+    private String pagina(String vista, Usuario usuario) throws Exception {
+        return navegador.perform(get("/").param("vista", vista).with(como(usuario)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+}

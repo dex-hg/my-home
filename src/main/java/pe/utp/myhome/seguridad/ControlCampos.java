@@ -9,25 +9,30 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
+import static java.util.Map.entry;
 
 @Component
 public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
-    private static final Map<String, Set<String>> CAMPOS = Map.of(
-            "/activar-acceso", Set.of("token", "nombreCompleto", "dni", "contrasena", "confirmacion"),
-            "/admin/invitaciones", Set.of("correo"),
-            "/admin/invitaciones/revocar", Set.of("idInvitacion"),
-            "/cuenta/contrasena", Set.of("actual", "nueva", "confirmacion"),
-            "/registro", Set.of("nombreCompleto", "correo", "password", "dni", "rol", "regreso"),
-            "/publicar", Set.of("titulo", "zonaSjl", "direccionReferencia", "precioMensualSoles", "garantiaSoles",
+    private static final Map<String, Set<String>> CAMPOS = Map.ofEntries(
+            entry("/activar-acceso", Set.of("token", "nombreCompleto", "dni", "contrasena", "confirmacion")),
+            entry("/admin/invitaciones", Set.of("correo")),
+            entry("/admin/invitaciones/revocar", Set.of("idInvitacion")),
+            entry("/cuenta/contrasena", Set.of("actual", "nueva", "confirmacion")),
+            entry("/registro", Set.of("nombreCompleto", "correo", "password", "dni", "rol", "regreso")),
+            entry("/alquileres/proponer", Set.of("idCita", "versionInmueble")),
+            entry("/alquileres/aceptar", Set.of("idPropuesta")),
+            entry("/alquileres/rechazar", Set.of("idPropuesta")),
+            entry("/alquileres/retirar", Set.of("idPropuesta")),
+            entry("/publicar", Set.of("titulo", "zonaSjl", "direccionReferencia", "precioMensualSoles", "garantiaSoles",
                     "areaM2", "habitaciones", "propietarioNombre", "tipoAcreditacion", "codigoDocumento",
                     "perfilFamiliar", "cantidadMaxHijos", "cantidadMaxMascotas", "especiePermitida",
-                    "tipoOperacion", "imagenUrl", "reglaAreasComunes"),
-            "/visitas/agendar", Set.of("idInmueble", "tituloInmueble", "direccionInmueble", "nombreInquilino",
+                    "tipoOperacion", "imagenUrl", "reglaAreasComunes")),
+            entry("/visitas/agendar", Set.of("idInmueble", "tituloInmueble", "direccionInmueble", "nombreInquilino",
                     "dniInquilino", "telefonoInquilino", "fechaHoraVisita", "conPareja", "tieneHijos",
-                    "cantidadHijosCita", "tieneMascotas", "cantidadMascotasCita", "regreso"),
-            "/resenas/publicar", Set.of("idInmueble", "tituloInmueble", "nombreAutor", "codigoContratoCerrado",
+                    "cantidadHijosCita", "tieneMascotas", "cantidadMascotasCita", "regreso")),
+            entry("/resenas/publicar", Set.of("idInmueble", "tituloInmueble", "nombreAutor", "codigoContratoCerrado",
                     "ptsComunicacion", "ptsVeracidadFotos", "ptsTratoMascotas", "ptsInstalaciones",
-                    "ptsSeguridadRuidoSjl", "ptsCumplimiento", "comentario", "regreso"));
+                    "ptsSeguridadRuidoSjl", "ptsCumplimiento", "comentario", "regreso")));
 
     @Override
     public void addInterceptors(InterceptorRegistry registro) { registro.addInterceptor(this); }

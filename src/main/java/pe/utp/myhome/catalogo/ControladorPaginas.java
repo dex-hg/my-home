@@ -10,6 +10,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import pe.utp.myhome.alquileres.ServicioAlquileres;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.inmuebles.DatosInmuebleVista;
@@ -30,15 +31,18 @@ public class ControladorPaginas {
     private final ServicioResenas resenas;
     private final ServicioSesion sesiones;
     private final PreparadorMesa mesa;
+    private final ServicioAlquileres alquileres;
 
     public ControladorPaginas(ServicioCatalogo catalogo, ServicioInmuebles inmuebles, ServicioVisitas visitas,
-                            ServicioResenas resenas, ServicioSesion sesiones, PreparadorMesa mesa) {
+                            ServicioResenas resenas, ServicioSesion sesiones, PreparadorMesa mesa,
+                            ServicioAlquileres alquileres) {
         this.catalogo = catalogo;
         this.inmuebles = inmuebles;
         this.visitas = visitas;
         this.resenas = resenas;
         this.sesiones = sesiones;
         this.mesa = mesa;
+        this.alquileres = alquileres;
     }
 
     @GetMapping("/")
@@ -176,6 +180,7 @@ public class ControladorPaginas {
         Long cuenta = usuario.getIdUsuario();
         modelo.addAttribute("ahora", ahora);
         if ("miscitas".equals(vista)) {
+            modelo.addAttribute("propuestasAlquiler", alquileres.listarRecibidas());
             List<CitaVisita> propias = visitas.listarPropias();
             List<CitaVisita> activas = activas(propias, ahora);
             modelo.addAttribute("misCitasActivas", activas);
@@ -191,6 +196,16 @@ public class ControladorPaginas {
                 modelo.addAttribute("citasActivas", activas);
                 modelo.addAttribute("citasHistorial", agenda.stream().filter(cita -> !cita.estaActiva(ahora)).toList());
                 modelo.addAttribute("cantidadCitasAgenda", activas.size());
+                if ("agenda".equals(vista)) {
+                    var propuestas = alquileres.listarEnviadas();
+                    modelo.addAttribute("propuestasAlquiler", propuestas);
+                    Set<Long> ocupados = propuestas.stream().filter(propuesta -> propuesta.isPendiente() || propuesta.isAceptada())
+                            .map(propuesta -> propuesta.getIdInmueble()).collect(Collectors.toSet());
+                    var disponibles = inmuebles.listarParaCuenta().stream().filter(ServicioInmuebles::habilitadoParaVisitas)
+                            .filter(inmueble -> !ocupados.contains(inmueble.getIdInmueble()))
+                            .collect(Collectors.toMap(Inmueble::getIdInmueble, DatosInmuebleVista::new));
+                    modelo.addAttribute("inmueblesParaAlquiler", disponibles);
+                }
             } else {
                 modelo.addAttribute("cantidadCitasAgenda", visitas.contarAgendaActiva(cuenta, ahora));
             }

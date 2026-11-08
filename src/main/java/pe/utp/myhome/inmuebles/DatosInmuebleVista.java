@@ -24,6 +24,8 @@ public final class DatosInmuebleVista {
         return ServicioInmuebles.aprobado(inmueble) && inmueble.getIdPropietario() != null ? inmueble.getLongitud() : null;
     }
     @JsonIgnore public String getTipoOperacion() { return inmueble.getTipoOperacion(); }
+    @JsonIgnore public Long getVersion() { return inmueble.getVersion(); }
+    @JsonIgnore public boolean isAlquilado() { return Inmueble.ALQUILADO.equals(inmueble.getEstadoDisponibilidad()); }
     @JsonIgnore public boolean isVisitable() { return ServicioInmuebles.habilitadoParaVisitas(inmueble); }
     @JsonIgnore public boolean isVerificado() { return ServicioInmuebles.aprobado(inmueble); }
     @JsonIgnore public boolean isRechazado() { return Inmueble.RECHAZADO.equals(inmueble.getSelloVerificacion()); }

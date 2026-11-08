@@ -164,6 +164,7 @@
                             <span class="badge text-wrap text-start"
                                   th:classappend="${item.verificado ? 'text-bg-success' : (item.rechazado ? 'text-bg-danger' : 'text-bg-warning')}"
                                   th:text="${item.estadoRevision}"></span>
+                            <span th:if="${item.alquilado}" class="badge text-bg-secondary">Alquilado · sin nuevas visitas</span>
                             <p th:if="${item.rechazado}" class="w-100 mb-0 text-break">
                                 <strong class="d-block">Motivo del rechazo</strong>
                                 <span th:text="${item.motivoRechazo ?: 'Sin motivo registrado.'}"></span>
