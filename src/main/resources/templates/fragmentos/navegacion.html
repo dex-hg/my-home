@@ -36,6 +36,12 @@
                     <a class="nav-link" href="/?vista=admin" th:classappend="${vistaActiva == 'admin' ? 'active' : ''}"
                        th:attr="aria-current=${vistaActiva == 'admin' ? 'page' : null}">Mesa de validación</a>
                 </li>
+                <li class="nav-item" th:if="${usuarioActual != null}">
+                    <a class="nav-link" href="/?vista=notificaciones" th:classappend="${vistaActiva == 'notificaciones' ? 'active' : ''}"
+                       th:attr="aria-current=${vistaActiva == 'notificaciones' ? 'page' : null},aria-label=|Notificaciones: ${cantidadNotificacionesSinLeer} sin leer|">
+                        Avisos <span class="cuenta-nav" aria-hidden="true" th:if="${cantidadNotificacionesSinLeer > 0}" th:text="${cantidadNotificacionesSinLeer}"></span>
+                    </a>
+                </li>
                 <li class="nav-item" th:if="${usuarioActual == null or vistaActiva == 'nosotros'}">
                     <a class="nav-link" href="/?vista=nosotros" th:classappend="${vistaActiva == 'nosotros' ? 'active' : ''}"
                        th:attr="aria-current=${vistaActiva == 'nosotros' ? 'page' : null}">Cómo funciona</a>

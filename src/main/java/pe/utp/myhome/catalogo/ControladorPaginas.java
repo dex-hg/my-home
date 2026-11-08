@@ -11,6 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import pe.utp.myhome.alquileres.ServicioAlquileres;
+import pe.utp.myhome.notificaciones.ServicioNotificaciones;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.inmuebles.DatosInmuebleVista;
@@ -32,10 +33,11 @@ public class ControladorPaginas {
     private final ServicioSesion sesiones;
     private final PreparadorMesa mesa;
     private final ServicioAlquileres alquileres;
+    private final ServicioNotificaciones notificaciones;
 
     public ControladorPaginas(ServicioCatalogo catalogo, ServicioInmuebles inmuebles, ServicioVisitas visitas,
                             ServicioResenas resenas, ServicioSesion sesiones, PreparadorMesa mesa,
-                            ServicioAlquileres alquileres) {
+                            ServicioAlquileres alquileres, ServicioNotificaciones notificaciones) {
         this.catalogo = catalogo;
         this.inmuebles = inmuebles;
         this.visitas = visitas;
@@ -43,6 +45,7 @@ public class ControladorPaginas {
         this.sesiones = sesiones;
         this.mesa = mesa;
         this.alquileres = alquileres;
+        this.notificaciones = notificaciones;
     }
 
     @GetMapping("/")
@@ -60,19 +63,22 @@ public class ControladorPaginas {
                          @RequestParam(required = false) String regreso,
                          @RequestParam(name = "inmueble", required = false) Long inmuebleObjetivo,
                          @RequestParam(required = false) String accion,
+                         @RequestParam(defaultValue = "1") int pagina,
+                         @RequestParam(defaultValue = "false") boolean soloNoLeidas,
                          @RequestParam(required = false) String msg,
                          @RequestParam(required = false) String err, HttpServletRequest solicitud, Model modelo) {
-        if (!Set.of("inicio", "buscar", "publicar", "agenda", "miscitas", "admin", "cuenta", "login", "registro", "nosotros").contains(vista)) {
+        if (!Set.of("inicio", "buscar", "publicar", "agenda", "miscitas", "admin", "cuenta", "login", "registro", "nosotros", "notificaciones").contains(vista)) {
             throw ExcepcionOperacion.noEncontrado();
         }
         Usuario usuario = sesiones.actual();
-        if (Set.of("publicar", "agenda", "miscitas", "admin", "cuenta").contains(vista) && usuario == null) {
+        if (Set.of("publicar", "agenda", "miscitas", "admin", "cuenta", "notificaciones").contains(vista) && usuario == null) {
             return "redirect:/?vista=login";
         }
         if (Set.of("publicar", "agenda").contains(vista)) { sesiones.exigirRol("PROPIETARIO"); }
         if ("admin".equals(vista)) { sesiones.exigirRol("ADMIN"); }
         modelo.addAttribute("vistaActiva", vista);
         modelo.addAttribute("usuarioActual", usuario);
+        modelo.addAttribute("cantidadNotificacionesSinLeer", usuario == null ? 0 : notificaciones.contarSinLeer());
         if (!modelo.containsAttribute("mensajeExito")) { modelo.addAttribute("mensajeExito", msg); }
         if (!modelo.containsAttribute("mensajeError")) { modelo.addAttribute("mensajeError", err); }
         OffsetDateTime ahora = CalendarioVisitas.ahora();
@@ -108,6 +114,9 @@ public class ControladorPaginas {
             modelo.addAttribute("urlSinFiltros", RutasCatalogo.sinFiltros(busqueda));
             modelo.addAttribute("filtrosActivos", RutasCatalogo.filtrosActivos(busqueda));
             prepararBusqueda(filtrados, usuario, inmuebleObjetivo, accion, mapa, ahora, modelo);
+        } else if ("notificaciones".equals(vista)) {
+            modelo.addAttribute("bandejaNotificaciones", notificaciones.listar(pagina, soloNoLeidas));
+            modelo.addAttribute("soloNoLeidas", soloNoLeidas);
         } else if ("admin".equals(vista)) {
             mesa.preparar(solicitud.getParameter("seccion"), solicitud.getParameter("estado"),
                     solicitud.getParameter("consulta"), ahora, modelo);

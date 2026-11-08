@@ -1,0 +1,56 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'notificaciones'}" class="marco pagina">
+    <header class="encabezado-pagina">
+        <p class="etiqueta">TU CUENTA</p>
+        <h1 class="titulo-editorial titulo-pagina">Notificaciones</h1>
+        <p>Revisa las novedades de tus propuestas y visitas. Los horarios se muestran en hora de Lima.</p>
+    </header>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <nav class="d-flex flex-wrap gap-2" aria-label="Filtrar notificaciones">
+            <a th:href="@{/(vista='notificaciones')}" class="btn btn-sm"
+               th:classappend="${soloNoLeidas ? 'btn-outline-secondary' : 'btn-primary'}"
+               th:attr="aria-current=${!soloNoLeidas ? 'page' : null}">Todas</a>
+            <a th:href="@{/(vista='notificaciones',soloNoLeidas=true)}" class="btn btn-sm"
+               th:classappend="${soloNoLeidas ? 'btn-primary' : 'btn-outline-secondary'}"
+               th:attr="aria-current=${soloNoLeidas ? 'page' : null}">Sin leer</a>
+        </nav>
+        <form th:if="${cantidadNotificacionesSinLeer > 0}" method="post" th:action="@{/notificaciones/leer-todas}">
+            <input type="hidden" name="soloNoLeidas" th:value="${soloNoLeidas}">
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Marcar todas como leídas</button>
+        </form>
+    </div>
+    <p th:if="${bandejaNotificaciones.empty}" class="estado-vacio"
+       th:text="${soloNoLeidas ? 'No tienes notificaciones sin leer.' : 'Tu bandeja está vacía. Aquí aparecerán las novedades de tus propuestas y visitas.'}"></p>
+    <ol th:unless="${bandejaNotificaciones.empty}" class="list-unstyled d-grid gap-3" aria-label="Notificaciones recibidas">
+        <li th:each="aviso : ${bandejaNotificaciones.content}">
+            <article class="superficie p-3 p-md-4" th:attr="aria-labelledby=|notificacion-${aviso.idNotificacion}|">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <h2 class="h5 mb-0" th:id="|notificacion-${aviso.idNotificacion}|" th:text="${aviso.titulo}"></h2>
+                    <span class="badge" th:classappend="${aviso.leida ? 'text-bg-secondary' : 'text-bg-warning'}"
+                          th:text="${aviso.leida ? 'Leída' : 'Sin leer'}"></span>
+                </div>
+                <p class="small text-body-secondary mt-2 mb-2"><time th:datetime="${aviso.fechaCreacion}" th:text="${aviso.fechaVisible}"></time></p>
+                <p class="text-break" th:text="${aviso.contenido}"></p>
+                <div class="d-flex flex-wrap gap-2">
+                    <form method="post" th:action="@{/notificaciones/abrir}">
+                        <input type="hidden" name="idNotificacion" th:value="${aviso.idNotificacion}">
+                        <button type="submit" class="btn btn-sm btn-primary" th:text="${aviso.textoAccion}"></button>
+                    </form>
+                    <form th:unless="${aviso.leida}" method="post" th:action="@{/notificaciones/leer}">
+                        <input type="hidden" name="idNotificacion" th:value="${aviso.idNotificacion}">
+                        <input type="hidden" name="soloNoLeidas" th:value="${soloNoLeidas}">
+                        <input type="hidden" name="pagina" th:value="${bandejaNotificaciones.number + 1}">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Marcar como leída</button>
+                    </form>
+                </div>
+            </article>
+        </li>
+    </ol>
+    <nav th:if="${bandejaNotificaciones.totalPages > 1}" class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4"
+         aria-label="Páginas de notificaciones">
+        <a th:if="${bandejaNotificaciones.hasPrevious()}" class="btn btn-sm btn-outline-secondary"
+           th:href="@{/(vista='notificaciones',soloNoLeidas=${soloNoLeidas},pagina=${bandejaNotificaciones.number})}">Anterior</a>
+        <span class="small" th:text="|Página ${bandejaNotificaciones.number + 1} de ${bandejaNotificaciones.totalPages}|"></span>
+        <a th:if="${bandejaNotificaciones.hasNext()}" class="btn btn-sm btn-outline-secondary"
+           th:href="@{/(vista='notificaciones',soloNoLeidas=${soloNoLeidas},pagina=${bandejaNotificaciones.number + 2})}">Siguiente</a>
+    </nav>
+</div>
