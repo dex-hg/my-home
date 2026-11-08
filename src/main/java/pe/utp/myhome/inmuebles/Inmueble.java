@@ -7,6 +7,8 @@ import java.util.Locale;
 @Entity
 @Table(name = "inmuebles")
 public class Inmueble {
+    public static final String DISPONIBLE = "DISPONIBLE";
+    public static final String ALQUILADO = "ALQUILADO";
     static final String PERFIL_SIN_HIJOS = "Pareja o persona sola";
     static final String PERFIL_FAMILIAR = "Familia con hijos, pareja o persona sola";
     static final String APROBADO = "APROBADO";
@@ -42,6 +44,8 @@ public class Inmueble {
     private String tipoAcreditacion;
     private String codigoDocumento;
     private String selloVerificacion;
+    @Column(name = "estado_disponibilidad", nullable = false, length = 20)
+    private String estadoDisponibilidad = DISPONIBLE;
     @Column(length = LONGITUD_MOTIVO_RECHAZO)
     private String motivoRechazo;
     private String perfilFamiliar;
@@ -114,6 +118,9 @@ public class Inmueble {
     public java.time.OffsetDateTime getFechaRevision() { return fechaRevision; }
     public void setFechaRevision(java.time.OffsetDateTime fechaRevision) { this.fechaRevision = fechaRevision; }
     public Long getVersion() { return version; }
+    public String getEstadoDisponibilidad() { return estadoDisponibilidad; }
+    public boolean estaDisponible() { return DISPONIBLE.equals(estadoDisponibilidad); }
+    public void marcarAlquilado() { estadoDisponibilidad = ALQUILADO; }
 
     public Long getIdInmueble() { return idInmueble; }
     public void setIdInmueble(Long idInmueble) { this.idInmueble = idInmueble; }

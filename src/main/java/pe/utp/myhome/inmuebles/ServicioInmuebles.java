@@ -154,7 +154,7 @@ public class ServicioInmuebles {
     }
 
     public static boolean habilitadoParaVisitas(Inmueble inmueble) {
-        return aprobado(inmueble) && inmueble.getIdPropietario() != null;
+        return aprobado(inmueble) && inmueble.getIdPropietario() != null && inmueble.estaDisponible();
     }
 
     private BigDecimal importe(BigDecimal valor, boolean admiteCero) {

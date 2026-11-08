@@ -1,0 +1,24 @@
+package pe.utp.myhome.alquileres;
+
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface RepositorioAlquileres extends JpaRepository<PropuestaAlquiler, Long> {
+    @Query("select p.idInmueble from PropuestaAlquiler p where p.idPropuesta = :propuesta")
+    Optional<Long> buscarIdInmueble(@Param("propuesta") Long propuesta);
+
+    @Query("""
+            select p from PropuestaAlquiler p where p.idInmueble = :inmueble
+              and p.estado in ('PENDIENTE', 'ACEPTADA')
+            """)
+    Optional<PropuestaAlquiler> buscarVigente(@Param("inmueble") Long inmueble);
+
+    @Query("select p from PropuestaAlquiler p where p.idPropietario = :cuenta order by p.fechaPropuesta desc, p.idPropuesta desc")
+    List<PropuestaAlquiler> listarEnviadas(@Param("cuenta") Long cuenta);
+
+    @Query("select p from PropuestaAlquiler p where p.idInquilino = :cuenta order by p.fechaPropuesta desc, p.idPropuesta desc")
+    List<PropuestaAlquiler> listarRecibidas(@Param("cuenta") Long cuenta);
+}

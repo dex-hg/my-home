@@ -18,7 +18,8 @@ public interface RepositorioInmuebles extends JpaRepository<Inmueble, Long> {
 
     @Query("""
             select i from Inmueble i
-            where i.selloVerificacion in ('APROBADO', 'PROPIETARIO VERIFICADO', 'REPRESENTANTE AUTORIZADO', 'PENDIENTE DE VALIDACIÓN')
+            where i.estadoDisponibilidad = 'DISPONIBLE'
+              and i.selloVerificacion in ('APROBADO', 'PROPIETARIO VERIFICADO', 'REPRESENTANTE AUTORIZADO', 'PENDIENTE DE VALIDACIÓN')
             order by i.idInmueble desc
             """)
     List<Inmueble> listarPublicos();

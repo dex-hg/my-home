@@ -108,6 +108,15 @@ public class ServicioVisitas {
                 .forEach(cita -> cita.cancelar(administrador, ahora, CitaVisita.INMUEBLE_RECHAZADO));
     }
 
+    /** Comparte el bloqueo del inmueble y la transacción que confirma el alquiler. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void cancelarPorAlquiler(Long idInmueble, Long idCitaElegida, Long idConfirmador) {
+        OffsetDateTime ahora = CalendarioVisitas.ahora();
+        citas.findByIdInmuebleAndEstadoCitaAndInicioVisitaAfter(idInmueble, CitaVisita.CONFIRMADA, ahora)
+                .stream().filter(cita -> !cita.getIdCita().equals(idCitaElegida))
+                .forEach(cita -> cita.cancelar(idConfirmador, ahora, CitaVisita.INMUEBLE_ALQUILADO));
+    }
+
     @Transactional(readOnly = true)
     public Map<Long, List<TurnoDisponible>> disponibilidad(List<Inmueble> resultados, Long visitante, OffsetDateTime ahora) {
         List<Long> identificadores = resultados.stream()

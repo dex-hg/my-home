@@ -8,6 +8,7 @@ import java.time.OffsetDateTime;
 public class CitaVisita {
     public static final String CONFIRMADA = "CONFIRMADA";
     public static final String CANCELADA = "CANCELADA";
+    public static final String INMUEBLE_ALQUILADO = "INMUEBLE_ALQUILADO";
     static final String INMUEBLE_RECHAZADO = "INMUEBLE_RECHAZADO";
 
     @Id
@@ -108,6 +109,7 @@ public class CitaVisita {
 
     public String estadoVisible(OffsetDateTime ahora) {
         if (CANCELADA.equals(estadoCita)) {
+            if (INMUEBLE_ALQUILADO.equals(motivoCancelacion)) { return "Cancelada por alquiler confirmado"; }
             return INMUEBLE_RECHAZADO.equals(motivoCancelacion) ? "Cancelada por retiro del anuncio" : "Cancelada";
         }
         if (inicioVisita == null) { return "Histórica"; }

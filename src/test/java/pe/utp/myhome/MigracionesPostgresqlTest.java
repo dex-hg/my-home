@@ -30,7 +30,7 @@ class MigracionesPostgresqlTest {
                 .target(MigrationVersion.fromVersion("4")).load();
         assertThat(validacion.migrate().migrationsExecuted).isEqualTo(1);
         Flyway migrador = migrador(url);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(2);
         try (Connection conexion = conexion(url)) {
             assertThat(numero(conexion, "SELECT count(*) FROM usuarios")).isEqualTo(4);
             assertThat(numero(conexion, "SELECT count(*) FROM inmuebles")).isEqualTo(1);
@@ -45,6 +45,9 @@ class MigracionesPostgresqlTest {
             assertThat(texto(conexion, "SELECT sello_verificacion FROM inmuebles WHERE id_inmueble=201"))
                     .isEqualTo("PROPIETARIO VERIFICADO");
             assertThat(texto(conexion, "SELECT motivo_rechazo FROM inmuebles WHERE id_inmueble=201")).isNull();
+            assertThat(texto(conexion, "SELECT estado_disponibilidad FROM inmuebles WHERE id_inmueble=201")).isEqualTo("DISPONIBLE");
+            assertThat(numero(conexion, "SELECT count(*) FROM propuestas_alquiler")).isZero();
+            assertThat(numero(conexion, "SELECT count(*) FROM pg_indexes WHERE indexname='uq_myhome_alquiler_vigente'")).isEqualTo(1);
             assertThat(numero(conexion, "SELECT count(*) FROM invitaciones_administrativas")).isZero();
             assertThat(numero(conexion, "SELECT count(*) FROM pg_indexes WHERE indexname='uq_myhome_invitacion_pendiente'")).isEqualTo(1);
             assertThat(numero(conexion, "SELECT count(*) FROM citas_visita WHERE id_inquilino IS NULL")).isEqualTo(1);
