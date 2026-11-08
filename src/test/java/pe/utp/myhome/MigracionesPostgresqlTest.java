@@ -30,7 +30,7 @@ class MigracionesPostgresqlTest {
                 .target(MigrationVersion.fromVersion("4")).load();
         assertThat(validacion.migrate().migrationsExecuted).isEqualTo(1);
         Flyway migrador = migrador(url);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(3);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(4);
         try (Connection conexion = conexion(url)) {
             assertThat(numero(conexion, "SELECT count(*) FROM usuarios")).isEqualTo(4);
             assertThat(numero(conexion, "SELECT count(*) FROM inmuebles")).isEqualTo(1);
@@ -106,7 +106,7 @@ class MigracionesPostgresqlTest {
                     """);
         }
         Flyway migrador = migrador(url);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(2);
         try (Connection conexion = conexion(url)) {
             assertThat(numero(conexion, "SELECT count(*) FROM notificaciones")).isEqualTo(1);
             assertThat(numero(conexion, "SELECT id_destinatario FROM notificaciones")).isEqualTo(101);

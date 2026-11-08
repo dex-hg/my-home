@@ -38,6 +38,7 @@ import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.cuenta.VerificadorDni;
 import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.RepositorioInmuebles;
+import pe.utp.myhome.inmuebles.RepositorioHistorialAnuncios;
 import pe.utp.myhome.resenas.RepositorioAcreditaciones;
 import pe.utp.myhome.resenas.RepositorioResenas;
 import pe.utp.myhome.seguridad.UsuarioAutenticado;
@@ -60,6 +61,7 @@ public abstract class PruebasBackendBase {
     @Autowired protected JdbcTemplate consultas;
     @Autowired protected RepositorioUsuarios usuarios;
     @Autowired protected RepositorioInmuebles inmuebles;
+    @Autowired protected RepositorioHistorialAnuncios movimientos;
     @Autowired protected RepositorioAlquileres propuestas;
     @Autowired protected RepositorioNotificaciones notificaciones;
     @Autowired protected RepositorioCitas citas;
@@ -103,6 +105,7 @@ public abstract class PruebasBackendBase {
             throw new IllegalStateException("Las pruebas solo pueden limpiar una base dedicada myhome_pruebas.");
         }
         SecurityContextHolder.clearContext();
+        movimientos.deleteAll();
         notificaciones.deleteAll();
         propuestas.deleteAll();
         acreditaciones.deleteAll();
