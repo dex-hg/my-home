@@ -1,0 +1,47 @@
+.cuenta { max-width: 70rem; }
+.cuenta-disposicion { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3rem); align-items: start; }
+.cuenta-lateral { position: sticky; top: calc(var(--altura-cabecera) + 1.5rem); }
+.cuenta-identidad { display: grid; justify-items: start; gap: .35rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--borde); }
+.cuenta-inicial {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    margin-bottom: .5rem;
+    border-radius: var(--radio);
+    background: var(--verde-suave);
+    color: var(--verde);
+    font-size: 1.5rem;
+    font-weight: 650;
+}
+.cuenta-identidad strong { overflow-wrap: anywhere; }
+.cuenta-identidad > span:last-child { color: var(--texto-secundario); font-size: .88rem; }
+.cuenta-menu { display: grid; gap: .25rem; padding-top: 1rem; }
+.cuenta-menu a { padding: .65rem .75rem; border-radius: .5rem; color: var(--texto-secundario); text-decoration: none; font-weight: 600; }
+.cuenta-menu a:hover, .cuenta-menu a:focus-visible { background: var(--verde-suave); color: var(--verde); }
+.cuenta-secciones { display: grid; gap: 1.25rem; min-width: 0; }
+.cuenta .formulario-vertical { display: grid; gap: 1rem; }
+.cuenta-seccion { padding: clamp(1.25rem, 3vw, 2rem); }
+.cuenta-seccion:target { border-color: var(--verde); }
+.cuenta-seccion header { margin-bottom: 1.5rem; }
+.cuenta-seccion h2 { font-size: 1.25rem; font-weight: 650; margin-bottom: .4rem; }
+.cuenta-seccion header p { color: var(--texto-secundario); margin: 0; max-width: 65ch; font-size: .93rem; }
+.cuenta-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 2rem; margin: 0; }
+.cuenta-datos dt { color: var(--texto-secundario); font-size: .85rem; font-weight: 400; }
+.cuenta-datos dd { margin: .25rem 0 0; font-weight: 600; }
+.cuenta-campo { max-width: 25rem; }
+.cuenta-acciones { display: flex; flex-wrap: wrap; gap: .5rem; }
+.cuenta-claves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.cuenta-aviso { color: var(--texto-secundario); font-size: .85rem; margin: 0; }
+@media (max-width: 767.98px) {
+    .cuenta-disposicion { grid-template-columns: minmax(0, 1fr); }
+    .cuenta-lateral { position: static; }
+    .cuenta-identidad { display: none; }
+    .cuenta-menu { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; padding: 0 0 1rem; border-bottom: 1px solid var(--borde); }
+    .cuenta-menu a { padding: .5rem .25rem; font-size: .8rem; text-align: center; }
+}
+@media (max-width: 479.98px) {
+    .cuenta-datos, .cuenta-claves { grid-template-columns: minmax(0, 1fr); }
+    .cuenta-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cuenta-menu a { text-align: left; padding: .5rem; }
+}

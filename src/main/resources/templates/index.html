@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${vistaActiva == 'historial-anuncio' ? 'Historial del anuncio | My Home' : (vistaActiva == 'notificaciones' ? 'Notificaciones | My Home' : (vistaActiva == 'ficha' ? ficha.titulo + ' | My Home' : (vistaActiva == 'buscar' ? 'Alquileres en San Juan de Lurigancho | My Home' : (vistaActiva == 'admin' ? 'Mesa de validación | My Home' : (vistaActiva == 'cuenta' ? 'Mi cuenta | My Home' : (vistaActiva == 'activar' ? 'Configura tu acceso | My Home' : 'My Home | Alquileres en SJL'))))))}">My Home | Alquileres en SJL</title>
+    <title th:text="${vistaActiva == 'historial-anuncio' ? 'Historial del anuncio | My Home' : (vistaActiva == 'notificaciones' ? 'Notificaciones | My Home' : (vistaActiva == 'ficha' ? ficha.titulo + ' | My Home' : (vistaActiva == 'buscar' ? 'Alquileres en San Juan de Lurigancho | My Home' : (vistaActiva == 'admin' ? 'Panel de administración | My Home' : (vistaActiva == 'cuenta' ? 'Mi cuenta | My Home' : (vistaActiva == 'activar' ? 'Configura tu acceso | My Home' : 'My Home | Alquileres en SJL'))))))}">My Home | Alquileres en SJL</title>
     <meta name="description" content="Explora alquileres en San Juan de Lurigancho, compara las condiciones de cada inmueble y agenda una visita.">
     <meta th:if="${vistaActiva == 'admin' or vistaActiva == 'cuenta' or vistaActiva == 'activar' or vistaActiva == 'notificaciones' or vistaActiva == 'historial-anuncio' or vistaActiva == 'publicar'}" name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/svg+xml" th:href="@{/images/marca.svg}">
@@ -11,7 +11,8 @@
     <link th:if="${vistaActiva == 'buscar' and modoMapa}" rel="stylesheet" th:href="@{/webjars/leaflet/1.9.4/dist/leaflet.css}">
     <link rel="stylesheet" th:href="@{/css/myhome.css}">
     <link rel="stylesheet" th:href="@{/css/tema.css}">
-    <link th:if="${vistaActiva == 'admin' or vistaActiva == 'cuenta' or vistaActiva == 'activar'}" rel="stylesheet" th:href="@{/css/administracion.css}">
+    <link th:if="${vistaActiva == 'admin' or vistaActiva == 'activar' or (usuarioActual != null and usuarioActual.rol == 'ADMIN')}" rel="stylesheet" th:href="@{/css/administracion.css}">
+    <link th:if="${vistaActiva == 'cuenta'}" rel="stylesheet" th:href="@{/css/cuenta.css}">
     <script th:src="@{/js/tema.js}"></script>
     <link th:if="${vistaActiva == 'inicio' or vistaActiva == 'nosotros'}" rel="stylesheet" th:href="@{/css/portada.css}">
     <link th:if="${vistaActiva == 'buscar' or vistaActiva == 'ficha'}" rel="stylesheet" th:href="@{/css/catalogo.css}">
@@ -19,7 +20,7 @@
     <script th:if="${vistaActiva == 'buscar' and modoMapa}" defer th:src="@{/webjars/leaflet/1.9.4/dist/leaflet.js}"></script>
     <script defer th:src="@{/js/myhome.js}"></script>
 </head>
-<body>
+<body th:classappend="${usuarioActual != null and usuarioActual.rol == 'ADMIN' ? 'espacio-administrativo' : ''}">
 <a href="#contenido" class="visually-hidden-focusable salto-contenido">Ir al contenido</a>
 <header th:replace="~{fragmentos/navegacion :: cabecera}"></header>
 <main id="contenido" tabindex="-1">

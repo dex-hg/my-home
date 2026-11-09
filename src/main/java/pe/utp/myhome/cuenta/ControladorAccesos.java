@@ -105,6 +105,18 @@ public class ControladorAccesos {
         return "redirect:/?vista=login";
     }
 
+    @PostMapping("/cuenta/contacto")
+    public String actualizarContacto(@RequestParam(defaultValue = "") String telefono, RedirectAttributes redireccion) {
+        try {
+            perfiles.actualizarTelefono(telefono);
+            redireccion.addFlashAttribute("contactoActualizado", true);
+        } catch (ExcepcionOperacion excepcion) {
+            redireccion.addFlashAttribute("errorTelefono", excepcion.getMessage());
+            redireccion.addFlashAttribute("telefonoPrevio", limitar(telefono, 30));
+        }
+        return "redirect:/?vista=cuenta#contacto";
+    }
+
     private String limitar(String valor, int maximo) {
         return valor == null ? "" : valor.substring(0, Math.min(valor.length(), maximo));
     }

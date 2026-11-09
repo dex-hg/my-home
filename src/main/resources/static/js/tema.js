@@ -11,6 +11,9 @@
     const aplicar = () => {
         const oscuro = preferencia === 'oscuro' || (preferencia === 'sistema' && sistema.matches);
         document.documentElement.dataset.bsTheme = oscuro ? 'dark' : 'light';
+        for (const selector of document.querySelectorAll('[data-selector-tema]')) {
+            selector.value = preferencia;
+        }
     };
     aplicar();
     sistema.addEventListener('change', aplicar);

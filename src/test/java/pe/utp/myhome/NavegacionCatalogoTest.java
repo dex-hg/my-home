@@ -10,8 +10,33 @@ import pe.utp.myhome.inmuebles.Inmueble;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 
 class NavegacionCatalogoTest extends PruebasBackendBase {
+    @Test
+    void cadaRolRetomaSuEspacioAlAbrirElInicioOElAcceso() throws Exception {
+        for (String rol : new String[]{"INQUILINO", "PROPIETARIO", "ADMIN", "REPRESENTANTE"}) {
+            var usuario = cuenta("Cuenta " + rol, rol);
+            String destino = "/?vista=" + ("ADMIN".equals(rol) ? "admin" : "PROPIETARIO".equals(rol) ? "publicar" : "buscar");
+            for (String entrada : new String[]{"/", "/?vista=inicio", "/?vista=login", "/?vista=registro"}) {
+                navegador.perform(get(entrada).with(como(usuario))).andExpect(redirectedUrl(destino));
+            }
+        }
+        navegador.perform(get("/")).andExpect(status().isOk());
+    }
+
+    @Test
+    void unaSesionActivaRetomaLaBusquedaYElAdministradorSaleDeAvisos() throws Exception {
+        var usuario = cuenta("Visitante", "INQUILINO");
+        String regreso = "/?vista=buscar&zona=Campoy&modo=mapa";
+        navegador.perform(get("/?vista=login").param("regreso", regreso).with(como(usuario)))
+                .andExpect(redirectedUrl(regreso));
+        navegador.perform(get("/?vista=registro").param("regreso", "https://otro.example/").with(como(usuario)))
+                .andExpect(redirectedUrl("/?vista=buscar"));
+        navegador.perform(get("/?vista=notificaciones").with(como(cuenta("Administrador", "ADMIN"))))
+                .andExpect(redirectedUrl("/?vista=admin"));
+    }
+
     @Test
     void listaYMapaConservanLaBusquedaAlAbrirUnaFicha() throws Exception {
         var propietario = cuenta("Propietario de prueba", "PROPIETARIO");
@@ -36,12 +61,14 @@ class NavegacionCatalogoTest extends PruebasBackendBase {
     void visitaRetomaLaFichaConLosFiltrosYLaVistaDeOrigen() throws Exception {
         var inmueble = anunciar(cuenta("Propietario", "PROPIETARIO"), "Piso en Bayóvar", "Bayóvar", "1000");
         var visitante = cuenta("Visitante", "INQUILINO");
+        visitante.setTelefono("912345678");
+        usuarios.saveAndFlush(visitante);
         String regreso = "/?vista=buscar&zona=Bay%C3%B3var&modo=mapa&orden=precio-desc&inmueble="
                 + inmueble.getIdInmueble() + "&accion=visita";
         assertThat(pagina(get("/?vista=login").param("regreso", regreso)))
                 .contains("value=\"" + html(regreso) + "\"");
         assertThat(pagina(get(URI.create(regreso)).with(como(visitante))))
-                .contains("Volver al mapa", "data-modal-inicial=\"modalVisita" + inmueble.getIdInmueble() + "\"");
+                .contains("Volver al mapa", "value=\"912345678\"", "data-modal-inicial=\"modalVisita" + inmueble.getIdInmueble() + "\"");
     }
 
     @Test

@@ -50,7 +50,7 @@ public class ConfiguracionSeguridad {
                         .requestMatchers(HttpMethod.POST, "/alquileres/aceptar", "/alquileres/rechazar").authenticated()
                         .requestMatchers(HttpMethod.POST, "/notificaciones/abrir", "/notificaciones/leer", "/notificaciones/leer-todas").authenticated()
                         .requestMatchers(HttpMethod.POST, "/visitas/agendar", "/visitas/cancelar", "/resenas/publicar").authenticated()
-                        .requestMatchers("/logout", "/cuenta/contrasena").authenticated()
+                        .requestMatchers("/logout", "/cuenta/contrasena", "/cuenta/contacto").authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(configuracion -> configuracion
                         .authenticationEntryPoint((solicitud, respuesta, excepcion) ->

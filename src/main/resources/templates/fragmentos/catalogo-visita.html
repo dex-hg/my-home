@@ -30,7 +30,7 @@
                         <label class="form-label" th:for="|visita-telefono-${inm.idInmueble}|">Teléfono de contacto</label>
                         <input name="telefonoInquilino" type="tel" th:id="|visita-telefono-${inm.idInmueble}|"
                                class="form-control" pattern="[0-9]{9}" maxlength="9" inputmode="numeric"
-                               autocomplete="tel-national" required th:value="${previa?.telefonoInquilino()}">
+                               autocomplete="tel-national" required th:value="${previa != null ? previa.telefonoInquilino() : usuarioActual?.telefono}">
                     </div>
                     <div class="col-sm-4">
                         <label class="form-label" th:for="|visita-pareja-${inm.idInmueble}|">¿Con pareja?</label>

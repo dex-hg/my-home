@@ -20,6 +20,18 @@ public class ServicioPerfil {
     }
 
     @Transactional
+    public void actualizarTelefono(String telefono) {
+        Long cuenta = sesiones.exigirUsuario().getIdUsuario();
+        String numero = telefono == null ? "" : telefono.strip();
+        if (!numero.isEmpty() && !numero.matches("[0-9]{9}")) {
+            throw ExcepcionOperacion.datosInvalidos("Escribe un teléfono de 9 dígitos o deja el campo vacío.");
+        }
+        var usuario = usuarios.buscarBloqueado(cuenta).orElseThrow(ExcepcionOperacion::prohibido);
+        usuario.setTelefono(numero);
+        usuarios.saveAndFlush(usuario);
+    }
+
+    @Transactional
     public void cambiarContrasena(String actual, String nueva, String confirmacion) {
         Long cuenta = sesiones.exigirUsuario().getIdUsuario();
         String claveNueva = Validaciones.contrasena(nueva);

@@ -1,36 +1,85 @@
-<div th:fragment="contenido" th:if="${vistaActiva == 'cuenta'}" class="marco pagina">
+<div th:fragment="contenido" th:if="${vistaActiva == 'cuenta'}" class="marco pagina cuenta">
     <header class="encabezado-pagina">
         <h1 class="titulo-editorial titulo-pagina">Mi cuenta</h1>
-        <p>Consulta tus datos y administra tu contraseña.</p>
+        <p>Tus datos de contacto, preferencias y seguridad en un solo lugar.</p>
     </header>
-    <div class="perfil-disposicion">
-        <section class="perfil-identidad" aria-labelledby="titulo-datos-cuenta">
-            <h2 id="titulo-datos-cuenta">Datos de acceso</h2>
-            <dl>
-                <dt>Nombre</dt><dd th:text="${usuarioActual.nombreCompleto}"></dd>
-                <dt>Correo</dt><dd th:text="${usuarioActual.correo}"></dd>
-                <dt>Tipo de cuenta</dt><dd th:text="${#strings.capitalize(#strings.toLowerCase(usuarioActual.rol))}"></dd>
-            </dl>
-        </section>
-        <section class="superficie cambio-contrasena" aria-labelledby="titulo-clave">
-            <h2 id="titulo-clave">Cambiar contraseña</h2>
-            <p class="text-body-secondary">Al cambiarla tendrás que iniciar sesión de nuevo. Las sesiones anteriores dejarán de tener acceso.</p>
-            <form class="formulario-vertical" method="post" th:action="@{/cuenta/contrasena}">
-                <div>
-                    <label for="claveActual" class="form-label">Contraseña actual</label>
-                    <input type="password" class="form-control" id="claveActual" name="actual" required autocomplete="current-password" maxlength="72">
+    <div class="cuenta-disposicion">
+        <aside class="cuenta-lateral" aria-label="Opciones de tu cuenta">
+            <div class="cuenta-identidad">
+                <span class="cuenta-inicial" aria-hidden="true" th:text="${#strings.substring(usuarioActual.nombreCompleto, 0, 1)}"></span>
+                <strong th:text="${usuarioActual.nombreCompleto}"></strong>
+                <span th:text="${#strings.capitalize(#strings.toLowerCase(usuarioActual.rol))}"></span>
+            </div>
+            <nav class="cuenta-menu" aria-label="Secciones de mi cuenta">
+                <a href="#datos-personales">Datos personales</a>
+                <a href="#contacto">Contacto</a>
+                <a href="#apariencia">Apariencia</a>
+                <a href="#seguridad">Seguridad</a>
+            </nav>
+        </aside>
+        <div class="cuenta-secciones">
+            <section id="datos-personales" class="cuenta-seccion superficie" aria-labelledby="titulo-datos-cuenta">
+                <header><h2 id="titulo-datos-cuenta">Datos personales</h2><p>Información con la que está registrada tu cuenta.</p></header>
+                <dl class="cuenta-datos">
+                    <div><dt>Nombre completo</dt><dd th:text="${usuarioActual.nombreCompleto}"></dd></div>
+                    <div><dt>Correo electrónico</dt><dd th:text="${usuarioActual.correo}"></dd></div>
+                    <div><dt>DNI</dt><dd th:text="${usuarioActual.dni}"></dd></div>
+                    <div><dt>Tipo de cuenta</dt><dd th:text="${#strings.capitalize(#strings.toLowerCase(usuarioActual.rol))}"></dd></div>
+                </dl>
+            </section>
+            <section id="contacto" class="cuenta-seccion superficie" aria-labelledby="titulo-contacto">
+                <header><h2 id="titulo-contacto">Contacto</h2><p>Usaremos este teléfono como dato sugerido al agendar nuevas visitas.</p></header>
+                <p th:if="${contactoActualizado == true}" class="alert alert-success" role="status">Tu teléfono de contacto se ha actualizado.</p>
+                <form method="post" th:action="@{/cuenta/contacto}" class="formulario-vertical">
+                    <div class="cuenta-campo">
+                        <label for="telefonoCuenta" class="form-label">Teléfono <span class="text-body-secondary">(opcional)</span></label>
+                        <input id="telefonoCuenta" name="telefono" type="tel" class="form-control" inputmode="numeric"
+                               autocomplete="tel-national" pattern="[0-9]{9}" maxlength="9" placeholder="Ej. 912345678"
+                               th:value="${telefonoPrevio != null ? telefonoPrevio : usuarioActual.telefono}"
+                               th:attr="aria-invalid=${errorTelefono != null},aria-describedby=${errorTelefono != null ? 'ayudaTelefono errorTelefono' : 'ayudaTelefono'}">
+                        <p id="ayudaTelefono" class="form-text">Usa 9 dígitos, sin espacios ni código de país. Puedes dejarlo vacío.</p>
+                        <p th:if="${errorTelefono != null}" id="errorTelefono" class="form-text text-danger" role="alert" th:text="${errorTelefono}"></p>
+                    </div>
+                    <div class="cuenta-acciones">
+                        <button type="submit" class="btn btn-primary">Guardar teléfono</button>
+                        <a href="/?vista=cuenta#contacto" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </section>
+            <section id="apariencia" class="cuenta-seccion superficie" aria-labelledby="titulo-apariencia">
+                <header><h2 id="titulo-apariencia">Apariencia</h2><p>Elige cómo prefieres ver My Home.</p></header>
+                <div class="cuenta-campo">
+                    <label for="temaCuenta" class="form-label">Tema de la interfaz</label>
+                    <select id="temaCuenta" class="form-select" data-selector-tema aria-describedby="ayudaTemaCuenta">
+                        <option value="sistema">Usar el tema del sistema</option>
+                        <option value="claro">Claro</option>
+                        <option value="oscuro">Oscuro</option>
+                    </select>
+                    <p id="ayudaTemaCuenta" class="form-text mb-0">Se aplica al instante y se guarda en este navegador.</p>
                 </div>
-                <div>
-                    <label for="claveNueva" class="form-label">Nueva contraseña</label>
-                    <input type="password" class="form-control" id="claveNueva" name="nueva" required minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="ayudaNuevaClave">
-                    <div id="ayudaNuevaClave" class="form-text">Usa al menos 8 caracteres.</div>
-                </div>
-                <div>
-                    <label for="confirmarClave" class="form-label">Repite la nueva contraseña</label>
-                    <input type="password" class="form-control" id="confirmarClave" name="confirmacion" required minlength="8" maxlength="72" autocomplete="new-password">
-                </div>
-                <button type="submit" class="btn btn-primary">Actualizar contraseña</button>
-            </form>
-        </section>
+            </section>
+            <section id="seguridad" class="cuenta-seccion superficie" aria-labelledby="titulo-clave">
+                <header><h2 id="titulo-clave">Seguridad</h2><p>Cambia tu contraseña usando la actual. Al guardarla tendrás que iniciar sesión de nuevo.</p></header>
+                <form class="formulario-vertical" method="post" th:action="@{/cuenta/contrasena}">
+                    <div class="cuenta-campo">
+                        <label for="claveActual" class="form-label">Contraseña actual</label>
+                        <input type="password" class="form-control" id="claveActual" name="actual" required autocomplete="current-password" maxlength="72">
+                    </div>
+                    <div class="cuenta-claves">
+                        <div>
+                            <label for="claveNueva" class="form-label">Nueva contraseña</label>
+                            <input type="password" class="form-control" id="claveNueva" name="nueva" required minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="ayudaNuevaClave">
+                            <div id="ayudaNuevaClave" class="form-text">Usa al menos 8 caracteres.</div>
+                        </div>
+                        <div>
+                            <label for="confirmarClave" class="form-label">Repite la nueva contraseña</label>
+                            <input type="password" class="form-control" id="confirmarClave" name="confirmacion" required minlength="8" maxlength="72" autocomplete="new-password">
+                        </div>
+                    </div>
+                    <p class="cuenta-aviso">Las sesiones anteriores dejarán de tener acceso después del cambio.</p>
+                    <div><button type="submit" class="btn btn-primary">Actualizar contraseña</button></div>
+                </form>
+            </section>
+        </div>
     </div>
 </div>

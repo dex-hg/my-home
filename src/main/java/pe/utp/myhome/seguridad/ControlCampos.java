@@ -20,6 +20,7 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
             entry("/admin/invitaciones", Set.of("correo")),
             entry("/admin/invitaciones/revocar", Set.of("idInvitacion")),
             entry("/cuenta/contrasena", Set.of("actual", "nueva", "confirmacion")),
+            entry("/cuenta/contacto", Set.of("telefono")),
             entry("/registro", Set.of("nombreCompleto", "correo", "password", "dni", "rol", "regreso")),
             entry("/alquileres/proponer", Set.of("idCita", "versionInmueble")),
             entry("/alquileres/aceptar", Set.of("idPropuesta")),
