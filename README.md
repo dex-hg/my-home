@@ -62,14 +62,16 @@ El nombre completo es opcional. Si dejas el campo vacío, My Home reúne los nom
 
 ## Crear el administrador o restablecer una cuenta
 
-Para la entrega al cliente, usa **Mesa de validación > Administradores > Invitar administrador**.
+Para la entrega al cliente, usa **Panel de administración > Administradores > Invitar administrador**.
 El panel genera un enlace válido durante 48 horas. Compártelo con la persona indicada, que elegirá su
 propia contraseña y entrará por el inicio de sesión habitual. El enlace es de un solo uso y se puede
 revocar. Una nueva invitación al mismo correo invalida la anterior. No se envían correos automáticamente.
 
 Las cuentas están en PostgreSQL y no dependen del usuario de Windows que las creó. El archivo cifrado
 de recuperación local es una ayuda para recuperar credenciales; no es necesario para que el cliente
-ingrese con su cuenta. Desde **Mi cuenta** se puede cambiar la contraseña verificando la actual.
+ingrese con su cuenta. Desde **Mi cuenta y configuración** se puede actualizar el teléfono, elegir
+el tema y cambiar la contraseña verificando la actual. El teléfono es opcional y admite nueve dígitos;
+se propone al agendar nuevas visitas sin modificar los datos de las anteriores.
 Después del cambio, las sesiones anteriores dejan de tener acceso.
 
 La herramienta de mantenimiento se conserva para crear el primer administrador de una instalación
@@ -154,7 +156,3 @@ python scripts/pruebas_postgresql.py --binarios 'C:\Program Files\PostgreSQL\18\
 En Linux o macOS, usa `python3` y, si los binarios están fuera del `PATH`, añade `--binarios` con la carpeta que devuelve `pg_config --bindir`. También puedes seleccionar el JDK con `--jdk`. Ejecuta el verificador con tu usuario local.
 
 El script inicia su propio clúster en un puerto temporal de `127.0.0.1`, ejecuta la suite completa y lo detiene al salir. Guarda el informe y los logs bajo `target/postgresql-pruebas-*`. La autenticación `trust` pertenece al clúster de pruebas.
-
-## Trabajo pendiente
-
-Quedan la pantalla de conciliación de titulares, expedientes con archivos privados, historial detallado de decisiones y paginación del catálogo.

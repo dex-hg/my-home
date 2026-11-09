@@ -1,51 +1,65 @@
 <div th:fragment="contenido" th:if="${vistaActiva == 'inicio'}" class="marco portada">
     <section class="portada-marco" aria-labelledby="titulo-inicio">
         <div class="portada-texto">
-            <p class="etiqueta"><svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#ubicacion"></use></svg> SAN JUAN DE LURIGANCHO, LIMA</p>
-            <h1 id="titulo-inicio" class="titulo-editorial">Encuentra tu hogar <em>en SJL.</em></h1>
-            <p class="portada-intro">Compara alquileres por zona, presupuesto y convivencia. Cuando encuentres el indicado, agenda una visita.</p>
-            <form class="busqueda-portada" method="get" action="/" aria-label="Buscar alquileres">
-                <input type="hidden" name="vista" value="buscar">
-                <div>
-                    <label for="zonaInicio">Zona</label>
-                    <select id="zonaInicio" name="zona" class="form-select">
-                        <option value="">Todas las zonas</option>
-                        <option th:each="zona : ${ {'Bayóvar', 'Caja de Agua', 'Campoy', 'Canto Grande', 'Las Flores', 'Mangomarca', 'San Carlos', 'Zárate'} }"
-                                th:value="${zona}" th:text="${zona}"></option>
-                    </select>
-                </div>
-                <div>
-                    <label for="precioInicio">Hasta S/ al mes</label>
-                    <input type="number" id="precioInicio" name="presupuestoMax" class="form-control"
-                           min="0.01" max="99999999.99" step="0.01" inputmode="decimal" placeholder="Ej. 1500">
-                </div>
-                <button class="btn btn-primary" type="submit">
-                    <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#buscar"></use></svg> Buscar
-                </button>
-            </form>
-            <a href="/?vista=buscar&amp;modo=mapa" class="enlace-icono">
-                <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#mapa"></use></svg> Explorar en el mapa
-            </a>
+            <p class="etiqueta">ALQUILERES EN SAN JUAN DE LURIGANCHO</p>
+            <h1 id="titulo-inicio" class="titulo-editorial">Tu próximo hogar <span>empieza aquí.</span></h1>
+            <p class="portada-intro">Compara alquileres en SJL, encuentra condiciones que encajen contigo y agenda una visita desde tu cuenta.</p>
+            <div class="portada-acciones">
+                <a class="btn btn-primary" href="/?vista=buscar">Explorar viviendas <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#derecha"></use></svg></a>
+                <a class="btn btn-outline-secondary" href="/?vista=registro">Crear una cuenta</a>
+            </div>
         </div>
         <div class="portada-arte">
-            <img src="/images/barrio-sjl.svg" alt="" width="640" height="560" fetchpriority="high">
-            <span class="portada-pie-arte">San Juan de Lurigancho <span aria-hidden="true">·</span> Lima Este</span>
+            <img src="/images/hogar-sjl.jpg" alt="Ilustración de una sala con plantas y vista a un barrio de Lima" width="1536" height="1024" fetchpriority="high">
         </div>
+    </section>
+
+    <section class="portada-buscador" aria-labelledby="titulo-busqueda-portada">
+        <div>
+            <h2 id="titulo-busqueda-portada">Empieza por tu zona</h2>
+            <a href="/?vista=buscar&amp;modo=mapa" class="enlace-icono"><svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#mapa"></use></svg> Explorar en el mapa</a>
+        </div>
+        <form class="busqueda-portada" method="get" action="/" aria-label="Buscar alquileres">
+            <input type="hidden" name="vista" value="buscar">
+            <div>
+                <label for="zonaInicio">Zona</label>
+                <select id="zonaInicio" name="zona" class="form-select">
+                    <option value="">Todas las zonas</option>
+                    <option th:each="zona : ${ {'Bayóvar', 'Caja de Agua', 'Campoy', 'Canto Grande', 'Las Flores', 'Mangomarca', 'San Carlos', 'Zárate'} }"
+                            th:value="${zona}" th:text="${zona}"></option>
+                </select>
+            </div>
+            <div>
+                <label for="precioInicio">Hasta S/ al mes</label>
+                <input type="number" id="precioInicio" name="presupuestoMax" class="form-control"
+                       min="0.01" max="99999999.99" step="0.01" inputmode="decimal" placeholder="Ej. 1500">
+            </div>
+            <button class="btn btn-primary" type="submit"><svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#buscar"></use></svg> Buscar</button>
+        </form>
+    </section>
+
+    <section class="recorrido-portada seccion-portada" aria-labelledby="titulo-recorrido">
+        <div>
+            <h2 id="titulo-recorrido">Elige con más información.</h2>
+            <p>Conoce las condiciones antes de visitar y lleva el seguimiento desde tu cuenta.</p>
+            <a href="/?vista=nosotros" class="enlace-icono">Cómo funciona <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#derecha"></use></svg></a>
+        </div>
+        <ol class="recorrido-lista">
+            <li><svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#filtros"></use></svg><div><h3>Encuentra lo que encaja contigo</h3><p>Filtra por zona, presupuesto, espacio y convivencia con hijos o mascotas.</p></div></li>
+            <li><svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#lista"></use></svg><div><h3>Compara las condiciones</h3><p>Revisa precio, garantía, reglas y estado de verificación en cada ficha.</p></div></li>
+            <li><svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#calendario"></use></svg><div><h3>Agenda y organiza tus visitas</h3><p>Elige un turno disponible y consulta tus reservas en un solo lugar.</p></div></li>
+        </ol>
     </section>
 
     <section class="seccion-portada" id="seccionMapaSjl" aria-labelledby="titulo-zonas">
         <div class="encabezado-seccion">
-            <div>
-                <h2 id="titulo-zonas">Explora por zona</h2>
-            </div>
-            <a href="/?vista=buscar" class="enlace-icono">Ver todos los alquileres
-                <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#derecha"></use></svg>
-            </a>
+            <h2 id="titulo-zonas">Un barrio para tu día a día</h2>
+            <a href="/?vista=buscar" class="enlace-icono">Explorar viviendas <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#derecha"></use></svg></a>
         </div>
         <ul class="zonas-portada list-unstyled">
             <li th:each="zona : ${ {'Zárate', 'Las Flores', 'Bayóvar', 'Canto Grande', 'Campoy', 'Mangomarca', 'San Carlos', 'Caja de Agua'} }">
                 <a th:href="@{/(vista='buscar',zona=${zona})}">
-                    <span class="icono-fondo"><svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#ubicacion"></use></svg></span>
+                    <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#ubicacion"></use></svg>
                     <span th:text="${zona}"></span>
                     <svg class="icono flecha-zona" aria-hidden="true"><use href="/images/iconos.svg#derecha"></use></svg>
                 </a>
@@ -55,9 +69,18 @@
     <section class="franja-portada" aria-labelledby="titulo-verificacion">
         <span class="icono-fondo"><svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#escudo"></use></svg></span>
         <div>
-            <h2 id="titulo-verificacion">Identifica los anuncios verificados</h2>
-            <p>El sello indica que My Home revisó el sustento del titular o representante.</p>
+            <h2 id="titulo-verificacion">Reconoce los anuncios verificados</h2>
+            <p>El sello identifica los anuncios cuyo sustento fue revisado por el equipo de My Home.</p>
         </div>
         <a class="btn btn-outline-primary" href="/?vista=buscar&amp;soloVerificados=true">Ver anuncios verificados</a>
+    </section>
+    <section class="propietarios-portada seccion-portada" aria-labelledby="titulo-propietarios">
+        <div>
+            <h2 id="titulo-propietarios">¿Tienes una propiedad para alquilar?</h2>
+            <p>Publica sus condiciones, envía el anuncio a revisión y organiza las visitas de las personas interesadas.</p>
+            <a href="/?vista=registro&amp;perfil=PROPIETARIO" class="btn btn-primary">Crear cuenta de propietario</a>
+            <a href="/?vista=nosotros#publicar-en-my-home" class="enlace-icono">Publicar mi propiedad <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#derecha"></use></svg></a>
+        </div>
+        <img src="/images/barrio-sjl.svg" alt="" width="640" height="560" loading="lazy">
     </section>
 </div>
