@@ -35,7 +35,7 @@
                 <p class="revision-propietario">Publicado por <span th:text="${item.propietarioNombre}"></span></p>
             </div>
             <div class="revision-sustento">
-                <span class="dato-etiqueta">Sustento presentado</span>
+                <span class="dato-etiqueta">Datos de acreditación</span>
                 <strong th:text="${item.tipoAcreditacion ?: 'Por completar'}"></strong>
                 <code th:text="${item.codigoDocumento}"></code>
                 <span class="revision-precio" th:text="|S/ ${#numbers.formatDecimal(item.precioMensualSoles, 1, 'COMMA', 2, 'POINT')} al mes|"></span>

@@ -1,22 +1,50 @@
 <div th:fragment="contenido" th:if="${vistaActiva == 'admin' and usuarioActual != null and usuarioActual.rol == 'ADMIN'}"
-     class="marco pagina mesa"
+     class="marco pagina mesa administracion-disposicion"
      th:attr="data-modal-inicial=${errorAcreditacion != null ? 'modalAcreditacion' : null}">
-    <header class="encabezado-pagina">
-        <h1 class="titulo-editorial titulo-pagina">Mesa de validación</h1>
-        <p th:text="${seccionAdmin == 'anuncios' ? 'Revisa cada anuncio y decide si está listo para recibir visitas.' : (seccionAdmin == 'contratos' ? 'Gestiona las evaluaciones de inquilinos con contrato acreditado.' : 'Prepara el acceso del equipo que administrará My Home.')}"></p>
-    </header>
-    <nav class="secciones-mesa" aria-label="Secciones de administración">
-        <a href="/?vista=admin" th:attr="aria-current=${seccionAdmin == 'anuncios' ? 'page' : null}">Anuncios</a>
-        <a href="/?vista=admin&amp;seccion=contratos" th:attr="aria-current=${seccionAdmin == 'contratos' ? 'page' : null}">Contratos y reseñas</a>
-        <a href="/?vista=admin&amp;seccion=accesos" th:attr="aria-current=${seccionAdmin == 'accesos' ? 'page' : null}">Administradores</a>
-    </nav>
-    <th:block th:if="${seccionAdmin == 'anuncios'}">
-        <section th:replace="~{fragmentos/admin-anuncios :: contenido}"></section>
-    </th:block>
-    <th:block th:if="${seccionAdmin == 'contratos'}">
-        <section th:replace="~{fragmentos/admin-contratos :: contenido}"></section>
-    </th:block>
-    <th:block th:if="${seccionAdmin == 'accesos'}">
-        <section th:replace="~{fragmentos/admin-accesos :: contenido}"></section>
-    </th:block>
+    <aside class="administracion-lateral" aria-label="Área de administración">
+        <p class="administracion-titulo">Espacio de gestión</p>
+        <nav class="administracion-menu" aria-label="Secciones de administración">
+            <a href="/?vista=admin" th:attr="aria-current=${seccionAdmin == 'anuncios' ? 'page' : null}">
+                <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#lista"></use></svg>
+                <span>Anuncios<small>Revisión y seguimiento</small></span>
+            </a>
+            <a href="/?vista=admin&amp;seccion=contratos" th:attr="aria-current=${seccionAdmin == 'contratos' ? 'page' : null}">
+                <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#escudo"></use></svg>
+                <span>Contratos y reseñas<small>Acreditación y moderación</small></span>
+            </a>
+            <a href="/?vista=admin&amp;seccion=accesos" th:attr="aria-current=${seccionAdmin == 'accesos' ? 'page' : null}">
+                <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#persona"></use></svg>
+                <span>Administradores<small>Equipo y accesos</small></span>
+            </a>
+        </nav>
+        <div class="administracion-ayuda">
+            <strong>Mesa de validación</strong>
+            <p>Revisa cada expediente y deja un motivo claro cuando necesite una corrección.</p>
+        </div>
+    </aside>
+    <div class="administracion-contenido">
+        <header class="encabezado-pagina administracion-encabezado">
+            <div>
+                <h1 class="titulo-editorial titulo-pagina">Panel de administración</h1>
+                <p th:text="${seccionAdmin == 'anuncios' ? 'Gestiona los anuncios y atiende las publicaciones pendientes.' : (seccionAdmin == 'contratos' ? 'Acredita contratos y revisa las opiniones publicadas.' : 'Administra los accesos del equipo de My Home.')}"></p>
+            </div>
+            <span class="administracion-identidad"><svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#escudo"></use></svg> Acceso administrativo</span>
+        </header>
+        <section th:if="${seccionAdmin == 'anuncios'}" class="administracion-indicadores" aria-label="Resumen de anuncios">
+            <a href="/?vista=admin&amp;estado=pendientes"><span>Por revisar</span><strong th:text="${totalPendientes}"></strong><small>Abrir pendientes <span aria-hidden="true">→</span></small></a>
+            <a href="/?vista=admin&amp;estado=aprobados"><span>Aprobados</span><strong th:text="${totalAprobados}"></strong><small>Consultar anuncios <span aria-hidden="true">→</span></small></a>
+            <a href="/?vista=admin&amp;estado=rechazados"><span>Rechazados</span><strong th:text="${totalRechazados}"></strong><small>Ver observaciones <span aria-hidden="true">→</span></small></a>
+        </section>
+        <div class="administracion-trabajo">
+            <th:block th:if="${seccionAdmin == 'anuncios'}">
+                <section th:replace="~{fragmentos/admin-anuncios :: contenido}"></section>
+            </th:block>
+            <th:block th:if="${seccionAdmin == 'contratos'}">
+                <section th:replace="~{fragmentos/admin-contratos :: contenido}"></section>
+            </th:block>
+            <th:block th:if="${seccionAdmin == 'accesos'}">
+                <section th:replace="~{fragmentos/admin-accesos :: contenido}"></section>
+            </th:block>
+        </div>
+    </div>
 </div>

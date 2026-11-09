@@ -49,7 +49,7 @@
                         <select class="form-select" id="registroRol" name="rol" required
                                 th:attr="aria-invalid=${erroresRegistro?.get('rol') != null},aria-describedby=${erroresRegistro?.get('rol') != null ? 'errorRol' : null}">
                             <option value="INQUILINO">Inquilino</option>
-                            <option value="PROPIETARIO" th:selected="${registroPrevio?.get('rol') == 'PROPIETARIO'}">Propietario</option>
+                            <option value="PROPIETARIO" th:selected="${(registroPrevio?.get('rol') ?: perfilRegistro) == 'PROPIETARIO'}">Propietario</option>
                         </select>
                         <div id="errorRol" th:if="${erroresRegistro?.get('rol') != null}" class="form-text text-danger" th:text="${erroresRegistro.get('rol')}"></div>
                     </div>

@@ -207,7 +207,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .acceso-formulario .form-text.text-danger { color: var(--bs-danger) !important; }
 .acceso-pie { border-top: 1px solid var(--borde); margin-top: 1.35rem; padding-top: 1rem; margin-bottom: 0; font-size: .92rem; }
 
-@media (max-width: 991.98px) {
+@media (max-width: 1199.98px) {
     .cabecera { position: relative; z-index: 1020; }
     .menu-principal { padding-top: .65rem; }
     .enlaces-principales { margin: 0 0 .6rem; }

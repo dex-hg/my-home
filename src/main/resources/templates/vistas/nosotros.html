@@ -37,7 +37,7 @@
         <h2 id="titulo-publicar" class="h4">Publica un inmueble</h2>
         <p class="text-body-secondary">Prepara la dirección, el precio y el documento que sustenta la titularidad o representación. Envía el anuncio para revisión desde tu cuenta de propietario.</p>
         <div class="d-flex flex-wrap gap-2" th:if="${usuarioActual == null}">
-            <a href="/?vista=registro" class="btn btn-primary">Crear cuenta</a>
+            <a href="/?vista=registro&amp;perfil=PROPIETARIO" class="btn btn-primary">Crear cuenta de propietario</a>
             <a href="/?vista=login" class="btn btn-outline-secondary">Iniciar sesión</a>
         </div>
         <a th:if="${usuarioActual != null and usuarioActual.rol == 'PROPIETARIO'}"

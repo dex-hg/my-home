@@ -61,6 +61,7 @@ public class ControladorPaginas {
                          @RequestParam(required = false) Boolean soloVerificados,
                          @RequestParam(required = false) String modo,
                          @RequestParam(required = false) String orden,
+                         @RequestParam(required = false) String perfil,
                          @RequestParam(required = false) String regreso,
                          @RequestParam(name = "inmueble", required = false) Long inmuebleObjetivo,
                          @RequestParam(required = false) Long editar,
@@ -73,6 +74,13 @@ public class ControladorPaginas {
             throw ExcepcionOperacion.noEncontrado();
         }
         Usuario usuario = sesiones.actual();
+        if (usuario != null && Set.of("inicio", "login", "registro").contains(vista)) {
+            String destinoPendiente = "inicio".equals(vista) ? null : RutasCatalogo.validarRegreso(regreso);
+            return "redirect:" + (destinoPendiente == null ? sesiones.destinoInicial() : destinoPendiente);
+        }
+        if (usuario != null && "ADMIN".equals(usuario.getRol()) && "notificaciones".equals(vista)) {
+            return "redirect:" + sesiones.destinoInicial();
+        }
         if (Set.of("publicar", "agenda", "miscitas", "admin", "cuenta", "notificaciones", "historial-anuncio").contains(vista) && usuario == null) {
             return "redirect:/?vista=login";
         }
@@ -140,6 +148,7 @@ public class ControladorPaginas {
             modelo.addAttribute("resenas", opiniones);
         } else if ("login".equals(vista) || "registro".equals(vista)) {
             modelo.addAttribute("regreso", RutasCatalogo.validarRegreso(regreso));
+            modelo.addAttribute("perfilRegistro", "PROPIETARIO".equals(perfil) ? "PROPIETARIO" : "INQUILINO");
         }
         return "index";
     }

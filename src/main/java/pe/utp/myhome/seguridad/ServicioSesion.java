@@ -30,6 +30,11 @@ public class ServicioSesion {
         return usuario;
     }
 
+    public String destinoInicial() {
+        String rol = exigirUsuario().getRol();
+        return "/?vista=" + ("ADMIN".equals(rol) ? "admin" : "PROPIETARIO".equals(rol) ? "publicar" : "buscar");
+    }
+
     public Usuario exigirRol(String rol) {
         Usuario usuario = exigirUsuario();
         if (!rol.equals(usuario.getRol())) { throw ExcepcionOperacion.prohibido(); }

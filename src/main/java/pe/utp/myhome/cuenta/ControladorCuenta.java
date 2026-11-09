@@ -152,7 +152,6 @@ public class ControladorCuenta {
     private String destino(String regreso) {
         String seguro = RutasCatalogo.validarRegreso(regreso);
         if (seguro != null) { return "redirect:" + seguro; }
-        String rol = sesiones.exigirUsuario().getRol();
-        return "redirect:/?vista=" + ("ADMIN".equals(rol) ? "admin" : "PROPIETARIO".equals(rol) ? "publicar" : "buscar");
+        return "redirect:" + sesiones.destinoInicial();
     }
 }

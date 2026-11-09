@@ -1,21 +1,5 @@
-.mesa .titulo-pagina { font-size: clamp(1.9rem, 3.5vw, 2.6rem); }
+.mesa .titulo-pagina { font-size: clamp(1.75rem, 3vw, 2.35rem); }
 .mesa .encabezado-pagina { margin-bottom: 1.5rem; }
-.secciones-mesa {
-    display: flex;
-    gap: 1.5rem;
-    margin-bottom: 1.75rem;
-    border-bottom: 1px solid var(--borde);
-}
-.secciones-mesa a {
-    color: var(--texto-secundario);
-    padding: .75rem .125rem;
-    margin-bottom: -1px;
-    text-decoration: none;
-    border-bottom: 2px solid transparent;
-    font-size: .95rem;
-    font-weight: 650;
-}
-.secciones-mesa a:hover, .secciones-mesa a[aria-current] { color: var(--verde); border-color: var(--verde); }
 .revision-herramientas { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; justify-content: space-between; }
 .estados-mesa { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; }
 .estados-mesa a {
@@ -32,7 +16,7 @@
 .busqueda-mesa { display: flex; gap: .5rem; width: min(100%, 21rem); }
 .busqueda-mesa input { min-width: 0; font-size: .9rem; }
 .titulo-revision { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem 1rem; margin: 1.5rem 0 1rem; }
-.titulo-revision h2, .accion-seccion h2, .perfil-disposicion h2 { font-size: 1.25rem; margin: 0; font-weight: 650; }
+.titulo-revision h2, .accion-seccion h2 { font-size: 1.25rem; margin: 0; font-weight: 650; }
 .titulo-revision p { margin: 0; color: var(--texto-secundario); font-size: .9rem; }
 .lista-revision { overflow: hidden; }
 .revision-anuncio {
@@ -86,22 +70,63 @@
 .copiar-enlace { display: flex; gap: .5rem; }
 .copiar-enlace input { min-width: 0; }
 .copiar-enlace .btn { white-space: nowrap; }
-.formulario-vertical { display: grid; gap: 1rem; }
-.perfil-disposicion { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 1fr); gap: 2rem; max-width: 58rem; }
-.perfil-identidad dl { margin-top: 1.25rem; }
-.perfil-identidad dt { font-size: .85rem; color: var(--texto-secundario); font-weight: 400; margin-top: 1rem; }
-.perfil-identidad dd { margin: .25rem 0 0; overflow-wrap: anywhere; }
-.cambio-contrasena { padding: clamp(1.25rem, 3vw, 2rem); }
-.cambio-contrasena > p { margin: .5rem 0 1.5rem; }
 .activacion { max-width: 31rem; padding: clamp(1.25rem, 4vw, 2rem); margin-inline: auto; }
+.formulario-vertical { display: grid; gap: 1rem; }
 .activacion h1 { font-size: 1.9rem; margin-bottom: .75rem; }
+.marca-contexto { display: block; color: var(--texto-secundario); font-size: .68rem; font-weight: 500; letter-spacing: .025em; margin-top: .1rem; }
+.espacio-administrativo .pie-sitio { background: var(--blanco); }
+.cabecera-administrativa .enlaces-principales { margin-inline-start: 2rem; }
+.administracion-disposicion { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: clamp(1.5rem, 3vw, 2.5rem); }
+.administracion-lateral { align-self: start; position: sticky; top: calc(var(--altura-cabecera) + 1.5rem); }
+.administracion-titulo { padding: .5rem .75rem; margin-bottom: .5rem; font-size: .8rem; color: var(--texto-secundario); }
+.administracion-menu { display: grid; gap: .35rem; }
+.administracion-menu a {
+    display: flex;
+    align-items: start;
+    gap: .65rem;
+    padding: .85rem .75rem;
+    border-radius: .5rem;
+    text-decoration: none;
+    color: var(--tinta);
+    font-size: .9rem;
+    font-weight: 650;
+}
+.administracion-menu .icono { margin-top: .15rem; color: var(--verde); }
+.administracion-menu small { display: block; color: var(--texto-secundario); font-size: .73rem; font-weight: 400; margin-top: .25rem; }
+.administracion-menu a:hover, .administracion-menu a[aria-current] { background: var(--verde-suave); color: var(--verde); }
+.administracion-ayuda { border-top: 1px solid var(--borde); margin-top: 2rem; padding: 1.25rem .75rem 0; font-size: .8rem; }
+.administracion-ayuda p { color: var(--texto-secundario); margin: .5rem 0 0; }
+.administracion-contenido { min-width: 0; }
+.administracion-encabezado { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.administracion-encabezado p { font-size: .93rem; }
+.administracion-identidad { display: inline-flex; align-items: center; gap: .4rem; color: var(--texto-secundario); font-size: .75rem; white-space: nowrap; margin-top: .5rem; }
+.administracion-indicadores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 1.75rem; background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio); }
+.administracion-indicadores a { display: grid; gap: .25rem; padding: 1.1rem 1.5rem; color: var(--tinta); text-decoration: none; }
+.administracion-indicadores a + a { border-left: 1px solid var(--borde); }
+.administracion-indicadores a:hover { background: var(--verde-suave); }
+.administracion-indicadores a:first-child { border-radius: var(--radio) 0 0 var(--radio); }
+.administracion-indicadores a:last-child { border-radius: 0 var(--radio) var(--radio) 0; }
+.administracion-indicadores a > span { color: var(--texto-secundario); font-size: .85rem; }
+.administracion-indicadores strong { font-size: 2rem; line-height: 1.2; font-weight: 650; font-variant-numeric: tabular-nums; }
+.administracion-indicadores small { color: var(--verde); font-size: .75rem; }
+.administracion-trabajo { min-width: 0; }
+.administracion-trabajo .revision-anuncio { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 1rem; padding: 1.25rem; }
+@media (max-width: 1199.98px) {
+    .cabecera-administrativa .enlaces-principales { margin-inline-start: 0; }
+    .administracion-identidad { display: none; }
+    .administracion-trabajo .revision-anuncio { grid-template-columns: minmax(0, 1fr) auto; }
+    .administracion-trabajo .revision-principal { grid-column: 1 / -1; }
+}
+@media (max-width: 991.98px) {
+    .administracion-disposicion { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .administracion-lateral { position: static; border-bottom: 1px solid var(--borde); padding-bottom: 1rem; }
+    .administracion-titulo, .administracion-ayuda { display: none; }
+    .administracion-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 767.98px) {
     .revision-anuncio { grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; padding: 1.25rem; }
     .revision-principal { grid-column: 1 / -1; }
     .revision-sustento { min-width: 0; }
-    .perfil-disposicion { grid-template-columns: 1fr; }
-    .secciones-mesa { gap: 1rem; flex-wrap: wrap; }
-    .secciones-mesa a { font-size: .88rem; }
 }
 @media (max-width: 479.98px) {
     .revision-anuncio { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
@@ -112,4 +137,12 @@
     .datos-revision dd:not(:last-child) { margin-bottom: .5rem; }
     .copiar-enlace { flex-direction: column; }
     .fila-cuenta { padding: 1rem; }
+    .administracion-menu { grid-template-columns: minmax(0, 1fr); }
+    .administracion-menu a { padding: .6rem .75rem; }
+    .administracion-menu small { display: none; }
+    .administracion-indicadores a { padding: .9rem .65rem; }
+    .administracion-indicadores a > span { font-size: .75rem; }
+    .administracion-indicadores strong { font-size: 1.65rem; }
+    .administracion-indicadores small { display: none; }
+    .administracion-trabajo .revision-anuncio { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
 }
