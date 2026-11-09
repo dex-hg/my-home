@@ -15,6 +15,8 @@ import pe.utp.myhome.compartido.Validaciones;
 import pe.utp.myhome.cuenta.RepositorioUsuarios;
 import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.seguridad.ServicioSesion;
+import pe.utp.myhome.notificaciones.ServicioNotificaciones;
+import pe.utp.myhome.notificaciones.TipoNotificacion;
 import pe.utp.myhome.visitas.ServicioVisitas;
 
 @Service
@@ -32,14 +34,17 @@ public class ServicioInmuebles {
     private final ServicioSesion sesiones;
     private final ServicioVisitas visitas;
     private final RepositorioHistorialAnuncios movimientos;
+    private final ServicioNotificaciones notificaciones;
 
     public ServicioInmuebles(RepositorioInmuebles inmuebles, RepositorioUsuarios usuarios, ServicioSesion sesiones,
-                            ServicioVisitas visitas, RepositorioHistorialAnuncios movimientos) {
+                            ServicioVisitas visitas, RepositorioHistorialAnuncios movimientos,
+                            ServicioNotificaciones notificaciones) {
         this.inmuebles = inmuebles;
         this.usuarios = usuarios;
         this.sesiones = sesiones;
         this.visitas = visitas;
         this.movimientos = movimientos;
+        this.notificaciones = notificaciones;
     }
 
     @Transactional
@@ -164,7 +169,7 @@ public class ServicioInmuebles {
         if (inmueble.getIdPropietario() == null) {
             throw ExcepcionOperacion.conflicto("Primero debe conciliarse el propietario del inmueble heredado.");
         }
-        if (sello == null && aprobado(inmueble)) { return; }
+        if ((sello == null && aprobado(inmueble)) || selloAprobado.equals(inmueble.getSelloVerificacion())) { return; }
         if (version != null) { exigirVersion(inmueble, version); }
         registrarRevision(inmueble, selloAprobado, null, administrador);
     }
@@ -201,8 +206,16 @@ public class ServicioInmuebles {
         inmueble.setMotivoRechazo(motivo);
         inmueble.setIdRevisor(administrador.getIdUsuario());
         inmueble.setFechaRevision(OffsetDateTime.now(ZoneOffset.UTC));
-        movimientos.save(new EventoAnuncio(inmueble, administrador,
+        EventoAnuncio evento = movimientos.save(new EventoAnuncio(inmueble, administrador,
                 Inmueble.RECHAZADO.equals(estado) ? "RECHAZADO" : "APROBADO", motivo, inmueble.getFechaRevision()));
+        if (inmueble.getIdPropietario() != null) {
+            boolean rechazado = Inmueble.RECHAZADO.equals(estado);
+            notificaciones.registrar(inmueble.getIdPropietario(),
+                    rechazado ? TipoNotificacion.ANUNCIO_RECHAZADO : TipoNotificacion.ANUNCIO_APROBADO,
+                    evento.getIdEvento(), inmueble.getIdInmueble(), "Tu anuncio «" + inmueble.getTitulo() + "» fue "
+                            + (rechazado ? "rechazado. Consulta el motivo y su seguimiento en el historial."
+                                         : "aprobado. Consulta la decisión en el historial."));
+        }
     }
 
     @Transactional

@@ -83,7 +83,11 @@ public class ServicioVisitas {
         nueva.setEstadoCita(CitaVisita.CONFIRMADA);
         nueva.setDetalleMascotaInquilino("Pareja: " + (afirmativo(datos.conPareja()) ? "Sí" : "No")
                 + " | Hijos: " + hijos + " | Mascotas: " + mascotas);
-        return citas.saveAndFlush(nueva);
+        CitaVisita reserva = citas.saveAndFlush(nueva);
+        notificaciones.registrar(inmueble.getIdPropietario(), TipoNotificacion.VISITA_RESERVADA, reserva.getIdCita(),
+                reserva.getNombreInquilino() + " reservó una visita a «" + reserva.getTituloInmueble()
+                        + "» para " + reserva.getHorarioVisible() + ". Consulta los detalles en tu agenda.");
+        return reserva;
     }
 
     @Transactional
@@ -102,6 +106,19 @@ public class ServicioVisitas {
             throw ExcepcionOperacion.conflicto("Esta cita ya está en el historial.");
         }
         cita.cancelar(actor.getIdUsuario(), ahora, null);
+        boolean cancelaVisitante = Objects.equals(actor.getIdUsuario(), cita.getIdInquilino());
+        boolean cancelaPropietario = Objects.equals(actor.getIdUsuario(), inmueble.getIdPropietario());
+        String responsable = cancelaVisitante ? "El visitante" : cancelaPropietario ? "El propietario" : "Administración";
+        String contenido = responsable + " canceló la visita a «" + cita.getTituloInmueble() + "» del "
+                + cita.getHorarioVisible() + ". El registro se conserva en el historial de visitas.";
+        if (!cancelaPropietario && inmueble.getIdPropietario() != null) {
+            notificaciones.registrar(inmueble.getIdPropietario(), TipoNotificacion.VISITA_CANCELADA_AL_PROPIETARIO,
+                    cita.getIdCita(), contenido);
+        }
+        if (!cancelaVisitante && cita.getIdInquilino() != null) {
+            notificaciones.registrar(cita.getIdInquilino(), TipoNotificacion.VISITA_CANCELADA_AL_VISITANTE,
+                    cita.getIdCita(), contenido);
+        }
     }
 
     /** Se ejecuta dentro de la decisión administrativa con el inmueble bloqueado. */
@@ -109,7 +126,15 @@ public class ServicioVisitas {
     public void cancelarPorRechazo(Long idInmueble, Long administrador) {
         OffsetDateTime ahora = CalendarioVisitas.ahora();
         citas.findByIdInmuebleAndEstadoCitaAndInicioVisitaAfter(idInmueble, CitaVisita.CONFIRMADA, ahora)
-                .forEach(cita -> cita.cancelar(administrador, ahora, CitaVisita.INMUEBLE_RECHAZADO));
+                .forEach(cita -> {
+                    cita.cancelar(administrador, ahora, CitaVisita.INMUEBLE_RECHAZADO);
+                    if (cita.getIdInquilino() != null) {
+                        notificaciones.registrar(cita.getIdInquilino(), TipoNotificacion.VISITA_CANCELADA_POR_RECHAZO,
+                                cita.getIdCita(), "Tu visita a «" + cita.getTituloInmueble()
+                                        + "» fue cancelada porque el anuncio se retiró de publicación."
+                                        + " El registro y el motivo se conservan en Mis visitas.");
+                    }
+                });
     }
 
     /** Comparte el bloqueo del inmueble y la transacción que confirma el alquiler. */

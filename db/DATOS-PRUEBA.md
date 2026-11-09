@@ -1,7 +1,7 @@
 # Datos de demostración
 
 [datos_prueba.sql](datos_prueba.sql) añade datos ficticios a una base local de pruebas de My Home.
-Utiliza el esquema vigente hasta V8, sin extensiones adicionales y sin consultar APIs Perú.
+Requiere al menos V8 y es compatible con V9, sin extensiones adicionales y sin consultar APIs Perú.
 No pertenece a las migraciones: My Home no lo ejecuta al arrancar.
 
 ## Cargar los datos
@@ -38,6 +38,8 @@ La carga crea 8 cuentas, 11 inmuebles distribuidos entre las ocho zonas del cat�
 Las visitas futuras se calculan desde la fecha de carga en Lima para los siguientes fines de semana, dentro de las cuatro semanas del calendario. Las visitas pasadas permanecen como historial, sin afirmar asistencia. Las fechas guardadas no se desplazan al volver a ejecutar el archivo.
 
 Para comprobar el cierre completo, entra como Daniel y acepta la propuesta de Campoy. Después revisa el aviso de Lucía y la cancelación de la otra visita de Camila. Para comprobar la corrección, entra como Lucía, abre **Mis publicaciones > Corregir y reenviar**, cambia el sustento y envíalo; luego revisa el anuncio y su historial como administración.
+
+Con V9, una reserva nueva avisa al propietario; una cancelación avisa a la otra parte y, si cancela administración, a ambas. Aprobar o rechazar un anuncio genera un aviso para su dueño con acceso a la decisión exacta en el historial. Si el rechazo cancela visitas futuras, los visitantes afectados reciben su propio aviso, sin el motivo privado de revisión. Puedes comprobarlo aprobando el anuncio pendiente de Jorge o reservando un turno libre con Daniel y consultando después la cuenta del propietario. Estos avisos corresponden a movimientos nuevos: las visitas y decisiones que el SQL ya incluye no generan avisos adicionales al arrancar ni al repetir la carga.
 
 ## Repetir la carga
 

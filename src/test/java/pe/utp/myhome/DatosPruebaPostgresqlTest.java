@@ -98,6 +98,40 @@ class DatosPruebaPostgresqlTest {
         }
     }
 
+    @Test
+    void v9ConservaAvisosAnterioresYNoGeneraAvisosRetrospectivos() throws Exception {
+        migrar("8");
+        try (Connection conexion = conexion(); var sentencia = conexion.createStatement()) {
+            sentencia.execute("""
+                    INSERT INTO usuarios(nombre_completo,correo,dni,rol)
+                    VALUES('Propietario anterior','anterior@example.invalid','00000991','PROPIETARIO');
+                    INSERT INTO inmuebles(id_propietario,titulo,sello_verificacion)
+                    SELECT id_usuario,'Anuncio anterior','APROBADO' FROM usuarios;
+                    INSERT INTO historial_anuncios(id_inmueble,accion) SELECT id_inmueble,'APROBADO' FROM inmuebles;
+                    INSERT INTO citas_visita(id_inmueble,estado_cita,inicio_visita)
+                    SELECT id_inmueble,'CONFIRMADA',CURRENT_TIMESTAMP + INTERVAL '7 days' FROM inmuebles;
+                    INSERT INTO notificaciones(id_destinatario,tipo,id_referencia,contenido,fecha_creacion,fecha_lectura)
+                    SELECT id_usuario,'PROPUESTA_RECIBIDA',101,'Aviso anterior',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP FROM usuarios
+                    """);
+        }
+        migrar(null);
+        try (Connection conexion = conexion(); var sentencia = conexion.createStatement()) {
+            assertThat(numero(conexion, "SELECT count(*) FROM notificaciones")).isEqualTo(1);
+            assertThat(numero(conexion, "SELECT count(*) FROM notificaciones WHERE fecha_lectura IS NOT NULL AND id_inmueble IS NULL"))
+                    .isEqualTo(1);
+            sentencia.execute("""
+                    INSERT INTO notificaciones(id_destinatario,tipo,id_referencia,id_inmueble,contenido,fecha_creacion)
+                    SELECT i.id_propietario,'ANUNCIO_APROBADO',h.id_evento,i.id_inmueble,'Decisión nueva',CURRENT_TIMESTAMP
+                    FROM inmuebles i JOIN historial_anuncios h USING(id_inmueble)
+                    """);
+            assertThatThrownBy(() -> sentencia.execute("""
+                    INSERT INTO notificaciones(id_destinatario,tipo,id_referencia,contenido,fecha_creacion)
+                    SELECT id_usuario,'ANUNCIO_RECHAZADO',102,'Sin inmueble',CURRENT_TIMESTAMP FROM usuarios
+                    """)).isInstanceOf(java.sql.SQLException.class).hasMessageContaining("ck_myhome_aviso_revision_inmueble");
+            assertThat(numero(conexion, "SELECT count(*) FROM notificaciones")).isEqualTo(2);
+        }
+    }
+
     private void cargar(Connection conexion) throws Exception {
         try (var sentencia = conexion.createStatement()) { sentencia.execute(Files.readString(Path.of("db/datos_prueba.sql"))); }
     }

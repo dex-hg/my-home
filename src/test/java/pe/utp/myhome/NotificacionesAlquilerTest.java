@@ -40,6 +40,7 @@ class NotificacionesAlquilerTest extends PruebasBackendBase {
         inmueble = propiedad(propietario);
         actuarComo(inquilino);
         elegida = visitas.reservar(datos(0));
+        notificaciones.deleteAll(); // Esta clase aísla los avisos de las propuestas de alquiler.
     }
 
     @Test
@@ -78,7 +79,7 @@ class NotificacionesAlquilerTest extends PruebasBackendBase {
         var cancelacion = servicio.listar(1, true).getContent().getFirst();
         assertThat(cancelacion.getTipo()).isEqualTo(TipoNotificacion.VISITA_CANCELADA_POR_ALQUILER);
         assertThat(cancelacion.getIdReferencia()).isEqualTo(cancelable.getIdCita());
-        assertThat(notificaciones.count()).isEqualTo(3);
+        assertThat(notificaciones.count()).isEqualTo(4); // Incluye la reserva del segundo visitante.
     }
 
     @Test

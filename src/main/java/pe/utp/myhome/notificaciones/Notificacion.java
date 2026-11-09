@@ -32,6 +32,7 @@ public class Notificacion {
     private TipoNotificacion tipo;
     @Column(name = "id_referencia", nullable = false)
     private Long idReferencia;
+    private Long idInmueble;
     @Column(nullable = false, length = 500)
     private String contenido;
     @Column(nullable = false)
@@ -40,10 +41,11 @@ public class Notificacion {
 
     protected Notificacion() { }
 
-    Notificacion(Long destinatario, TipoNotificacion tipo, Long referencia, String contenido, OffsetDateTime fecha) {
+    Notificacion(Long destinatario, TipoNotificacion tipo, Long referencia, Long inmueble, String contenido, OffsetDateTime fecha) {
         idDestinatario = destinatario;
         this.tipo = tipo;
         idReferencia = referencia;
+        idInmueble = inmueble;
         this.contenido = contenido;
         fechaCreacion = fecha;
     }
@@ -52,6 +54,7 @@ public class Notificacion {
     public Long getIdDestinatario() { return idDestinatario; }
     public TipoNotificacion getTipo() { return tipo; }
     public Long getIdReferencia() { return idReferencia; }
+    public Long getIdInmueble() { return idInmueble; }
     public String getContenido() { return contenido; }
     public OffsetDateTime getFechaCreacion() { return fechaCreacion; }
     public OffsetDateTime getFechaLectura() { return fechaLectura; }
@@ -59,5 +62,5 @@ public class Notificacion {
     public String getFechaVisible() { return FECHA.format(fechaCreacion); }
     public String getTitulo() { return tipo.titulo(); }
     public String getTextoAccion() { return tipo.textoAccion(); }
-    public String getDestino() { return tipo.destino(idReferencia); }
+    public String getDestino() { return tipo.destino(idReferencia, idInmueble); }
 }

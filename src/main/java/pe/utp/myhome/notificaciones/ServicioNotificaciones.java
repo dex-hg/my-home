@@ -24,12 +24,21 @@ public class ServicioNotificaciones {
     /** El aviso y el hecho que lo origina se confirman o revierten juntos. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void registrar(Long destinatario, TipoNotificacion tipo, Long referencia, String contenido) {
+        registrar(destinatario, tipo, referencia, null, contenido);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registrar(Long destinatario, TipoNotificacion tipo, Long referencia, Long inmueble, String contenido) {
         Validaciones.identificador(destinatario);
         Validaciones.identificador(referencia);
         if (tipo == null) { throw ExcepcionOperacion.datosInvalidos("El tipo de notificación no es válido."); }
+        if (tipo.esRevisionDeAnuncio() != (inmueble != null)) {
+            throw ExcepcionOperacion.datosInvalidos("La referencia del aviso no coincide con su tipo.");
+        }
+        if (inmueble != null) { Validaciones.identificador(inmueble); }
         String texto = Validaciones.texto(contenido, 1, 500, "notificación");
         if (!notificaciones.existeEvento(destinatario, tipo, referencia)) {
-            notificaciones.save(new Notificacion(destinatario, tipo, referencia, texto, CalendarioVisitas.ahora()));
+            notificaciones.save(new Notificacion(destinatario, tipo, referencia, inmueble, texto, CalendarioVisitas.ahora()));
         }
     }
 

@@ -36,7 +36,7 @@
             </tr>
         </thead>
         <tbody>
-            <tr th:each="c : ${registros}">
+            <tr th:each="c : ${registros}" th:id="|visita-${c.idCita}|">
                 <td>
                     <strong th:text="${c.nombreInquilino}"></strong>
                     <div th:if="${c.dniInquilino != null}">DNI <span th:text="${c.dniInquilino}"></span></div>
