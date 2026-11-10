@@ -123,7 +123,10 @@ def principal():
                 ejecutar([herramientas["createdb"], "-h", "127.0.0.1", "-p", puerto,
                           "-U", "auditor_pruebas", nombre], registro, entorno)
             maven = [RAIZ / "mvnw.cmd"] if ES_WINDOWS else ["sh", RAIZ / "mvnw"]
-            ejecutar([*maven, "-B", f"-Dsurefire.reportNameSuffix={directorio.name}", "test"],
+            compilacion = directorio / "compilacion"
+            # El IDE puede recompilar target/classes mientras cambia el contrato de un formulario.
+            ejecutar([*maven, "-B", f"-Dmyhome.directorio.compilacion={compilacion}",
+                      f"-Dsurefire.reportNameSuffix={directorio.name}", "test"],
                      registro, entorno, limite=600)
         finally:
             if iniciado or (datos / "postmaster.pid").is_file():
@@ -134,7 +137,7 @@ def principal():
                 )
                 detenido = resultado.returncode == 0
             resultados = []
-            for informe in sorted((RAIZ / "target/surefire-reports").glob(f"TEST-*-{directorio.name}.xml")):
+            for informe in sorted((directorio / "compilacion/surefire-reports").glob(f"TEST-*-{directorio.name}.xml")):
                 suite = xml.parse(informe).getroot()
                 resultados.append({clave: suite.get(clave) for clave in ("name", "tests", "failures", "errors", "skipped")})
             resumen = {
