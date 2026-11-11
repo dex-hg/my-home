@@ -121,7 +121,13 @@ Los formularios existentes se conservan. Las solicitudes de modificación necesi
 
 El enlace GET de cierre de sesión se conserva transitoriamente para mantener el HTML intacto: también exige origen interno comprobado o token. No acepta un cierre desde un sitio externo. Cuando se autorice trabajar en la interfaz, debe sustituirse por un formulario POST con token. La aplicación no confía automáticamente en cabeceras Forwarded de un proxy.
 
-El mapa agrupa las publicaciones verificadas por zona aproximada y enlaza a cada ficha. Su proyección JSON omite los datos privados y el navegador presenta títulos y zonas como texto. Los códigos de sustento y contrato se usan en la revisión correspondiente y se omiten del catálogo público.
+El mapa y las fichas muestran el punto confirmado por el propietario cuando el anuncio está aprobado. Los marcadores se agrupan por cercanía y nivel de zoom y sus enlaces conservan los filtros. Los anuncios anteriores a V10 mantienen sus coordenadas históricas, pero aparecen como «Ubicación por confirmar» hasta que su propietario las sustituya o confirme expresamente. No se les asigna un punto por zona.
+
+Al publicar o corregir un anuncio, el propietario busca una referencia o selecciona el punto con clic, arrastre, teclado o coordenadas manuales. El servidor comprueba el límite de referencia de SJL. «Mis publicaciones» permite confirmar o cambiar la ubicación; un punto nuevo vuelve a revisión, conserva las visitas registradas y exige resolver cualquier propuesta de alquiler vigente.
+
+La proyección pública omite coordenadas sin confirmar o pendientes de revisión y los datos privados del anuncio. El navegador presenta títulos y zonas como texto. Los códigos de sustento y contrato se usan en la revisión correspondiente y se omiten del catálogo público.
+
+Al publicar, corregir o gestionar un anuncio, el propietario puede adjuntar un PDF privado y hasta seis fotografías propias. Puede elegir la portada y retirar fotografías desde **Gestionar archivos**. Las fotos aparecen en el catálogo y la ficha tras la aprobación. La administración puede descargar el PDF desde el expediente y el historial conserva la versión asociada a cada decisión.
 
 ## Operaciones administrativas
 
@@ -155,4 +161,4 @@ python scripts/pruebas_postgresql.py --binarios 'C:\Program Files\PostgreSQL\18\
 
 En Linux o macOS, usa `python3` y, si los binarios están fuera del `PATH`, añade `--binarios` con la carpeta que devuelve `pg_config --bindir`. También puedes seleccionar el JDK con `--jdk`. Ejecuta el verificador con tu usuario local.
 
-El script inicia su propio clúster en un puerto temporal de `127.0.0.1`, ejecuta la suite completa y lo detiene al salir. Guarda el informe y los logs bajo `target/postgresql-pruebas-*`. La autenticación `trust` pertenece al clúster de pruebas.
+El script inicia su propio clúster en un puerto temporal de `127.0.0.1`, ejecuta la suite completa y lo detiene al salir. Compila en una carpeta exclusiva de esa ejecución para evitar interferencias de la compilación automática del IDE. Guarda el informe y los logs bajo `target/postgresql-pruebas-*`. La autenticación `trust` pertenece al clúster de pruebas.
