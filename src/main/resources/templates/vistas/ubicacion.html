@@ -1,0 +1,31 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'ubicacion'}" class="marco pagina pagina-ubicacion">
+    <header class="encabezado-pagina">
+        <a class="enlace-icono mb-3" th:href="${usuarioActual.rol == 'ADMIN'} ? @{/(vista='admin')} : @{/(vista='publicar')}">
+            <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#izquierda"></use></svg> Volver a la gestión de anuncios
+        </a>
+        <h1 class="titulo-editorial titulo-pagina" th:text="${soloConsultaUbicacion ? 'Ubicación del inmueble' : 'Confirma la ubicación de tu propiedad'}"></h1>
+        <p th:text="${inmuebleUbicacion.titulo}"></p>
+    </header>
+    <div class="superficie resumen-ubicacion">
+        <strong th:text="${inmuebleUbicacion.direccionReferencia}"></strong>
+        <p th:text="|${inmuebleUbicacion.zonaSjl}, San Juan de Lurigancho|"></p>
+        <p th:unless="${inmuebleUbicacion.ubicacionConfirmada}" class="mb-0">Ubicación por confirmar. La referencia antigua por zona no identifica el punto real del inmueble.</p>
+    </div>
+    <form th:unless="${soloConsultaUbicacion}" class="superficie formulario-ubicacion" method="post" th:action="@{/inmuebles/ubicacion}">
+        <input type="hidden" name="idInmueble" th:value="${inmuebleUbicacion.idInmueble}">
+        <input type="hidden" name="versionInmueble" th:value="${inmuebleUbicacion.version}">
+        <p class="alert alert-info">Si guardas un punto nuevo, el anuncio volverá a revisión y dejará de admitir nuevas visitas hasta su aprobación. Las visitas registradas conservan sus datos. Si hay una propuesta de alquiler vigente, primero debes resolverla o retirarla.</p>
+        <div th:replace="~{fragmentos/selector-ubicacion :: selector(${ubicacionPrevia})}"></div>
+        <button type="submit" class="btn btn-primary mt-4">Guardar ubicación y enviar a revisión</button>
+    </form>
+    <section th:if="${soloConsultaUbicacion}" class="superficie consulta-ubicacion" aria-label="Ubicación registrada">
+        <th:block th:if="${inmuebleUbicacion.ubicacionConfirmada}">
+            <div data-mapa-consulta class="mapa-consulta" aria-label="Mapa de la ubicación registrada"
+                 th:attr="data-latitud=${inmuebleUbicacion.latitud},data-longitud=${inmuebleUbicacion.longitud},data-baldosas-url=${urlBaldosasMapas}"></div>
+            <p class="aviso-mapa" data-aviso-consulta hidden role="status"></p>
+            <p class="coordenadas-consulta" th:text="|Latitud: ${inmuebleUbicacion.latitud}. Longitud: ${inmuebleUbicacion.longitud}.|"></p>
+        </th:block>
+        <p th:unless="${inmuebleUbicacion.ubicacionConfirmada}" class="mb-0">El propietario todavía no ha confirmado el punto de esta propiedad.</p>
+        <p th:if="${usuarioActual.rol == 'PROPIETARIO' and inmuebleUbicacion.selloVerificacion == 'RECHAZADO'}" class="mt-3 mb-0">Usa «Corregir y reenviar» en Mis publicaciones para atender las observaciones y actualizar el punto.</p>
+    </section>
+</div>

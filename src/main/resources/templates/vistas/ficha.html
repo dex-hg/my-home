@@ -23,7 +23,7 @@
 
     <div class="ficha-disposicion">
         <figure class="ficha-foto">
-            <div th:replace="~{fragmentos/catalogo-tarjeta :: foto(${inm.imagenUrl}, ${true})}"></div>
+            <div th:replace="~{fragmentos/archivos-anuncio :: galeria(${inm.idInmueble}, ${inm.titulo}, ${fotosFicha})}"></div>
         </figure>
         <aside class="ficha-reserva superficie" aria-labelledby="titulo-reserva">
             <p class="etiqueta" th:text="${inm.tipoOperacion == 'Alquiler Temporal' ? 'ALQUILER TEMPORAL' : 'ALQUILER MENSUAL'}"></p>
@@ -62,12 +62,24 @@
                     <dt>Normas de convivencia</dt><dd th:text="${inm.reglaAreasComunes ?: 'Por consultar'}"></dd>
                 </dl>
             </section>
+            <section class="ficha-seccion" aria-labelledby="titulo-ubicacion-ficha">
+                <h2 id="titulo-ubicacion-ficha">Ubicación</h2>
+                <th:block th:if="${inm.ubicacionPublica}">
+                    <p class="text-body-secondary">Punto confirmado por el propietario para este anuncio aprobado.</p>
+                    <div data-mapa-consulta class="mapa-consulta" aria-label="Mapa de la ubicación del inmueble"
+                         th:attr="data-latitud=${inm.latitud},data-longitud=${inm.longitud},data-baldosas-url=${urlBaldosasMapas}"></div>
+                    <p class="aviso-mapa" data-aviso-consulta hidden role="status"></p>
+                    <a class="ficha-mapa-enlace" target="_blank" rel="noopener noreferrer"
+                       th:href="|https://www.openstreetmap.org/?mlat=${inm.latitud}&amp;mlon=${inm.longitud}#map=18/${inm.latitud}/${inm.longitud}|">Abrir ubicación en OpenStreetMap</a>
+                </th:block>
+                <p th:unless="${inm.ubicacionPublica}" class="text-body-secondary" th:text="${inm.estadoUbicacion + '. Consulta la dirección de referencia en los datos del anuncio.'}"></p>
+            </section>
             <section class="ficha-seccion" aria-labelledby="titulo-titular">
                 <h2 id="titulo-titular">Titularidad del anuncio</h2>
                 <dl class="ficha-definiciones">
                     <dt>Titular o representante</dt><dd th:text="${inm.propietarioNombre ?: 'Por consultar'}"></dd>
                     <th:block th:if="${inm.tipoAcreditacion != null}">
-                        <dt>Documento de sustento</dt><dd th:text="${inm.tipoAcreditacion}"></dd>
+                        <dt>Tipo de acreditación</dt><dd th:text="${inm.tipoAcreditacion}"></dd>
                     </th:block>
                 </dl>
             </section>

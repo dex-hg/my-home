@@ -38,9 +38,15 @@
                 <span class="dato-etiqueta">Datos de acreditación</span>
                 <strong th:text="${item.tipoAcreditacion ?: 'Por completar'}"></strong>
                 <code th:text="${item.codigoDocumento}"></code>
+                <span class="dato-etiqueta mt-2">Documentos adjuntos</span>
+                <div th:replace="~{fragmentos/archivos-anuncio :: sustento(${item.idSustentoActual == null ? null : sustentosRevision.get(item.idSustentoActual)}, ${item.idInmueble}, ${item.verificado or item.rechazado})}"></div>
                 <span class="revision-precio" th:text="|S/ ${#numbers.formatDecimal(item.precioMensualSoles, 1, 'COMMA', 2, 'POINT')} al mes|"></span>
             </div>
             <div class="revision-acciones">
+                <a class="btn btn-outline-secondary" th:href="@{/(vista='ubicacion',inmueble=${item.idInmueble})}"
+                   th:text="${item.ubicacionConfirmada ? 'Revisar ubicación' : 'Ubicación por confirmar'}"></a>
+                <a th:if="${item.idFotoPortada != null}" class="btn btn-outline-secondary"
+                   th:href="@{/(vista='archivos',inmueble=${item.idInmueble})}">Revisar fotografías</a>
                 <form th:unless="${item.verificado}" method="post" th:action="@{/admin/aprobar}">
                     <input type="hidden" name="idInmueble" th:value="${item.idInmueble}">
                     <input type="hidden" name="versionInmueble" th:value="${item.version}">

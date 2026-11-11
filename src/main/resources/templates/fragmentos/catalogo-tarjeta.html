@@ -1,7 +1,15 @@
 <article class="tarjeta-inmueble superficie" th:fragment="tarjeta(inm, busqueda)"
          th:with="urlFicha=|${busqueda}&inmueble=${inm.idInmueble}&accion=ficha|">
     <div class="media-inmueble">
-        <div th:replace="~{fragmentos/catalogo-tarjeta :: foto(${inm.imagenUrl}, ${false})}"></div>
+        <div class="foto-inmueble">
+            <div th:if="${inm.portadaPublica == null}" class="foto-ausente">
+                <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#foto"></use></svg>
+                <span>Sin fotografías disponibles</span>
+            </div>
+            <img th:if="${inm.portadaPublica != null}" class="imagen-inmueble" alt="" width="640" height="360"
+                 th:src="@{/inmuebles/{inmueble}/fotos/{foto}(inmueble=${inm.idInmueble},foto=${inm.portadaPublica},miniatura=true)}"
+                 loading="lazy" decoding="async">
+        </div>
         <span class="sello" th:classappend="${inm.verificado ? 'sello-verificado' : ''}">
             <svg th:if="${inm.verificado}" class="icono" aria-hidden="true"><use href="/images/iconos.svg#escudo"></use></svg>
             <span th:text="${#strings.capitalize(#strings.toLowerCase(inm.selloVerificacion))}"></span>
@@ -17,6 +25,7 @@
             <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#ubicacion"></use></svg>
             <span th:text="|${inm.zonaSjl}, SJL|"></span>
         </p>
+        <p th:unless="${inm.ubicacionPublica}" class="estado-ubicacion" th:text="${inm.estadoUbicacion}"></p>
         <ul class="tarjeta-caracteristicas list-unstyled">
             <li>
                 <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#cama"></use></svg>
@@ -38,11 +47,3 @@
         </div>
     </div>
 </article>
-<div class="foto-inmueble" th:fragment="foto(url, principal)">
-    <div class="foto-ausente" th:attr="aria-hidden=${!#strings.isEmpty(url) ? 'true' : null}">
-        <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#foto"></use></svg>
-        <span>Sin foto disponible</span>
-    </div>
-    <img th:unless="${#strings.isEmpty(url)}" th:src="${url}" class="imagen-inmueble" th:alt="${principal ? 'Imagen del anuncio' : ''}"
-         width="800" height="520" decoding="async" th:attr="loading=${principal ? 'eager' : 'lazy'}" referrerpolicy="no-referrer">
-</div>

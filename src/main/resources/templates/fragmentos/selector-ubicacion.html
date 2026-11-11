@@ -1,0 +1,41 @@
+<section th:fragment="selector(datos)" class="selector-ubicacion" data-selector-ubicacion
+         th:attr="data-baldosas-url=${urlBaldosasMapas}" aria-labelledby="titulo-selector-ubicacion">
+    <h3 id="titulo-selector-ubicacion" class="h6">Ubicación de la propiedad</h3>
+    <p class="ayuda-ubicacion">Busca una calle o referencia, coloca el marcador y ajusta el punto exacto de tu inmueble.</p>
+    <div class="busqueda-direccion">
+        <div>
+            <label for="consultaDireccion" class="form-label">Buscar una calle o referencia en SJL</label>
+            <input id="consultaDireccion" type="search" class="form-control" maxlength="160" data-consulta-direccion
+                   placeholder="Ej. estación San Carlos" aria-describedby="ayudaBusquedaDireccion">
+        </div>
+        <button type="button" class="btn btn-outline-primary" data-buscar-direccion>Buscar dirección</button>
+    </div>
+    <p id="ayudaBusquedaDireccion" class="form-text">Búsqueda con <a href="https://photon.komoot.io/" target="_blank" rel="noopener noreferrer">Photon</a> y datos de OpenStreetMap. El resultado es orientativo: confirma el punto.</p>
+    <p class="estado-busqueda" data-estado-busqueda role="status" aria-live="polite"></p>
+    <ul class="resultados-direccion list-unstyled" data-resultados-direccion hidden aria-label="Direcciones encontradas"></ul>
+    <div class="mapa-editor" data-mapa-editor aria-label="Seleccionar la ubicación de la propiedad" tabindex="0"></div>
+    <div class="acciones-ubicacion">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-usar-centro>Usar el centro del mapa</button>
+        <span class="form-text">Puedes mover el mapa con el teclado y después usar su centro.</span>
+    </div>
+    <p class="aviso-mapa" data-aviso-mapa role="status" hidden></p>
+    <p class="seleccion-ubicacion" data-estado-ubicacion role="status" aria-live="polite">Aún no has seleccionado un punto.</p>
+    <details class="coordenadas-manuales">
+        <summary>Ingresar coordenadas manualmente</summary>
+        <p class="form-text">Úsalas también si el mapa no carga. Escribe decimales con punto.</p>
+        <div class="campos-coordenadas">
+            <div><label for="latitudInmueble" class="form-label">Latitud</label>
+                <input id="latitudInmueble" type="number" name="latitud" step="any" min="-90" max="90" class="form-control"
+                       th:value="${datos?.latitud()}" data-latitud inputmode="decimal"></div>
+            <div><label for="longitudInmueble" class="form-label">Longitud</label>
+                <input id="longitudInmueble" type="number" name="longitud" step="any" min="-180" max="180" class="form-control"
+                       th:value="${datos?.longitud()}" data-longitud inputmode="decimal"></div>
+        </div>
+    </details>
+    <div class="form-check confirmacion-ubicacion">
+        <input class="form-check-input" type="checkbox" id="confirmarUbicacion" name="confirmarUbicacion" value="true" required
+               th:checked="${datos?.confirmarUbicacion() == true}" data-confirmar-ubicacion>
+        <label class="form-check-label" for="confirmarUbicacion">Confirmo que el punto corresponde a mi propiedad y se mostrará en el mapa del catálogo cuando el anuncio esté aprobado.</label>
+    </div>
+    <noscript><p class="aviso-mapa">El mapa necesita JavaScript. Puedes ingresar las coordenadas manualmente y confirmar la ubicación.</p></noscript>
+</section>

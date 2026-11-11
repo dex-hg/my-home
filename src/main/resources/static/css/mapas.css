@@ -1,0 +1,41 @@
+.selector-ubicacion { border-top: 1px solid var(--borde); padding-block: 1.5rem; min-width: 0; }
+.selector-ubicacion h3 { font-weight: 650; }
+.ayuda-ubicacion { color: var(--texto-secundario); font-size: .9rem; margin-bottom: 1rem; }
+.busqueda-direccion { display: flex; align-items: end; gap: .5rem; }
+.busqueda-direccion > div { flex: 1; min-width: 0; }
+.busqueda-direccion .form-label { font-size: .85rem; }
+.busqueda-direccion .btn { white-space: nowrap; min-height: 2.65rem; }
+.estado-busqueda { font-size: .85rem; color: var(--texto-secundario); margin-block: .75rem; }
+.estado-busqueda:empty { display: none; }
+.resultados-direccion { border: 1px solid var(--borde); border-radius: .5rem; overflow: hidden; margin: .75rem 0; }
+.resultados-direccion button { width: 100%; text-align: left; border: 0; background: var(--blanco); color: var(--tinta); padding: .75rem; font: inherit; font-size: .85rem; }
+.resultados-direccion li + li { border-top: 1px solid var(--borde); }
+.resultados-direccion button:hover, .resultados-direccion button:focus-visible { background: var(--verde-suave); color: var(--verde); }
+.mapa-editor, .mapa-consulta { height: 23rem; min-height: 18rem; background: var(--arena); border: 1px solid var(--borde-control); border-radius: .5rem; z-index: 0; }
+.mapa-editor:focus-visible, .mapa-consulta:focus-visible { outline: 2px solid var(--verde); outline-offset: 3px; }
+.acciones-ubicacion { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .75rem; margin-top: .75rem; }
+.acciones-ubicacion .form-text { margin: 0; flex: 1 1 12rem; }
+.seleccion-ubicacion { margin: 1rem 0 .75rem; color: var(--verde); font-size: .85rem; font-weight: 600; }
+.coordenadas-manuales { font-size: .85rem; padding-block: .25rem; }
+.coordenadas-manuales summary { color: var(--verde); cursor: pointer; font-weight: 600; }
+.campos-coordenadas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.confirmacion-ubicacion { margin-top: 1.25rem; font-size: .88rem; }
+.aviso-mapa { padding: .75rem; color: var(--aviso-texto); background: var(--aviso-fondo); border-radius: .35rem; font-size: .85rem; margin-block: .75rem; }
+.pagina-ubicacion { max-width: 60rem; }
+.resumen-ubicacion, .formulario-ubicacion, .consulta-ubicacion { padding: clamp(1rem, 3vw, 2rem); margin-bottom: 1.25rem; }
+.resumen-ubicacion p { color: var(--texto-secundario); margin: .35rem 0 0; }
+.formulario-ubicacion .selector-ubicacion { border: 0; padding: 0; }
+.coordenadas-consulta { color: var(--texto-secundario); font-size: .85rem; margin: .75rem 0 0; }
+.mapa-consulta { width: 100%; }
+.estado-ubicacion { font-size: .8rem; color: var(--texto-secundario); margin: .5rem 0 0; }
+.leaflet-container { font-family: var(--bs-body-font-family); }
+.leaflet-container .leaflet-control-attribution { max-width: 100%; white-space: normal; font-size: .65rem; }
+.leaflet-control-attribution a { color: #164b3c; }
+.mapa-agrupado { border-width: 3px; }
+.ficha-mapa-enlace { display: inline-block; margin-top: .75rem; font-size: .9rem; }
+@media (max-width: 575.98px) {
+    .busqueda-direccion { flex-direction: column; align-items: stretch; }
+    .mapa-editor, .mapa-consulta { height: 19rem; min-height: 16rem; }
+    .campos-coordenadas { grid-template-columns: minmax(0, 1fr); }
+    .formulario-ubicacion > .btn { width: 100%; white-space: normal; }
+}

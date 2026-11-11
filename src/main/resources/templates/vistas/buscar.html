@@ -53,11 +53,11 @@
             <div th:if="${totalFiltrados > 0}" th:classappend="${modoMapa ? 'resultados-con-mapa' : ''}">
                 <section th:if="${modoMapa}" class="mapa-panel superficie" aria-labelledby="titulo-mapa">
                     <header>
-                        <h3 id="titulo-mapa">Mapa por zona</h3>
-                        <p th:if="${!#lists.isEmpty(inmueblesMapa)}">Los marcadores agrupan anuncios verificados por ubicación aproximada.</p>
-                        <p th:if="${#lists.isEmpty(inmueblesMapa)}">Estos resultados no tienen ubicaciones verificadas para el mapa. Puedes consultar las fichas en la lista.</p>
+                        <h3 id="titulo-mapa">Ubicaciones de los inmuebles</h3>
+                        <p th:if="${!#lists.isEmpty(inmueblesMapa)}" th:text="|${#lists.size(inmueblesMapa)} de ${totalFiltrados} inmuebles con ubicación confirmada y anuncio aprobado. Acerca el mapa para separar puntos cercanos.|"></p>
+                        <p th:if="${#lists.isEmpty(inmueblesMapa)}">Estos resultados todavía no tienen ubicaciones confirmadas y aprobadas para el mapa. Puedes consultar sus fichas en la lista.</p>
                     </header>
-                    <div th:unless="${#lists.isEmpty(inmueblesMapa)}" id="mapaSjl" th:attr="data-busqueda=${urlBusqueda}" aria-label="Mapa de inmuebles por zona"></div>
+                    <div th:unless="${#lists.isEmpty(inmueblesMapa)}" id="mapaSjl" th:attr="data-busqueda=${urlBusqueda},data-baldosas-url=${urlBaldosasMapas}" aria-label="Mapa de ubicaciones confirmadas de inmuebles"></div>
                     <p class="mapa-aviso" id="avisoMapa" role="status" hidden>El mapa base no está disponible. Puedes usar los marcadores o consultar la lista.</p>
                     <script th:unless="${#lists.isEmpty(inmueblesMapa)}" id="datosMapa" type="application/json" th:inline="javascript">/*[[${inmueblesMapa}]]*/ []</script>
                     <noscript><p class="mapa-aviso">Para usar el mapa, activa JavaScript. La lista de inmuebles sigue disponible.</p></noscript>
