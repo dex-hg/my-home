@@ -35,8 +35,9 @@ class CorreccionAnunciosWebTest extends PruebasBackendBase {
     void precargaElFormularioConDatosActualesYEnviaElMismoInmueble() throws Exception {
         String html = pagina(get("/").param("vista", "publicar").param("editar", inmueble.getIdInmueble().toString()), propietario);
         assertThat(html).contains("Corregir anuncio rechazado", "Guardar corrección y reenviar", "action=\"/inmuebles/reenviar\"",
-                "value=\"" + inmueble.getTitulo() + "\"", "name=\"versionInmueble\"", "Imagen elegida para el anuncio")
-                .doesNotContain("<script>alert('privado')</script>");
+                "value=\"" + inmueble.getTitulo() + "\"", "name=\"versionInmueble\"", "enctype=\"multipart/form-data\"",
+                "Adjuntar PDF (opcional)", "Añadir fotografías")
+                .doesNotContain("<script>alert('privado')</script>", "Imagen referencial");
         navegador.perform(reenvio()).andExpect(redirectedUrl("/?vista=publicar"))
                 .andExpect(flash().attribute("mensajeExito", "Corrección enviada a revisión. Las visitas canceladas conservan su estado."));
         assertThat(inmuebles.count()).isEqualTo(1);
