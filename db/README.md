@@ -8,6 +8,8 @@
 - [V7, avisos de alquiler](migration/V7__notificaciones_alquiler.sql). Crea la bandeja y avisa de propuestas pendientes anteriores.
 - [V8, historial de anuncios](migration/V8__historial_anuncios.sql). Conserva decisiones y correcciones; recupera la última decisión conocida sin inventar datos anteriores ausentes.
 - [V9, avisos de anuncios y visitas](migration/V9__avisos_anuncios_visitas.sql). Añade los tipos de aviso y vincula cada decisión con su inmueble e historial. Conserva los avisos previos y no genera avisos retrospectivos.
+- [V10, ubicaciones confirmadas](migration/V10__ubicaciones_confirmadas.sql). Distingue las referencias heredadas del punto confirmado por el propietario y permite registrar cambios de ubicación en el historial. [Reglas, proveedores y origen geográfico](UBICACIONES.md).
+- [V11, archivos de anuncios](migration/V11__archivos_de_anuncios.sql). Añade sustentos privados con versiones, fotografías y portadas, y el vínculo entre el historial de decisiones y sus documentos. [Formatos, almacenamiento y permisos](ARCHIVOS-ANUNCIOS.md).
 - [Datos ficticios para pruebas visuales](DATOS-PRUEBA.md). Carga SQL opcional con cuentas y escenarios para recorrer el sistema.
 - [Esquema original de PostgreSQL 16](legado/script_bd_myhome_postgresql16.sql). Contiene las siete definiciones de tablas recuperadas del historial. Se usa para probar la migración desde el esquema anterior y se comparte sin registros ni credenciales.
 
@@ -72,7 +74,7 @@ Usa la línea base 0 solo para bases heredadas sin historial.
 
 V1 agrega las relaciones de propiedad, visitas y reseñas sin deducir identidades a partir de nombres, DNI ni correo. Conserva las opiniones antiguas fuera de publicación cuando carecen de autor por ID. También conserva el promedio anterior en `promedio_resenas_legado` y los detalles históricos de visitas y mascotas.
 
-Si Flyway detecta correos normalizados repetidos o turnos activos duplicados, la transacción de V1 se revierte. Revisa el error y concilia los datos en la copia de ensayo. PostgreSQL puede emitir avisos informativos por las tablas o columnas que V1 encuentra al usar `IF NOT EXISTS`. Comprueba que la salida termine con la versión vigente aplicada, actualmente V9.
+Si Flyway detecta correos normalizados repetidos o turnos activos duplicados, la transacción de V1 se revierte. Revisa el error y concilia los datos en la copia de ensayo. PostgreSQL puede emitir avisos informativos por las tablas o columnas que V1 encuentra al usar `IF NOT EXISTS`. Comprueba que la salida termine con la versión vigente aplicada, actualmente V11.
 
 ## Recuperar un administrador heredado
 

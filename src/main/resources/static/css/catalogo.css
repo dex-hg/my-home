@@ -58,20 +58,6 @@
 .tarjeta-inmueble { position: relative; height: 100%; display: flex; flex-direction: column; min-width: 0; }
 .tarjeta-inmueble:hover, .tarjeta-inmueble:focus-within { border-color: var(--verde); box-shadow: var(--sombra); }
 .media-inmueble { position: relative; }
-.foto-inmueble { position: relative; overflow: hidden; background: #e7ebe3; aspect-ratio: 16 / 9; }
-.foto-ausente {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    align-content: center;
-    justify-items: center;
-    gap: .45rem;
-    padding: .5rem;
-    color: var(--texto-secundario);
-    font-size: .85rem;
-}
-.foto-ausente .icono { width: 1.8rem; height: 1.8rem; }
-.imagen-inmueble { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .tarjeta-inmueble .foto-inmueble { border-radius: calc(var(--radio) - 1px) calc(var(--radio) - 1px) 0 0; }
 .media-inmueble > .sello { position: absolute; inset: .75rem auto auto .75rem; max-width: calc(100% - 1.5rem); }
 .tarjeta-datos { flex: 1; padding: .9rem 1rem 0; display: flex; flex-direction: column; }

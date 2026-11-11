@@ -1,0 +1,195 @@
+const maximoBytesArchivo = 3 * 1024 * 1024;
+const maximoFotosAnuncio = 6;
+
+function mostrarErrorArchivos(formulario, mensaje) {
+    const aviso = formulario.querySelector('[data-error-archivos]');
+    aviso.textContent = mensaje;
+    aviso.hidden = !mensaje;
+    if (mensaje) aviso.focus();
+}
+
+function prepararSustento(formulario) {
+    const entrada = formulario.querySelector('[data-sustento]');
+    const quitar = formulario.querySelector('[data-quitar-sustento]');
+    entrada.addEventListener('change', () => {
+        quitar.hidden = !entrada.files.length;
+        mostrarErrorArchivos(formulario, '');
+    });
+    quitar.addEventListener('click', () => {
+        entrada.value = '';
+        quitar.hidden = true;
+        mostrarErrorArchivos(formulario, '');
+        entrada.focus();
+    });
+}
+
+function prepararFotos(formulario) {
+    if (typeof DataTransfer !== 'function') return;
+    const entrada = formulario.querySelector('[data-fotos-nuevas]');
+    const lista = formulario.querySelector('[data-previsualizacion]');
+    const estado = formulario.querySelector('[data-estado-fotos]');
+    const guardadas = Array.from(formulario.querySelectorAll('[data-foto-guardada]'));
+    const vistas = new Map();
+    let elegidas = [];
+    let portadaNueva = null;
+
+    function conservar(archivo, indice) {
+        if (!vistas.has(archivo)) vistas.set(archivo, URL.createObjectURL(archivo));
+        const fila = document.createElement('li');
+        fila.className = 'foto-edicion';
+        const imagen = document.createElement('img');
+        imagen.src = vistas.get(archivo);
+        imagen.alt = '';
+        const datos = document.createElement('div');
+        datos.className = 'foto-edicion-datos';
+        const nombre = document.createElement('p');
+        nombre.className = 'text-break mb-1';
+        nombre.textContent = archivo.name;
+        const etiqueta = document.createElement('label');
+        etiqueta.className = 'foto-opcion';
+        const portada = document.createElement('input');
+        portada.type = 'radio';
+        portada.className = 'form-check-input';
+        portada.name = 'portadaFoto';
+        portada.value = 'nueva-' + indice;
+        portada.checked = portadaNueva === archivo;
+        portada.setAttribute('aria-label', 'Usar ' + archivo.name + ' como portada');
+        portada.addEventListener('change', () => { portadaNueva = archivo; });
+        etiqueta.append(portada, ' Elegir portada');
+        const quitar = document.createElement('button');
+        quitar.type = 'button';
+        quitar.className = 'btn btn-sm btn-outline-secondary';
+        quitar.textContent = 'Quitar';
+        quitar.setAttribute('aria-label', 'Quitar ' + archivo.name);
+        quitar.addEventListener('click', () => {
+            elegidas = elegidas.filter(elegida => elegida !== archivo);
+            if (portadaNueva === archivo) portadaNueva = null;
+            actualizar();
+            entrada.focus();
+        });
+        datos.append(nombre, etiqueta, quitar);
+        fila.append(imagen, datos);
+        return fila;
+    }
+
+    function cantidadGuardada() {
+        return guardadas.filter(fila => !fila.querySelector('[name="retirarFoto"]').checked).length;
+    }
+
+    function actualizar(mensaje) {
+        for (const [archivo, url] of vistas) {
+            if (!elegidas.includes(archivo)) {
+                URL.revokeObjectURL(url);
+                vistas.delete(archivo);
+            }
+        }
+        const transferencia = new DataTransfer();
+        for (const foto of elegidas) transferencia.items.add(foto);
+        entrada.files = transferencia.files;
+        lista.replaceChildren(...elegidas.map(conservar));
+        lista.hidden = !elegidas.length;
+        estado.classList.toggle('text-danger', Boolean(mensaje));
+        const total = cantidadGuardada() + elegidas.length;
+        estado.textContent = mensaje || (total ? total + ' de 6 fotografías para guardar.' : '');
+    }
+
+    entrada.addEventListener('change', () => {
+        const seleccion = Array.from(entrada.files);
+        const grande = seleccion.find(archivo => archivo.size === 0 || archivo.size > maximoBytesArchivo);
+        if (grande) {
+            actualizar('«' + grande.name + '» debe tener contenido y pesar como máximo 3 MB.');
+            return;
+        }
+        const combinadas = [...elegidas, ...seleccion];
+        const unicas = [...new Map(combinadas.map(foto => [[foto.name, foto.size, foto.lastModified].join('\0'), foto])).values()];
+        if (cantidadGuardada() + unicas.length > maximoFotosAnuncio) {
+            actualizar('El anuncio admite seis fotografías. Retira alguna antes de añadir más.');
+            return;
+        }
+        elegidas = unicas;
+        actualizar();
+    });
+
+    for (const fila of guardadas) {
+        const retiro = fila.querySelector('[name="retirarFoto"]');
+        const portada = fila.querySelector('[name="portadaFoto"]');
+        portada.addEventListener('change', () => { portadaNueva = null; });
+        retiro.addEventListener('change', () => {
+            portada.disabled = retiro.checked;
+            if (retiro.checked) portada.checked = false;
+            fila.classList.toggle('foto-retirada', retiro.checked);
+            actualizar();
+        });
+    }
+}
+
+async function enviarConArchivos(evento) {
+    const formulario = evento.target;
+    if (evento.defaultPrevented || !formulario.matches('[data-formulario-archivos]')) return;
+    evento.preventDefault();
+    if (formulario.dataset.enviando === 'true') return;
+    mostrarErrorArchivos(formulario, '');
+    const datos = new FormData(formulario);
+    const sustento = datos.get('sustento');
+    if (sustento?.name && (sustento.size === 0 || sustento.size > maximoBytesArchivo)) {
+        mostrarErrorArchivos(formulario, 'El sustento «' + sustento.name + '» debe tener contenido y pesar como máximo 3 MB.');
+        return;
+    }
+    const boton = formulario.querySelector('[type="submit"]');
+    const etiqueta = boton.textContent;
+    const cabeceras = { Accept: 'application/json' };
+    const token = datos.get('_csrf');
+    if (typeof token === 'string') cabeceras['X-CSRF-TOKEN'] = token;
+    formulario.dataset.enviando = 'true';
+    boton.disabled = true;
+    boton.textContent = 'Guardando…';
+    try {
+        const respuesta = await fetch(formulario.action, { method: 'POST', body: datos, headers: cabeceras, redirect: 'manual' });
+        if (respuesta.type === 'opaqueredirect') {
+            window.location.assign(formulario.dataset.destino);
+            return;
+        }
+        const problema = await respuesta.json().catch(() => null);
+        const mensajes = {
+            403: 'Tu sesión no tiene acceso. Inicia sesión en otra pestaña antes de reintentar.',
+            413: 'La carga supera el límite. Selecciona archivos de hasta 3 MB cada uno.',
+            429: 'Hay otras cargas en curso. Espera unos segundos e inténtalo nuevamente.'
+        };
+        mostrarErrorArchivos(formulario, problema?.detail || mensajes[respuesta.status]
+            || 'No pudimos guardar el anuncio. Revisa los datos e inténtalo nuevamente.');
+    } catch {
+        mostrarErrorArchivos(formulario, 'Se interrumpió la conexión. Comprueba el estado del anuncio en Mis publicaciones antes de reenviarlo.');
+    } finally {
+        formulario.dataset.enviando = 'false';
+        boton.disabled = false;
+        boton.textContent = etiqueta;
+    }
+}
+
+function prepararGalerias() {
+    for (const galeria of document.querySelectorAll('[data-galeria]')) {
+        const imagen = galeria.querySelector('[data-foto-principal]');
+        const completa = galeria.querySelector('[data-foto-completa]');
+        const miniaturas = galeria.querySelectorAll('[data-miniatura]');
+        for (const miniatura of miniaturas) {
+            miniatura.addEventListener('click', evento => {
+                if (evento.ctrlKey || evento.shiftKey || evento.metaKey || evento.altKey) return;
+                evento.preventDefault();
+                for (const otra of miniaturas) otra.removeAttribute('aria-current');
+                miniatura.setAttribute('aria-current', 'true');
+                imagen.src = miniatura.href;
+                imagen.alt = miniatura.dataset.descripcion;
+                completa.href = miniatura.href;
+            });
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    for (const formulario of document.querySelectorAll('[data-formulario-archivos]')) {
+        prepararSustento(formulario);
+        prepararFotos(formulario);
+    }
+    document.addEventListener('submit', enviarConArchivos);
+    prepararGalerias();
+});

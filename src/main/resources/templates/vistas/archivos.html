@@ -1,0 +1,32 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'archivos'}" class="marco pagina pagina-archivos">
+    <header class="encabezado-pagina">
+        <a class="enlace-icono mb-3" th:href="${usuarioActual.rol == 'ADMIN'} ? @{/(vista='admin')} : @{/(vista='publicar')}">
+            <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#izquierda"></use></svg>
+            <span th:text="${usuarioActual.rol == 'ADMIN' ? 'Volver a anuncios' : 'Volver a mis publicaciones'}"></span>
+        </a>
+        <h1 class="titulo-editorial titulo-pagina" th:text="${soloConsultaArchivos ? 'Archivos del anuncio' : 'Gestionar archivos'}"></h1>
+        <p th:text="${inmuebleArchivos.titulo}"></p>
+    </header>
+    <form th:unless="${soloConsultaArchivos}" class="superficie p-3 p-md-4 d-grid gap-3"
+          method="post" enctype="multipart/form-data" th:action="@{/inmuebles/archivos}"
+          data-formulario-archivos th:data-destino="@{/(vista='archivos',inmueble=${inmuebleArchivos.idInmueble})}">
+        <input type="hidden" name="idInmueble" th:value="${inmuebleArchivos.idInmueble}">
+        <input type="hidden" name="versionInmueble" th:value="${inmuebleArchivos.version}">
+        <p class="mb-0 text-body-secondary">Si cambias los archivos, el anuncio volverá a revisión. Las visitas ya reservadas se conservan.</p>
+        <div th:replace="~{fragmentos/archivos-anuncio :: editor(${inmuebleArchivos}, ${sustentoAnuncio}, ${fotosAnuncio})}"></div>
+        <p class="alert alert-danger mb-0" role="alert" tabindex="-1" data-error-archivos hidden></p>
+        <div><button type="submit" class="btn btn-primary">Guardar archivos</button></div>
+    </form>
+    <div th:if="${soloConsultaArchivos}" class="superficie p-3 p-md-4 d-grid gap-4">
+        <section aria-labelledby="titulo-sustento-anuncio">
+            <h2 id="titulo-sustento-anuncio" class="h5">Documentos adjuntos</h2>
+            <div th:replace="~{fragmentos/archivos-anuncio :: sustento(${sustentoAnuncio}, ${inmuebleArchivos.idInmueble}, ${inmuebleArchivos.fechaRevision != null})}"></div>
+        </section>
+        <section aria-labelledby="titulo-fotos-anuncio" class="fotos-revision">
+            <h2 id="titulo-fotos-anuncio" class="h5">Fotografías</h2>
+            <div th:replace="~{fragmentos/archivos-anuncio :: galeria(${inmuebleArchivos.idInmueble}, ${inmuebleArchivos.titulo}, ${fotosAnuncio})}"></div>
+        </section>
+        <a th:if="${usuarioActual.rol == 'PROPIETARIO' and inmuebleArchivos.estaDisponible() and inmuebleArchivos.selloVerificacion == 'RECHAZADO'}"
+           th:href="@{/(vista='publicar',editar=${inmuebleArchivos.idInmueble})}">Corregir y reenviar anuncio</a>
+    </div>
+</div>

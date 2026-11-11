@@ -17,6 +17,12 @@
                 </p>
                 <p th:if="${evento.observacion != null}" class="text-break mb-0" th:text="${evento.observacion}"></p>
                 <p th:if="${evento.accion == 'RECHAZADO' and evento.observacion == null}" class="mb-0">Sin motivo registrado en el esquema anterior.</p>
+                <p th:if="${evento.idSustento != null}" class="small mt-2 mb-0" th:with="archivo=${sustentosHistorial.get(evento.idSustento)}">
+                    <span th:text="${evento.accion == 'APROBADO' or evento.accion == 'RECHAZADO' ? 'Sustento de la decisión' : 'Sustento asociado'}"></span>
+                    <span aria-hidden="true"> · </span>
+                    <a class="text-break" th:href="@{/inmuebles/{inmueble}/sustentos/{sustento}(inmueble=${evento.idInmueble},sustento=${evento.idSustento})}"
+                       th:text="|Versión ${archivo.numeroVersion} · ${archivo.nombre}|"></a>
+                </p>
             </article>
         </li>
     </ol>

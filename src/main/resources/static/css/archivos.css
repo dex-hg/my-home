@@ -1,0 +1,58 @@
+.pagina-archivos { max-width: 58rem; }
+.editor-archivos { display: grid; gap: 1rem; min-width: 0; }
+.editor-archivos fieldset, .revision-sustento, .sustento-anuncio { min-width: 0; }
+.editor-archivos summary { cursor: pointer; }
+.sustento-anuncio { overflow-wrap: anywhere; }
+
+.lista-fotos-edicion {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+    gap: .75rem;
+    margin-bottom: 1rem;
+}
+.foto-edicion {
+    overflow: hidden;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    background: var(--blanco);
+}
+.foto-edicion img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    background: var(--arena);
+}
+.foto-edicion-datos { padding: .65rem; font-size: .875rem; }
+.foto-opcion { display: block; margin-block: .35rem; cursor: pointer; }
+.foto-opcion input { margin-right: .2rem; }
+.foto-retirada img { opacity: .55; }
+
+.foto-inmueble { position: relative; overflow: hidden; background: var(--arena); aspect-ratio: 16 / 9; }
+.foto-ausente {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: .45rem;
+    padding: .5rem;
+    color: var(--texto-secundario);
+    font-size: .85rem;
+}
+.foto-ausente .icono { width: 1.8rem; height: 1.8rem; }
+.imagen-inmueble { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.galeria-fotos .foto-inmueble { border-radius: var(--radio); }
+.galeria-fotos .imagen-inmueble { object-fit: contain; }
+.galeria-controles { display: grid; justify-items: start; gap: .65rem; padding-block: .65rem; }
+.galeria-miniaturas { display: flex; flex-wrap: wrap; gap: .45rem; }
+.galeria-miniaturas a {
+    display: block;
+    border: 2px solid transparent;
+    border-radius: .5rem;
+    padding: 2px;
+}
+.galeria-miniaturas a[aria-current="true"] { border-color: var(--verde); }
+.galeria-miniaturas img { display: block; width: clamp(2.5rem, 9vw, 5rem); height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: .25rem; }
+.fotos-revision { min-width: 0; }

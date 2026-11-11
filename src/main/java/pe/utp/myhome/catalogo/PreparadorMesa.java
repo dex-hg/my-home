@@ -4,9 +4,11 @@ import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
+import pe.utp.myhome.archivos.ServicioArchivos;
 import pe.utp.myhome.cuenta.RepositorioUsuarios;
 import pe.utp.myhome.cuenta.ServicioInvitaciones;
 import pe.utp.myhome.inmuebles.DatosInmuebleVista;
@@ -21,14 +23,16 @@ public class PreparadorMesa {
     private final ServicioInvitaciones invitaciones;
     private final RepositorioUsuarios usuarios;
     private final ServicioSesion sesiones;
+    private final ServicioArchivos archivos;
 
     public PreparadorMesa(ServicioInmuebles inmuebles, ServicioResenas resenas, ServicioInvitaciones invitaciones,
-                          RepositorioUsuarios usuarios, ServicioSesion sesiones) {
+                          RepositorioUsuarios usuarios, ServicioSesion sesiones, ServicioArchivos archivos) {
         this.inmuebles = inmuebles;
         this.resenas = resenas;
         this.invitaciones = invitaciones;
         this.usuarios = usuarios;
         this.sesiones = sesiones;
+        this.archivos = archivos;
     }
 
     public void preparar(String seccion, String estado, String consulta, OffsetDateTime ahora, Model modelo) {
@@ -68,5 +72,7 @@ public class PreparadorMesa {
                 .toLowerCase(Locale.ROOT).contains(normalizada))
                 .sorted(Comparator.comparing(DatosInmuebleVista::getIdInmueble).reversed()).toList();
         modelo.addAttribute("anunciosRevision", visibles);
+        modelo.addAttribute("sustentosRevision", archivos.resumirSustentos(visibles.stream()
+                .map(DatosInmuebleVista::getIdSustentoActual).filter(Objects::nonNull).toList()));
     }
 }

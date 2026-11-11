@@ -1,0 +1,94 @@
+<div th:fragment="sustento(archivo, identificador, revisado)" class="sustento-anuncio">
+    <p th:if="${archivo == null}" class="text-body-secondary mb-0">Sin documento adjunto.</p>
+    <div th:if="${archivo != null}">
+        <a class="fw-semibold text-break" th:href="@{/inmuebles/{inmueble}/sustentos/{sustento}(inmueble=${identificador},sustento=${archivo.idSustento})}"
+           th:text="${archivo.nombre}" th:attr="aria-label=|Descargar PDF ${archivo.nombre}|"></a>
+        <p class="small text-body-secondary mt-1 mb-0">
+            <span th:text="|Versión ${archivo.numeroVersion}|"></span>
+            <span aria-hidden="true"> · </span>
+            <time th:datetime="${archivo.fechaCarga}" th:text="${archivo.fechaVisible}"></time>
+            <span aria-hidden="true"> · </span>
+            <span th:text="${revisado ? 'Revisado' : 'Pendiente de revisión'}"></span>
+        </p>
+    </div>
+</div>
+
+<div th:fragment="editor(inmueble, sustento, fotos)" class="editor-archivos">
+    <fieldset class="grupo-formulario">
+        <legend>Sustento privado</legend>
+        <div th:if="${inmueble != null}" class="mb-3">
+            <div th:replace="~{fragmentos/archivos-anuncio :: sustento(${sustento}, ${inmueble.idInmueble}, ${inmueble.fechaRevision != null})}"></div>
+        </div>
+        <label for="sustentoPdf" class="form-label" th:text="${sustento != null ? 'Reemplazar PDF' : 'Adjuntar PDF (opcional)'}"></label>
+        <input type="file" name="sustento" id="sustentoPdf" class="form-control" accept=".pdf,application/pdf"
+               aria-describedby="ayudaSustento" data-sustento>
+        <button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-quitar-sustento hidden>Quitar PDF seleccionado</button>
+        <p id="ayudaSustento" class="form-text mb-2">Un PDF sin contraseña, de hasta 3 MB y 12 páginas. Solo tú y la administración pueden descargarlo.</p>
+        <details class="small">
+            <summary>Qué documento adjuntar</summary>
+            <ul class="mt-2 mb-0">
+                <li>Partida registral. Adjunta la partida del inmueble que declaraste.</li>
+                <li>Carta poder. Reúne la carta legalizada y el recibo en el mismo PDF.</li>
+                <li>Hoja resumen PU. Adjunta el documento municipal que declaraste.</li>
+            </ul>
+        </details>
+        <p th:if="${inmueble != null and vistaActiva == 'publicar'}" class="form-text mb-0">Si cambias el tipo o código de acreditación, adjunta el PDF que corresponda.</p>
+    </fieldset>
+    <fieldset class="grupo-formulario">
+        <legend>Fotografías del inmueble</legend>
+        <ul th:if="${fotos != null and !fotos.isEmpty()}" class="lista-fotos-edicion list-unstyled" aria-label="Fotografías guardadas">
+            <li th:each="foto : ${fotos}" class="foto-edicion" data-foto-guardada>
+                <img th:src="@{/inmuebles/{inmueble}/fotos/{foto}(inmueble=${inmueble.idInmueble},foto=${foto.idFoto},miniatura=true)}"
+                     alt="" width="320" height="200" loading="lazy" decoding="async">
+                <div class="foto-edicion-datos">
+                    <p class="text-break mb-1" th:text="${foto.nombre}"></p>
+                    <p th:if="${foto.idFoto == inmueble.idFotoPortada}" class="small fw-semibold mb-1">Portada actual</p>
+                    <label class="foto-opcion">
+                        <input class="form-check-input" type="radio" name="portadaFoto" th:value="|guardada-${foto.idFoto}|"
+                               th:attr="aria-label=|Usar ${foto.nombre} como portada|"> Elegir portada
+                    </label>
+                    <label class="foto-opcion">
+                        <input class="form-check-input" type="checkbox" name="retirarFoto" th:value="${foto.idFoto}"
+                               th:attr="aria-label=|Retirar ${foto.nombre}|"> Retirar
+                    </label>
+                </div>
+            </li>
+        </ul>
+        <label for="fotosInmueble" class="form-label">Añadir fotografías</label>
+        <input type="file" name="fotos" id="fotosInmueble" class="form-control" multiple
+               accept=".jpg,.jpeg,.png,image/jpeg,image/png" aria-describedby="ayudaFotos" data-fotos-nuevas>
+        <p id="ayudaFotos" class="form-text mb-2">Hasta seis fotos JPG o PNG de 3 MB cada una. Elige la portada. Las fotos serán públicas cuando se apruebe el anuncio.</p>
+        <p class="form-text mb-2" data-estado-fotos role="status"></p>
+        <ul class="lista-fotos-edicion list-unstyled mb-0" aria-label="Vista previa de fotos seleccionadas" data-previsualizacion hidden></ul>
+    </fieldset>
+</div>
+
+<div th:fragment="galeria(identificador, titulo, fotos)" class="galeria-fotos" data-galeria>
+    <div class="foto-inmueble" th:if="${fotos.isEmpty()}">
+        <div class="foto-ausente">
+            <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#foto"></use></svg>
+            <span>Sin fotografías disponibles</span>
+        </div>
+    </div>
+    <th:block th:unless="${fotos.isEmpty()}"
+              th:with="principal=@{/inmuebles/{inmueble}/fotos/{foto}(inmueble=${identificador},foto=${fotos[0].idFoto})}">
+        <div class="foto-inmueble galeria-imagen">
+            <img class="imagen-inmueble" th:src="${principal}" th:alt="|Foto 1 de ${titulo}|" width="800" height="520"
+                 decoding="async" data-foto-principal>
+        </div>
+        <div class="galeria-controles">
+            <ul class="galeria-miniaturas list-unstyled mb-0" th:if="${fotos.size() > 1}" aria-label="Fotos del inmueble">
+                <li th:each="foto, posicion : ${fotos}">
+                    <a th:href="@{/inmuebles/{inmueble}/fotos/{foto}(inmueble=${identificador},foto=${foto.idFoto})}"
+                       th:attr="aria-current=${posicion.first ? 'true' : null},aria-label=|Ver foto ${posicion.count} de ${fotos.size()}|,
+                           data-descripcion=|Foto ${posicion.count} de ${titulo}|"
+                       target="_blank" rel="noopener" data-miniatura>
+                        <img th:src="@{/inmuebles/{inmueble}/fotos/{foto}(inmueble=${identificador},foto=${foto.idFoto},miniatura=true)}"
+                             alt="" width="120" height="80" loading="lazy" decoding="async">
+                    </a>
+                </li>
+            </ul>
+            <a class="small" th:href="${principal}" target="_blank" rel="noopener" data-foto-completa>Ver foto completa</a>
+        </div>
+    </th:block>
+</div>
