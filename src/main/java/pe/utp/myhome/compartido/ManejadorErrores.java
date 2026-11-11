@@ -11,6 +11,8 @@ import org.springframework.validation.BindException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 @RestControllerAdvice
 public class ManejadorErrores {
@@ -22,6 +24,16 @@ public class ManejadorErrores {
     @ExceptionHandler({BindException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ProblemDetail> entradaInvalida(Exception excepcion) {
         return respuesta(HttpStatus.BAD_REQUEST, "Los datos enviados no son válidos.");
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ProblemDetail> cargaGrande(MaxUploadSizeExceededException excepcion) {
+        return respuesta(HttpStatus.CONTENT_TOO_LARGE, "La carga supera el límite. Selecciona archivos de hasta 3 MB cada uno.");
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<ProblemDetail> cargaInvalida(MultipartException excepcion) {
+        return respuesta(HttpStatus.BAD_REQUEST, "No pudimos recibir los archivos. Revisa la selección e inténtalo de nuevo.");
     }
 
     @ExceptionHandler({DataIntegrityViolationException.class, OptimisticLockingFailureException.class, PessimisticLockingFailureException.class})
