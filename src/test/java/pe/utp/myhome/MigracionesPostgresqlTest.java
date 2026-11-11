@@ -30,10 +30,14 @@ class MigracionesPostgresqlTest {
                 .target(MigrationVersion.fromVersion("4")).load();
         assertThat(validacion.migrate().migrationsExecuted).isEqualTo(1);
         Flyway migrador = migrador(url);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(5);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(7);
         try (Connection conexion = conexion(url)) {
             assertThat(numero(conexion, "SELECT count(*) FROM usuarios")).isEqualTo(4);
             assertThat(numero(conexion, "SELECT count(*) FROM inmuebles")).isEqualTo(1);
+            assertThat(numero(conexion, "SELECT count(*) FROM inmuebles WHERE ubicacion_confirmada=TRUE")).isZero();
+            assertThat(numero(conexion, "SELECT count(*) FROM inmuebles WHERE id_sustento_actual IS NOT NULL OR id_foto_portada IS NOT NULL")).isZero();
+            assertThat(numero(conexion, "SELECT count(*) FROM sustentos_inmueble")).isZero();
+            assertThat(numero(conexion, "SELECT count(*) FROM fotos_inmueble")).isZero();
             assertThat(numero(conexion, "SELECT count(*) FROM citas_visita")).isEqualTo(1);
             assertThat(numero(conexion, "SELECT count(*) FROM resenas_verificadas")).isEqualTo(1);
             assertThat(numero(conexion, "SELECT count(*) FROM usuarios WHERE password IS NOT NULL")).isZero();
@@ -106,7 +110,7 @@ class MigracionesPostgresqlTest {
                     """);
         }
         Flyway migrador = migrador(url);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(3);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(5);
         try (Connection conexion = conexion(url)) {
             assertThat(numero(conexion, "SELECT count(*) FROM notificaciones")).isEqualTo(1);
             assertThat(numero(conexion, "SELECT id_destinatario FROM notificaciones")).isEqualTo(101);

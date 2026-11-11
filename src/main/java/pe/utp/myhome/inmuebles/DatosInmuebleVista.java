@@ -18,10 +18,20 @@ public final class DatosInmuebleVista {
     public int getCantidadMaxHijos() { return inmueble.capacidadHijos(); }
     public int getCantidadMaxMascotas() { return inmueble.capacidadMascotas(); }
     public Double getLatitud() {
-        return ServicioInmuebles.aprobado(inmueble) && inmueble.getIdPropietario() != null ? inmueble.getLatitud() : null;
+        return isUbicacionPublica() ? inmueble.getLatitud() : null;
     }
     public Double getLongitud() {
-        return ServicioInmuebles.aprobado(inmueble) && inmueble.getIdPropietario() != null ? inmueble.getLongitud() : null;
+        return isUbicacionPublica() ? inmueble.getLongitud() : null;
+    }
+    @JsonIgnore public boolean isUbicacionConfirmada() { return inmueble.isUbicacionConfirmada(); }
+    @JsonIgnore public boolean isUbicacionPublica() {
+        return inmueble.isUbicacionConfirmada() && ServicioInmuebles.aprobado(inmueble) && inmueble.getIdPropietario() != null
+                && inmueble.getLatitud() != null && inmueble.getLongitud() != null
+                && Double.isFinite(inmueble.getLatitud()) && Double.isFinite(inmueble.getLongitud())
+                && Math.abs(inmueble.getLatitud()) <= 90 && Math.abs(inmueble.getLongitud()) <= 180;
+    }
+    @JsonIgnore public String getEstadoUbicacion() {
+        return !isUbicacionConfirmada() ? "Ubicación por confirmar" : isUbicacionPublica() ? "Ubicación publicada" : "Ubicación en revisión";
     }
     @JsonIgnore public String getTipoOperacion() { return inmueble.getTipoOperacion(); }
     @JsonIgnore public Long getVersion() { return inmueble.getVersion(); }
@@ -42,10 +52,12 @@ public final class DatosInmuebleVista {
     @JsonIgnore public String getPropietarioNombre() { return inmueble.getPropietarioNombre(); }
     @JsonIgnore public String getTipoAcreditacion() { return inmueble.getTipoAcreditacion(); }
     @JsonIgnore public String getCodigoDocumento() { return inmueble.getCodigoDocumento(); }
+    @JsonIgnore public Long getIdSustentoActual() { return inmueble.getIdSustentoActual(); }
+    @JsonIgnore public Long getIdFotoPortada() { return inmueble.getIdFotoPortada(); }
+    @JsonIgnore public Long getPortadaPublica() { return isVisitable() ? inmueble.getIdFotoPortada() : null; }
     @JsonIgnore public String getPerfilFamiliar() { return inmueble.perfilVisible(); }
     @JsonIgnore public Boolean getAceptaMascotas() { return inmueble.getAceptaMascotas(); }
     @JsonIgnore public String getEspeciePermitida() { return inmueble.getEspeciePermitida(); }
     @JsonIgnore public String getReglaAreasComunes() { return inmueble.getReglaAreasComunes(); }
     @JsonIgnore public BigDecimal getPromedioResenas() { return inmueble.getPromedioResenas() == null ? BigDecimal.ZERO : inmueble.getPromedioResenas(); }
-    @JsonIgnore public String getImagenUrl() { return inmueble.getImagenUrl(); }
 }

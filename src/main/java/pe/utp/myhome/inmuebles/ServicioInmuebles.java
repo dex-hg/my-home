@@ -6,10 +6,13 @@ import java.net.URI;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pe.utp.myhome.alquileres.RepositorioAlquileres;
+import pe.utp.myhome.archivos.ArchivosPreparados;
+import pe.utp.myhome.archivos.ServicioArchivos;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
 import pe.utp.myhome.cuenta.RepositorioUsuarios;
@@ -18,51 +21,62 @@ import pe.utp.myhome.seguridad.ServicioSesion;
 import pe.utp.myhome.notificaciones.ServicioNotificaciones;
 import pe.utp.myhome.notificaciones.TipoNotificacion;
 import pe.utp.myhome.visitas.ServicioVisitas;
+import pe.utp.myhome.ubicaciones.TerritorioSjl;
 
 @Service
 public class ServicioInmuebles {
     private static final Set<String> SELLOS_APROBADOS = Set.of(
             Inmueble.APROBADO, "PROPIETARIO VERIFICADO", "REPRESENTANTE AUTORIZADO");
-    private static final Map<String, double[]> COORDENADAS = Map.of(
-            "Bayóvar", new double[]{-11.9598, -76.9875}, "Campoy", new double[]{-12.0165, -76.9690},
-            "Zárate", new double[]{-12.0225, -77.0010}, "Canto Grande", new double[]{-11.9752, -76.9942},
-            "Las Flores", new double[]{-12.0085, -77.0040}, "Caja de Agua", new double[]{-12.0285, -77.0125},
-            "Mangomarca", new double[]{-12.0110, -76.9810}, "San Carlos", new double[]{-11.9860, -76.9950});
-    private static final String IMAGEN_PREDETERMINADA = "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80";
+    private static final Set<String> ZONAS = Set.of("Bayóvar", "Campoy", "Zárate", "Canto Grande",
+            "Las Flores", "Caja de Agua", "Mangomarca", "San Carlos");
     private final RepositorioInmuebles inmuebles;
     private final RepositorioUsuarios usuarios;
     private final ServicioSesion sesiones;
     private final ServicioVisitas visitas;
     private final RepositorioHistorialAnuncios movimientos;
     private final ServicioNotificaciones notificaciones;
+    private final TerritorioSjl territorio;
+    private final ServicioArchivos archivos;
+    private final RepositorioAlquileres alquileres;
 
     public ServicioInmuebles(RepositorioInmuebles inmuebles, RepositorioUsuarios usuarios, ServicioSesion sesiones,
                             ServicioVisitas visitas, RepositorioHistorialAnuncios movimientos,
-                            ServicioNotificaciones notificaciones) {
+                            ServicioNotificaciones notificaciones, TerritorioSjl territorio,
+                            ServicioArchivos archivos, RepositorioAlquileres alquileres) {
         this.inmuebles = inmuebles;
         this.usuarios = usuarios;
         this.sesiones = sesiones;
         this.visitas = visitas;
         this.movimientos = movimientos;
         this.notificaciones = notificaciones;
+        this.territorio = territorio;
+        this.archivos = archivos;
+        this.alquileres = alquileres;
     }
 
     @Transactional
     public Inmueble publicar(DatosPublicacion datos) {
+        return publicar(datos, ArchivosPreparados.VACIOS);
+    }
+
+    @Transactional
+    public Inmueble publicar(DatosPublicacion datos, ArchivosPreparados carga) {
         Usuario propietario = sesiones.exigirRol("PROPIETARIO");
         Inmueble nuevo = new Inmueble();
         nuevo.setIdPropietario(propietario.getIdUsuario());
         nuevo.setPropietarioNombre(propietario.getNombreCompleto());
         aplicarDatos(nuevo, datos);
-        nuevo.setSelloVerificacion("PENDIENTE DE VALIDACIÓN");
+        nuevo.enviarARevision();
         nuevo.setPromedioResenas(BigDecimal.ZERO);
-        return inmuebles.saveAndFlush(nuevo);
+        inmuebles.saveAndFlush(nuevo);
+        archivos.aplicar(nuevo, carga, true);
+        return nuevo;
     }
 
     private void aplicarDatos(Inmueble nuevo, DatosPublicacion datos) {
         if (datos == null) { throw ExcepcionOperacion.datosInvalidos("Completa los datos del anuncio."); }
         nuevo.setTitulo(Validaciones.texto(datos.titulo(), 5, 160, "título"));
-        nuevo.setZonaSjl(Validaciones.opcion(datos.zonaSjl(), COORDENADAS.keySet(), "zona"));
+        nuevo.setZonaSjl(Validaciones.opcion(datos.zonaSjl(), ZONAS, "zona"));
         nuevo.setDireccionReferencia(Validaciones.texto(datos.direccionReferencia(), 8, 200, "dirección"));
         nuevo.setPrecioMensualSoles(importe(datos.precioMensualSoles(), false));
         nuevo.setGarantiaSoles(importe(datos.garantiaSoles(), true));
@@ -91,10 +105,13 @@ public class ServicioInmuebles {
         nuevo.setCodigoDocumento(Validaciones.texto(datos.codigoDocumento(), 4, 60, "documento"));
         nuevo.setReglaAreasComunes(Validaciones.texto(datos.reglaAreasComunes(), 6, 220, "normas"));
         nuevo.setTipoOperacion(Validaciones.opcion(datos.tipoOperacion(), Set.of("Alquiler", "Alquiler Temporal"), "operación"));
-        nuevo.setImagenUrl(imagen(datos.imagenUrl()));
-        double[] coordenadas = COORDENADAS.get(datos.zonaSjl());
-        nuevo.setLatitud(coordenadas[0]);
-        nuevo.setLongitud(coordenadas[1]);
+        if (datos.imagenUrl() != null && !datos.imagenUrl().isBlank()) {
+            nuevo.setImagenUrl(imagen(datos.imagenUrl()));
+        }
+        territorio.validar(datos.latitud(), datos.longitud(), datos.confirmarUbicacion());
+        nuevo.setLatitud(datos.latitud());
+        nuevo.setLongitud(datos.longitud());
+        nuevo.setUbicacionConfirmada(true);
     }
 
     @Transactional(readOnly = true)
@@ -108,17 +125,56 @@ public class ServicioInmuebles {
 
     @Transactional
     public void reenviar(Long identificador, Long version, DatosPublicacion datos) {
+        reenviar(identificador, version, datos, ArchivosPreparados.VACIOS);
+    }
+
+    @Transactional
+    public void reenviar(Long identificador, Long version, DatosPublicacion datos, ArchivosPreparados carga) {
         Usuario propietario = sesiones.exigirRol("PROPIETARIO");
         Inmueble inmueble = bloquearParaRevision(identificador);
         exigirCorreccion(inmueble, propietario);
         exigirVersion(inmueble, version);
+        String tipoAnterior = inmueble.getTipoAcreditacion();
+        String codigoAnterior = inmueble.getCodigoDocumento();
         aplicarDatos(inmueble, datos);
-        inmueble.setSelloVerificacion("PENDIENTE DE VALIDACIÓN");
-        inmueble.setMotivoRechazo(null);
-        inmueble.setIdRevisor(null);
-        inmueble.setFechaRevision(null);
+        boolean conservarSustento = Objects.equals(tipoAnterior, inmueble.getTipoAcreditacion())
+                && Objects.equals(codigoAnterior, inmueble.getCodigoDocumento());
+        archivos.aplicar(inmueble, carga, conservarSustento);
+        inmueble.enviarARevision();
         movimientos.save(new EventoAnuncio(inmueble, propietario, "REENVIADO", null, OffsetDateTime.now(ZoneOffset.UTC)));
         inmuebles.saveAndFlush(inmueble);
+    }
+
+    @Transactional(readOnly = true)
+    public void comprobarEdicionArchivos(Long identificador, Long version) {
+        Usuario propietario = sesiones.exigirRol("PROPIETARIO");
+        Validaciones.identificador(identificador);
+        Inmueble inmueble = inmuebles.findById(identificador).orElseThrow(ExcepcionOperacion::noEncontrado);
+        exigirEdicionArchivos(inmueble, propietario, version);
+    }
+
+    @Transactional
+    public boolean actualizarArchivos(Long identificador, Long version, ArchivosPreparados carga) {
+        Usuario propietario = sesiones.exigirRol("PROPIETARIO");
+        Inmueble inmueble = bloquearParaRevision(identificador);
+        exigirEdicionArchivos(inmueble, propietario, version);
+        if (!archivos.aplicar(inmueble, carga, true)) { return false; }
+        inmueble.enviarARevision();
+        movimientos.save(new EventoAnuncio(inmueble, propietario, "ARCHIVOS",
+                "Los archivos cambiaron y el anuncio volvió a revisión. Las visitas existentes se conservan.",
+                OffsetDateTime.now(ZoneOffset.UTC)));
+        return true;
+    }
+
+    private void exigirEdicionArchivos(Inmueble inmueble, Usuario propietario, Long version) {
+        if (!propietario.getIdUsuario().equals(inmueble.getIdPropietario())) { throw ExcepcionOperacion.noEncontrado(); }
+        exigirVersion(inmueble, version);
+        if (!inmueble.estaDisponible() || alquileres.buscarVigente(inmueble.getIdInmueble()).isPresent()) {
+            throw ExcepcionOperacion.conflicto("Resuelve la propuesta de alquiler antes de cambiar los archivos. Un inmueble alquilado no admite cambios.");
+        }
+        if (Inmueble.RECHAZADO.equals(inmueble.getSelloVerificacion())) {
+            throw ExcepcionOperacion.conflicto("Usa «Corregir y reenviar» para actualizar los archivos de un anuncio rechazado.");
+        }
     }
 
     private void exigirCorreccion(Inmueble inmueble, Usuario propietario) {
@@ -252,7 +308,6 @@ public class ServicioInmuebles {
     }
 
     private String imagen(String valor) {
-        if (valor == null || valor.isBlank()) { return IMAGEN_PREDETERMINADA; }
         try {
             URI uri = URI.create(valor);
             if (valor.length() > 2048 || !"https".equals(uri.getScheme()) || !"images.unsplash.com".equals(uri.getHost())

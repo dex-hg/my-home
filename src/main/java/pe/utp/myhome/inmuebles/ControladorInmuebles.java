@@ -10,30 +10,42 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import pe.utp.myhome.archivos.CargaArchivos;
+import pe.utp.myhome.archivos.PreparadorArchivos;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.FormulariosWeb;
 
 @Controller
 public class ControladorInmuebles {
     private final ServicioInmuebles inmuebles;
+    private final PreparadorArchivos archivos;
 
-    public ControladorInmuebles(ServicioInmuebles inmuebles) { this.inmuebles = inmuebles; }
+    public ControladorInmuebles(ServicioInmuebles inmuebles, PreparadorArchivos archivos) {
+        this.inmuebles = inmuebles;
+        this.archivos = archivos;
+    }
 
     @PostMapping("/publicar")
     public String publicar(@ModelAttribute DatosPublicacion datos, BindingResult validacion,
+                           @ModelAttribute CargaArchivos carga, BindingResult validacionCarga,
                            HttpServletRequest solicitud, RedirectAttributes redireccion) throws BindException {
         boolean pagina = FormulariosWeb.solicitaPagina(solicitud);
         if (validacion.hasErrors()) {
             if (!pagina) { throw new BindException(validacion); }
-            return volverPublicacion(datos, redireccion, "Revisa los importes y las cantidades del anuncio.");
+            return volverPublicacion(datos, redireccion, mensajeDeCampos(validacion));
+        }
+        if (validacionCarga.hasErrors()) {
+            if (!pagina) { throw new BindException(validacionCarga); }
+            return volverPublicacion(datos, redireccion, "Revisa la selección de archivos del anuncio.");
         }
         try {
-            inmuebles.publicar(datos);
+            inmuebles.publicar(datos, archivos.preparar(carga));
         } catch (ExcepcionOperacion excepcion) {
             if (!pagina) { throw excepcion; }
             return volverPublicacion(datos, redireccion, excepcion.getMessage());
         }
-        return "redirect:/?vista=publicar&msg=Propiedad+enviada+a+revision";
+        redireccion.addFlashAttribute("mensajeExito", "Propiedad enviada a revisión.");
+        return "redirect:/?vista=publicar";
     }
 
     private String volverPublicacion(DatosPublicacion datos, RedirectAttributes redireccion, String mensaje) {
@@ -45,18 +57,24 @@ public class ControladorInmuebles {
     @PostMapping("/inmuebles/reenviar")
     public String reenviar(@RequestParam Long idInmueble, @RequestParam Long versionInmueble,
                            @ModelAttribute DatosPublicacion datos, BindingResult validacion,
+                           @ModelAttribute CargaArchivos carga, BindingResult validacionCarga,
                            HttpServletRequest solicitud, RedirectAttributes redireccion) throws BindException {
         boolean pagina = FormulariosWeb.solicitaPagina(solicitud);
         if (validacion.hasErrors()) {
             if (!pagina) { throw new BindException(validacion); }
-            return volverCorreccion(idInmueble, versionInmueble, datos, redireccion, "Revisa los importes y las cantidades del anuncio.");
+            return volverCorreccion(idInmueble, versionInmueble, datos, redireccion, mensajeDeCampos(validacion));
+        }
+        if (validacionCarga.hasErrors()) {
+            if (!pagina) { throw new BindException(validacionCarga); }
+            return volverCorreccion(idInmueble, versionInmueble, datos, redireccion, "Revisa la selección de archivos del anuncio.");
         }
         try {
-            inmuebles.reenviar(idInmueble, versionInmueble, datos);
+            inmuebles.cargarParaCorregir(idInmueble);
+            inmuebles.reenviar(idInmueble, versionInmueble, datos, archivos.preparar(carga));
             redireccion.addFlashAttribute("mensajeExito", "Corrección enviada a revisión. Las visitas canceladas conservan su estado.");
         } catch (ExcepcionOperacion excepcion) {
             if (!pagina) { throw excepcion; }
-            if (excepcion.getEstado() == HttpStatus.BAD_REQUEST) {
+            if (excepcion.getEstado() == HttpStatus.BAD_REQUEST || excepcion.getEstado() == HttpStatus.SERVICE_UNAVAILABLE) {
                 return volverCorreccion(idInmueble, versionInmueble, datos, redireccion, excepcion.getMessage());
             }
             redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
@@ -70,6 +88,11 @@ public class ControladorInmuebles {
         redireccion.addFlashAttribute("versionCorreccionPrevia", version);
         redireccion.addFlashAttribute("mensajeError", mensaje);
         return "redirect:/?vista=publicar&editar=" + identificador;
+    }
+
+    private String mensajeDeCampos(BindingResult validacion) {
+        return validacion.hasFieldErrors("latitud") || validacion.hasFieldErrors("longitud")
+                ? "Revisa la latitud y la longitud del inmueble." : "Revisa los importes y las cantidades del anuncio.";
     }
 
     @PostMapping("/admin/aprobar")

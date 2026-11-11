@@ -60,6 +60,25 @@ public class Inmueble {
     private String imagenUrl;
     private Double latitud;
     private Double longitud;
+    @Column(name = "ubicacion_confirmada", nullable = false)
+    private boolean ubicacionConfirmada;
+    private Long idSustentoActual;
+    private Long idFotoPortada;
+    @Column(nullable = false)
+    private int revisionArchivos;
+
+    public Long getIdSustentoActual() { return idSustentoActual; }
+    public void setIdSustentoActual(Long identificador) { idSustentoActual = identificador; }
+    public Long getIdFotoPortada() { return idFotoPortada; }
+    public void setIdFotoPortada(Long identificador) { idFotoPortada = identificador; }
+    public void registrarCambioArchivos() { revisionArchivos++; }
+
+    public void enviarARevision() {
+        selloVerificacion = "PENDIENTE DE VALIDACIÓN";
+        motivoRechazo = null;
+        idRevisor = null;
+        fechaRevision = null;
+    }
 
     public int capacidadHijos() {
         String perfil = perfilFamiliar == null ? "" : perfilFamiliar.strip();
@@ -193,4 +212,6 @@ public class Inmueble {
 
     public Double getLongitud() { return longitud; }
     public void setLongitud(Double longitud) { this.longitud = longitud; }
+    public boolean isUbicacionConfirmada() { return ubicacionConfirmada; }
+    public void setUbicacionConfirmada(boolean ubicacionConfirmada) { this.ubicacionConfirmada = ubicacionConfirmada; }
 }

@@ -24,6 +24,7 @@ public class EventoAnuncio {
     @Column(nullable = false)
     private Long idInmueble;
     private Long idActor;
+    private Long idSustento;
     @Column(length = 150)
     private String nombreActor;
     @Column(nullable = false, length = 20)
@@ -36,6 +37,7 @@ public class EventoAnuncio {
 
     EventoAnuncio(Inmueble inmueble, Usuario actor, String accion, String observacion, OffsetDateTime fecha) {
         idInmueble = inmueble.getIdInmueble();
+        idSustento = inmueble.getIdSustentoActual();
         idActor = actor.getIdUsuario();
         nombreActor = actor.getNombreCompleto();
         this.accion = accion;
@@ -45,6 +47,7 @@ public class EventoAnuncio {
 
     public Long getIdEvento() { return idEvento; }
     public Long getIdInmueble() { return idInmueble; }
+    public Long getIdSustento() { return idSustento; }
     public Long getIdActor() { return idActor; }
     public String getNombreActor() { return nombreActor == null ? "Responsable no registrado" : nombreActor; }
     public String getAccion() { return accion; }
@@ -56,6 +59,8 @@ public class EventoAnuncio {
             case "APROBADO" -> "Anuncio aprobado";
             case "RECHAZADO" -> "Anuncio rechazado";
             case "REENVIADO" -> "Corrección enviada a revisión";
+            case "UBICACION" -> "Ubicación confirmada por el propietario";
+            case "ARCHIVOS" -> "Archivos actualizados por el propietario";
             default -> "Movimiento del anuncio";
         };
     }

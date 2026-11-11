@@ -5,9 +5,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Component;
+import org.springframework.web.multipart.MultipartHttpServletRequest;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.web.util.WebUtils;
+import pe.utp.myhome.archivos.ArchivosPreparados;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import static java.util.Map.entry;
 
@@ -21,6 +24,8 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
             entry("/admin/invitaciones/revocar", Set.of("idInvitacion")),
             entry("/cuenta/contrasena", Set.of("actual", "nueva", "confirmacion")),
             entry("/cuenta/contacto", Set.of("telefono")),
+            entry("/inmuebles/ubicacion", Set.of("idInmueble", "versionInmueble", "latitud", "longitud", "confirmarUbicacion")),
+            entry("/inmuebles/archivos", Set.of("idInmueble", "versionInmueble", "retirarFoto", "portadaFoto")),
             entry("/registro", Set.of("nombreCompleto", "correo", "password", "dni", "rol", "regreso")),
             entry("/alquileres/proponer", Set.of("idCita", "versionInmueble")),
             entry("/alquileres/aceptar", Set.of("idPropuesta")),
@@ -32,11 +37,11 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
             entry("/publicar", Set.of("titulo", "zonaSjl", "direccionReferencia", "precioMensualSoles", "garantiaSoles",
                     "areaM2", "habitaciones", "propietarioNombre", "tipoAcreditacion", "codigoDocumento",
                     "perfilFamiliar", "cantidadMaxHijos", "cantidadMaxMascotas", "especiePermitida",
-                    "tipoOperacion", "imagenUrl", "reglaAreasComunes")),
+                    "tipoOperacion", "imagenUrl", "reglaAreasComunes", "latitud", "longitud", "confirmarUbicacion", "portadaFoto")),
             entry("/inmuebles/reenviar", Set.of("idInmueble", "versionInmueble", "titulo", "zonaSjl", "direccionReferencia",
                     "precioMensualSoles", "garantiaSoles", "areaM2", "habitaciones", "tipoAcreditacion", "codigoDocumento",
                     "perfilFamiliar", "cantidadMaxHijos", "cantidadMaxMascotas", "especiePermitida", "tipoOperacion",
-                    "imagenUrl", "reglaAreasComunes")),
+                    "imagenUrl", "reglaAreasComunes", "latitud", "longitud", "confirmarUbicacion", "retirarFoto", "portadaFoto")),
             entry("/visitas/agendar", Set.of("idInmueble", "tituloInmueble", "direccionInmueble", "nombreInquilino",
                     "dniInquilino", "telefonoInquilino", "fechaHoraVisita", "conPareja", "tieneHijos",
                     "cantidadHijosCita", "tieneMascotas", "cantidadMascotasCita", "regreso")),
@@ -49,13 +54,25 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
 
     @Override
     public boolean preHandle(HttpServletRequest solicitud, HttpServletResponse respuesta, Object manejador) {
-        Set<String> permitidos = CAMPOS.get(solicitud.getRequestURI().substring(solicitud.getContextPath().length()));
+        String ruta = solicitud.getRequestURI().substring(solicitud.getContextPath().length());
+        Set<String> permitidos = CAMPOS.get(ruta);
         if (permitidos != null && "POST".equals(solicitud.getMethod())) {
             solicitud.getParameterMap().forEach((nombre, valores) -> {
-                if ((!permitidos.contains(nombre) && !"_csrf".equals(nombre)) || valores.length != 1) {
+                int maximo = "retirarFoto".equals(nombre) ? ArchivosPreparados.MAXIMO_FOTOS : 1;
+                if ((!permitidos.contains(nombre) && !"_csrf".equals(nombre)) || valores.length < 1 || valores.length > maximo) {
                     throw ExcepcionOperacion.datosInvalidos("El formulario contiene campos no permitidos o repetidos.");
                 }
             });
+            var multipart = WebUtils.getNativeRequest(solicitud, MultipartHttpServletRequest.class);
+            if (multipart != null) {
+                multipart.getMultiFileMap().forEach((nombre, archivos) -> {
+                    int maximo = !ProteccionCargas.RUTAS.contains(ruta) ? 0
+                            : "sustento".equals(nombre) ? 1 : "fotos".equals(nombre) ? ArchivosPreparados.MAXIMO_FOTOS : 0;
+                    if (archivos.size() > maximo) {
+                        throw ExcepcionOperacion.datosInvalidos("Adjunta como máximo un PDF y seis fotografías en los campos indicados.");
+                    }
+                });
+            }
         }
         return true;
     }
