@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Controller;
@@ -11,11 +12,14 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import pe.utp.myhome.alquileres.ServicioAlquileres;
+import pe.utp.myhome.archivos.ServicioArchivos;
 import pe.utp.myhome.notificaciones.ServicioNotificaciones;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.inmuebles.DatosInmuebleVista;
 import pe.utp.myhome.inmuebles.DatosPublicacion;
+import pe.utp.myhome.inmuebles.DatosUbicacion;
+import pe.utp.myhome.inmuebles.ServicioUbicacionInmueble;
 import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.ServicioInmuebles;
 import pe.utp.myhome.resenas.ResenaVerificada;
@@ -35,10 +39,13 @@ public class ControladorPaginas {
     private final PreparadorMesa mesa;
     private final ServicioAlquileres alquileres;
     private final ServicioNotificaciones notificaciones;
+    private final ServicioUbicacionInmueble ubicaciones;
+    private final ServicioArchivos archivos;
 
     public ControladorPaginas(ServicioCatalogo catalogo, ServicioInmuebles inmuebles, ServicioVisitas visitas,
                             ServicioResenas resenas, ServicioSesion sesiones, PreparadorMesa mesa,
-                            ServicioAlquileres alquileres, ServicioNotificaciones notificaciones) {
+                            ServicioAlquileres alquileres, ServicioNotificaciones notificaciones,
+                            ServicioUbicacionInmueble ubicaciones, ServicioArchivos archivos) {
         this.catalogo = catalogo;
         this.inmuebles = inmuebles;
         this.visitas = visitas;
@@ -47,6 +54,8 @@ public class ControladorPaginas {
         this.mesa = mesa;
         this.alquileres = alquileres;
         this.notificaciones = notificaciones;
+        this.ubicaciones = ubicaciones;
+        this.archivos = archivos;
     }
 
     @GetMapping("/")
@@ -70,7 +79,8 @@ public class ControladorPaginas {
                          @RequestParam(defaultValue = "false") boolean soloNoLeidas,
                          @RequestParam(required = false) String msg,
                          @RequestParam(required = false) String err, HttpServletRequest solicitud, Model modelo) {
-        if (!Set.of("inicio", "buscar", "publicar", "agenda", "miscitas", "admin", "cuenta", "login", "registro", "nosotros", "notificaciones", "historial-anuncio").contains(vista)) {
+        if (!Set.of("inicio", "buscar", "publicar", "agenda", "miscitas", "admin", "cuenta", "login", "registro", "nosotros",
+                "notificaciones", "historial-anuncio", "ubicacion", "archivos").contains(vista)) {
             throw ExcepcionOperacion.noEncontrado();
         }
         Usuario usuario = sesiones.actual();
@@ -81,7 +91,8 @@ public class ControladorPaginas {
         if (usuario != null && "ADMIN".equals(usuario.getRol()) && "notificaciones".equals(vista)) {
             return "redirect:" + sesiones.destinoInicial();
         }
-        if (Set.of("publicar", "agenda", "miscitas", "admin", "cuenta", "notificaciones", "historial-anuncio").contains(vista) && usuario == null) {
+        if (Set.of("publicar", "agenda", "miscitas", "admin", "cuenta", "notificaciones", "historial-anuncio",
+                "ubicacion", "archivos").contains(vista) && usuario == null) {
             return "redirect:/?vista=login";
         }
         if (Set.of("publicar", "agenda").contains(vista)) { sesiones.exigirRol("PROPIETARIO"); }
@@ -124,8 +135,23 @@ public class ControladorPaginas {
             modelo.addAttribute("urlSinFiltros", RutasCatalogo.sinFiltros(busqueda));
             modelo.addAttribute("filtrosActivos", RutasCatalogo.filtrosActivos(busqueda));
             prepararBusqueda(filtrados, usuario, inmuebleObjetivo, accion, mapa, ahora, modelo);
+        } else if ("ubicacion".equals(vista)) {
+            Inmueble inmueble = ubicaciones.consultar(inmuebleObjetivo);
+            modelo.addAttribute("inmuebleUbicacion", inmueble);
+            modelo.addAttribute("soloConsultaUbicacion", "ADMIN".equals(usuario.getRol()) || !inmueble.estaDisponible()
+                    || "RECHAZADO".equals(inmueble.getSelloVerificacion()));
+            if (!modelo.containsAttribute("ubicacionPrevia")) { modelo.addAttribute("ubicacionPrevia", DatosUbicacion.desde(inmueble)); }
+        } else if ("archivos".equals(vista)) {
+            Inmueble inmueble = archivos.consultarPrivado(inmuebleObjetivo);
+            prepararArchivos(inmueble, modelo);
+            modelo.addAttribute("inmuebleArchivos", inmueble);
+            modelo.addAttribute("soloConsultaArchivos", "ADMIN".equals(usuario.getRol()) || !inmueble.estaDisponible()
+                    || "RECHAZADO".equals(inmueble.getSelloVerificacion()));
         } else if ("historial-anuncio".equals(vista)) {
-            modelo.addAttribute("historialAnuncio", inmuebles.consultarHistorial(inmuebleObjetivo));
+            var historial = inmuebles.consultarHistorial(inmuebleObjetivo);
+            modelo.addAttribute("historialAnuncio", historial);
+            modelo.addAttribute("sustentosHistorial", archivos.resumirSustentos(historial.eventos().stream()
+                    .map(evento -> evento.getIdSustento()).filter(Objects::nonNull).distinct().toList()));
         } else if ("notificaciones".equals(vista)) {
             modelo.addAttribute("bandejaNotificaciones", notificaciones.listar(pagina, soloNoLeidas));
             modelo.addAttribute("soloNoLeidas", soloNoLeidas);
@@ -136,6 +162,7 @@ public class ControladorPaginas {
             if (editar != null) {
                 Inmueble correccion = inmuebles.cargarParaCorregir(editar);
                 modelo.addAttribute("inmuebleEdicion", correccion);
+                prepararArchivos(correccion, modelo);
                 if (!modelo.containsAttribute("publicacionPrevia")) {
                     modelo.addAttribute("publicacionPrevia", DatosPublicacion.desde(correccion));
                 }
@@ -151,6 +178,11 @@ public class ControladorPaginas {
             modelo.addAttribute("perfilRegistro", "PROPIETARIO".equals(perfil) ? "PROPIETARIO" : "INQUILINO");
         }
         return "index";
+    }
+
+    private void prepararArchivos(Inmueble inmueble, Model modelo) {
+        modelo.addAttribute("sustentoAnuncio", archivos.sustentoActual(inmueble));
+        modelo.addAttribute("fotosAnuncio", archivos.consultarFotos(inmueble));
     }
 
     private void prepararBusqueda(List<Inmueble> filtrados, Usuario usuario, Long objetivo, String accion,
@@ -187,6 +219,7 @@ public class ControladorPaginas {
                 && resenas.inmueblesQuePuedeCalificar(usuario.getIdUsuario()).contains(objetivo);
         modelo.addAttribute("vistaActiva", "ficha");
         modelo.addAttribute("ficha", ficha);
+        modelo.addAttribute("fotosFicha", ficha.getPortadaPublica() == null ? List.of() : archivos.consultarFotos(inmueble));
         modelo.addAttribute("turnosFicha", turnos);
         modelo.addAttribute("puedeCalificar", permiteResena);
         modelo.addAttribute("resenasFicha", resenas.listarPublicas().stream()

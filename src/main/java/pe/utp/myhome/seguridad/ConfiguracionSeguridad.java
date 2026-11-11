@@ -13,6 +13,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.savedrequest.NullRequestCache;
@@ -35,23 +36,32 @@ public class ConfiguracionSeguridad {
     @Bean
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     public SecurityFilterChain filtros(HttpSecurity http, ProteccionOrigen origen,
-                                      SecurityContextRepository contexto) throws Exception {
+                                      SecurityContextRepository contexto, ServicioSesion sesiones) throws Exception {
+        var cargas = new ProteccionCargas(sesiones);
         return http
                 .securityContext(configuracion -> configuracion.securityContextRepository(contexto))
-                .csrf(configuracion -> configuracion.requireCsrfProtectionMatcher(origen::requiereToken))
+                .csrf(configuracion -> configuracion.requireCsrfProtectionMatcher(origen::requiereToken)
+                        .csrfTokenRequestHandler(cargas))
                 .authorizeHttpRequests(permisos -> permisos
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/sesion/csrf", "/css/**", "/js/**",
-                                "/images/**", "/webjars/**", "/favicon.ico", "/activar-acceso").permitAll()
+                                "/images/**", "/webjars/**", "/datos/limite-sjl.geojson", "/favicon.ico", "/activar-acceso").permitAll()
                         .requestMatchers(HttpMethod.POST, "/registro", "/login", "/activar-acceso").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/publicar", "/inmuebles/reenviar").hasRole("PROPIETARIO")
+                        .requestMatchers(HttpMethod.GET, "/inmuebles/*/fotos/*").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/inmuebles/*/fotos/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/inmuebles/*/sustentos/*").hasAnyRole("ADMIN", "PROPIETARIO")
+                        .requestMatchers(HttpMethod.HEAD, "/inmuebles/*/sustentos/*").hasAnyRole("ADMIN", "PROPIETARIO")
+                        .requestMatchers(HttpMethod.POST, "/publicar", "/inmuebles/reenviar", "/inmuebles/ubicacion",
+                                "/inmuebles/archivos").hasRole("PROPIETARIO")
+                        .requestMatchers(HttpMethod.GET, "/ubicaciones/buscar").hasRole("PROPIETARIO")
                         .requestMatchers(HttpMethod.POST, "/alquileres/proponer", "/alquileres/retirar").hasRole("PROPIETARIO")
                         .requestMatchers(HttpMethod.POST, "/alquileres/aceptar", "/alquileres/rechazar").authenticated()
                         .requestMatchers(HttpMethod.POST, "/notificaciones/abrir", "/notificaciones/leer", "/notificaciones/leer-todas").authenticated()
                         .requestMatchers(HttpMethod.POST, "/visitas/agendar", "/visitas/cancelar", "/resenas/publicar").authenticated()
                         .requestMatchers("/logout", "/cuenta/contrasena", "/cuenta/contacto").authenticated()
                         .anyRequest().denyAll())
+                .addFilterAfter(cargas, AuthorizationFilter.class)
                 .exceptionHandling(configuracion -> configuracion
                         .authenticationEntryPoint((solicitud, respuesta, excepcion) ->
                                 respuesta.sendRedirect(solicitud.getContextPath() + "/?vista=login")))
