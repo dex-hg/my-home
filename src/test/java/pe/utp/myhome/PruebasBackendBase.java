@@ -131,7 +131,9 @@ public abstract class PruebasBackendBase {
     }
 
     protected void simularDniEncontrado(String dni) {
-        simularConsultaDni(dni, withSuccess("{\"dni\":\"%s\"}".formatted(dni), MediaType.APPLICATION_JSON));
+        simularConsultaDni(dni, withSuccess("""
+                {"dni":"%s","nombres":"Nombre de prueba","apellidoPaterno":"Ficticio"}
+                """.formatted(dni), MediaType.APPLICATION_JSON));
     }
 
     protected void simularConsultaDni(String dni, ResponseCreator respuesta) {

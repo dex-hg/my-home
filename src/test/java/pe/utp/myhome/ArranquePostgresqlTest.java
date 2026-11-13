@@ -7,8 +7,19 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.support.GenericApplicationContext;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.ResponseCreator;
+import org.springframework.web.client.RestClient;
+import pe.utp.myhome.cuenta.VerificadorDni;
 import static org.assertj.core.api.Assertions.*;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 
 @EnabledIfEnvironmentVariable(named = "MYHOME_LEGADO_URL", matches = "jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/myhome_legado_pruebas")
 class ArranquePostgresqlTest {
@@ -18,18 +29,33 @@ class ArranquePostgresqlTest {
         String primera = UUID.randomUUID().toString();
         List<String> argumentos = argumentos(url);
         argumentos.addAll(List.of("--MYHOME_CUENTA_ACCION=crear-admin", "--MYHOME_CUENTA_CORREO=admin-prueba@example.invalid",
-                "--MYHOME_CUENTA_CLAVE=" + primera, "--MYHOME_CUENTA_NOMBRE=Administrador ficticio", "--MYHOME_CUENTA_DNI=89999999"));
-        var contexto = new SpringApplicationBuilder(MyHomeApplication.class).profiles("mantenimiento")
-                .run(argumentos.toArray(String[]::new));
+                "--MYHOME_CUENTA_CLAVE=" + primera, "--MYHOME_CUENTA_DNI=89999999"));
+        List<String> creacion = List.copyOf(argumentos);
+        comprobarAltaRechazada(creacion, "No encontramos el DNI", withSuccess("""
+                {"success":false,"message":"No se encontraron resultados."}
+                """, MediaType.APPLICATION_JSON));
+        comprobarAltaRechazada(creacion, "No pudimos obtener un nombre válido", withSuccess("""
+                {"dni":"89999999","nombres":"Alba"}
+                """, MediaType.APPLICATION_JSON));
+        comprobarAltaRechazada(creacion, "No pudimos verificar tu DNI", withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+        try (var conexion = DriverManager.getConnection(url, "auditor_pruebas", ""); var consulta = conexion.createStatement();
+             var resultado = consulta.executeQuery("SELECT id_usuario FROM usuarios")) {
+            assertThat(resultado.next()).isFalse();
+        }
+        var contexto = ejecutarAlta(creacion, withSuccess("""
+                {"dni":"89999999","nombres":"Alba","apellidoPaterno":"Ficticia"}
+                """, MediaType.APPLICATION_JSON));
         assertThat(contexto.isActive()).isFalse();
         try (var conexion = DriverManager.getConnection(url, "auditor_pruebas", ""); var consulta = conexion.createStatement();
-             var resultado = consulta.executeQuery("SELECT rol,password_bcrypt,estado_cuenta FROM usuarios")) {
+             var resultado = consulta.executeQuery("SELECT rol,password_bcrypt,estado_cuenta,nombre_completo FROM usuarios")) {
             assertThat(resultado.next()).isTrue();
             assertThat(resultado.getString(1)).isEqualTo("ADMIN");
             assertThat(new BCryptPasswordEncoder().matches(primera, resultado.getString(2))).isTrue();
             assertThat(resultado.getString(3)).isEqualTo("ACTIVO");
+            assertThat(resultado.getString(4)).isEqualTo("Alba Ficticia");
             assertThat(resultado.next()).isFalse();
         }
+        comprobarAltaRechazada(creacion, "El correo o DNI ya se encuentra registrado", null);
         String segunda = UUID.randomUUID().toString();
         argumentos = argumentos(url);
         argumentos.addAll(List.of("--MYHOME_CUENTA_ACCION=restablecer", "--MYHOME_CUENTA_CORREO=admin-prueba@example.invalid",
@@ -67,6 +93,29 @@ class ArranquePostgresqlTest {
             assertThat(new BCryptPasswordEncoder().matches(claveRecuperada, resultado.getString(2))).isTrue();
             assertThat(resultado.getString(3)).isEqualTo("ACTIVO");
             assertThat(resultado.next()).isFalse();
+        }
+    }
+
+    private void comprobarAltaRechazada(List<String> argumentos, String mensaje, ResponseCreator respuesta) {
+        assertThatThrownBy(() -> ejecutarAlta(argumentos, respuesta))
+                .hasStackTraceContaining(mensaje);
+    }
+
+    private ConfigurableApplicationContext ejecutarAlta(List<String> argumentos, ResponseCreator respuesta) {
+        var constructor = RestClient.builder();
+        var simulacion = MockRestServiceServer.bindTo(constructor).build();
+        if (respuesta != null) {
+            simulacion.expect(requestTo("https://dniruc.apisperu.com/api/v1/dni/89999999?token=token-ficticio"))
+                    .andExpect(method(HttpMethod.GET)).andRespond(respuesta);
+        }
+        try {
+            return new SpringApplicationBuilder(MyHomeApplication.class).profiles("mantenimiento")
+                    .initializers((GenericApplicationContext contexto) -> contexto.registerBean(
+                            "verificadorDniSimulado", VerificadorDni.class,
+                            () -> new VerificadorDni("token-ficticio", constructor.build()), definicion -> definicion.setPrimary(true)))
+                    .run(argumentos.toArray(String[]::new));
+        } finally {
+            simulacion.verify();
         }
     }
 

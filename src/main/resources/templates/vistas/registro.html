@@ -9,17 +9,9 @@
         </aside>
         <div class="acceso-formulario">
             <h1 class="titulo-editorial">Crea tu cuenta</h1>
-            <p class="text-body-secondary">Usa tu DNI para completar tu nombre. Ingresa tu correo y contraseña para acceder a tu cuenta.</p>
+            <p class="text-body-secondary">Verificaremos tu DNI con APIs Perú y guardaremos el nombre que devuelva el servicio.</p>
             <form method="post" th:action="@{/registro}">
                 <input th:if="${regreso != null}" type="hidden" name="regreso" th:value="${regreso}">
-                <div>
-                    <label for="registroNombre" class="form-label">Nombre completo <span class="text-body-secondary">(opcional)</span></label>
-                    <input class="form-control" type="text" id="registroNombre" name="nombreCompleto" minlength="3" maxlength="150"
-                           autocomplete="name" th:value="${registroPrevio?.get('nombreCompleto')}"
-                           th:attr="aria-invalid=${erroresRegistro?.get('nombreCompleto') != null},aria-describedby=${erroresRegistro?.get('nombreCompleto') != null ? 'errorNombre ayudaNombre' : 'ayudaNombre'}">
-                    <div id="errorNombre" th:if="${erroresRegistro?.get('nombreCompleto') != null}" class="form-text text-danger" th:text="${erroresRegistro.get('nombreCompleto')}"></div>
-                    <div id="ayudaNombre" class="form-text">Déjalo vacío para usar los nombres y apellidos de tu DNI.</div>
-                </div>
                 <div>
                     <label for="registroCorreo" class="form-label">Correo electrónico</label>
                     <input class="form-control" type="email" id="registroCorreo" name="correo" required maxlength="120" autocomplete="username"
@@ -40,9 +32,8 @@
                         <label for="registroDni" class="form-label">DNI</label>
                         <input class="form-control" type="text" id="registroDni" name="dni" required minlength="8" maxlength="8" placeholder="8 dígitos"
                                pattern="[0-9]{8}" inputmode="numeric" th:value="${registroPrevio?.get('dni')}"
-                               th:attr="aria-invalid=${erroresRegistro?.get('dni') != null},aria-describedby=${erroresRegistro?.get('dni') != null ? 'errorDni ayudaDni' : 'ayudaDni'}">
+                               th:attr="aria-invalid=${erroresRegistro?.get('dni') != null},aria-describedby=${erroresRegistro?.get('dni') != null ? 'errorDni' : null}">
                         <div id="errorDni" th:if="${erroresRegistro?.get('dni') != null}" class="form-text text-danger" th:text="${erroresRegistro.get('dni')}"></div>
-                        <div id="ayudaDni" class="form-text">Verificaremos tu DNI con APIs Perú.</div>
                     </div>
                     <div class="col-sm-7">
                         <label for="registroRol" class="form-label">Tipo de cuenta</label>

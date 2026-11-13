@@ -8,7 +8,6 @@ import java.time.OffsetDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,26 +20,23 @@ public class ServicioInvitaciones {
     private static final SecureRandom ALEATORIO = new SecureRandom();
     private final RepositorioInvitaciones invitaciones;
     private final RepositorioUsuarios usuarios;
-    private final RepositorioRoles roles;
-    private final PasswordEncoder codificador;
+    private final ServicioCuenta cuentas;
     private final ServicioSesion sesiones;
 
     public record InvitacionCreada(String correo, String token) { }
 
     public ServicioInvitaciones(RepositorioInvitaciones invitaciones, RepositorioUsuarios usuarios,
-                                RepositorioRoles roles, PasswordEncoder codificador, ServicioSesion sesiones) {
+                                ServicioCuenta cuentas, ServicioSesion sesiones) {
         this.invitaciones = invitaciones;
         this.usuarios = usuarios;
-        this.roles = roles;
-        this.codificador = codificador;
+        this.cuentas = cuentas;
         this.sesiones = sesiones;
     }
 
     @Transactional
-    public InvitacionCreada crear(String correo) {
-        var administrador = sesiones.exigirRol("ADMIN");
+    public InvitacionCreada crear(String correo, String contrasenaActual) {
         String normalizado = Validaciones.correo(correo);
-        usuarios.buscarBloqueado(administrador.getIdUsuario()).orElseThrow(ExcepcionOperacion::prohibido);
+        var administrador = sesiones.confirmarAdministrador(contrasenaActual);
         if (usuarios.buscarPorCorreo(normalizado).isPresent()) {
             throw ExcepcionOperacion.conflicto("Ese correo ya tiene una cuenta. Usa otro correo para la invitación.");
         }
@@ -73,41 +69,29 @@ public class ServicioInvitaciones {
     }
 
     @Transactional
-    public void activar(String token, String nombre, String dni, String clave, String confirmacion) {
-        String nombreValido = Validaciones.texto(nombre, 3, 150, "nombre completo");
-        String dniValido = Validaciones.texto(dni, 8, 8, "DNI");
-        if (!dniValido.matches("[0-9]{8}")) {
-            throw ExcepcionOperacion.datosInvalidos("El DNI debe contener ocho dígitos.");
-        }
+    public void activar(String token, String dni, String clave, String confirmacion) {
         String claveValida = Validaciones.contrasena(clave);
         if (!claveValida.equals(confirmacion)) {
             throw ExcepcionOperacion.datosInvalidos("Las contraseñas no coinciden.");
         }
         var invitacion = invitaciones.buscarBloqueada(huella(token)).orElseThrow(this::enlaceInvalido);
         comprobar(invitacion);
-        if (usuarios.buscarPorCorreo(invitacion.getCorreo()).isPresent() || usuarios.existeDni(dniValido)) {
-            throw ExcepcionOperacion.conflicto("El correo o DNI ya tiene una cuenta.");
-        }
-        Usuario nuevo = new Usuario();
-        nuevo.setNombreCompleto(nombreValido);
-        nuevo.setCorreo(invitacion.getCorreo());
-        nuevo.setDni(dniValido);
-        nuevo.setRol("ADMIN");
-        nuevo.setIdRol(roles.buscarIdentificador("ADMIN"));
-        nuevo.setContrasenaHash(codificador.encode(claveValida));
-        usuarios.saveAndFlush(nuevo);
-        invitacion.setUsadaEn(OffsetDateTime.now());
-        invitaciones.saveAndFlush(invitacion);
+        cuentas.crearCuenta(invitacion.getCorreo(), dni, claveValida, "ADMIN");
+        OffsetDateTime ahora = OffsetDateTime.now();
+        if (!invitacion.vigente(ahora)) { throw enlaceInvalido(); }
+        invitacion.setUsadaEn(ahora);
     }
 
     @Transactional
-    public void revocar(Long identificador) {
-        sesiones.exigirRol("ADMIN");
+    public void revocar(Long identificador, String contrasenaActual) {
         Validaciones.identificador(identificador);
+        sesiones.confirmarAdministrador(contrasenaActual);
         var invitacion = invitaciones.buscarBloqueadaPorId(identificador).orElseThrow(ExcepcionOperacion::noEncontrado);
-        if (invitacion.getUsadaEn() == null && invitacion.getRevocadaEn() == null) {
-            invitacion.setRevocadaEn(OffsetDateTime.now());
+        OffsetDateTime ahora = OffsetDateTime.now();
+        if (!invitacion.vigente(ahora)) {
+            throw ExcepcionOperacion.conflicto("El enlace ya no está pendiente de activación.");
         }
+        invitacion.setRevocadaEn(ahora);
     }
 
     private void comprobar(InvitacionAdministrativa invitacion) {

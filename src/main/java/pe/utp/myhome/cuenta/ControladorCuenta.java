@@ -125,7 +125,6 @@ public class ControladorCuenta {
     private String devolverRegistro(DatosRegistro datos, String regreso, RedirectAttributes redireccion, String mensaje) {
         if (datos != null) {
             redireccion.addFlashAttribute("registroPrevio", Map.of(
-                    "nombreCompleto", Objects.toString(datos.nombreCompleto(), ""),
                     "correo", Objects.toString(datos.correo(), ""),
                     "dni", Objects.toString(datos.dni(), ""),
                     "rol", Objects.toString(datos.rol(), "")));

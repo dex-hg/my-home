@@ -2,7 +2,7 @@ package pe.utp.myhome.cuenta;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
-import java.util.Optional;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
@@ -20,6 +20,7 @@ import tools.jackson.databind.JsonNode;
 public class VerificadorDni {
     private static final String CONSULTA = "https://dniruc.apisperu.com/api/v1/dni/{dni}?token={token}";
     private static final String SIN_RESULTADOS = "No se encontraron resultados.";
+    private static final Pattern PARTE_NOMBRE = Pattern.compile("[\\p{L}\\p{M}\\p{Pd} .'’·]+");
     private final String token;
     private final RestClient cliente;
 
@@ -33,7 +34,7 @@ public class VerificadorDni {
         this.cliente = cliente;
     }
 
-    Optional<String> consultarNombre(String dni) {
+    String consultarNombre(String dni) {
         if (token.isEmpty()) {
             throw noDisponible();
         }
@@ -68,10 +69,14 @@ public class VerificadorDni {
         String nombres = leerParteDelNombre(datos, "nombres");
         String apellidos = (leerParteDelNombre(datos, "apellidoPaterno") + " "
                 + leerParteDelNombre(datos, "apellidoMaterno")).strip();
-        if (nombres.isEmpty() || apellidos.isEmpty()) {
-            return Optional.empty();
+        String nombreCompleto = nombres + " " + apellidos;
+        if (nombreCompleto.length() > 150 || !PARTE_NOMBRE.matcher(nombreCompleto).matches()
+                || nombres.codePoints().noneMatch(Character::isLetter)
+                || apellidos.codePoints().noneMatch(Character::isLetter)) {
+            throw new ExcepcionOperacion(HttpStatus.SERVICE_UNAVAILABLE,
+                    "No pudimos obtener un nombre válido para tu DNI. Intenta más tarde.");
         }
-        return Optional.of(nombres + " " + apellidos);
+        return nombreCompleto;
     }
 
     private static String leerParteDelNombre(JsonNode datos, String campo) {

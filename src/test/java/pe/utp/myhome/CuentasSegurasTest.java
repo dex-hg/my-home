@@ -5,7 +5,6 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -27,7 +26,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
     void registroWebConClaveCortaMuestraElErrorYConservaLosOtrosCampos() throws Exception {
         String clave = CLAVE.substring(0, 7);
         var resultado = navegador.perform(post("/registro").header("Origin", "http://localhost")
-                .accept(MediaType.TEXT_HTML).param("nombreCompleto", "Cuenta para corregir")
+                .accept(MediaType.TEXT_HTML)
                 .param("correo", "corregir@example.invalid").param("password", clave)
                 .param("dni", "81111111").param("rol", "INQUILINO"))
                 .andExpect(redirectedUrl("/?vista=registro")).andReturn();
@@ -35,7 +34,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
                 .andExpect(status().isOk()).andReturn().getResponse()
                 .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(html).contains("al menos 8 caracteres", "corregir@example.invalid", "minlength=\"8\"")
-                .doesNotContain(clave);
+                .doesNotContain(clave, "name=\"nombreCompleto\"");
         assertThat(usuarios.count()).isZero();
     }
 
@@ -55,7 +54,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
     @Test
     void registroPublicoRechazaAdministrador() throws Exception {
         navegador.perform(post("/registro").header("Origin", "http://localhost")
-                .param("nombreCompleto", "Cuenta ficticia").param("correo", "administrador@example.invalid")
+                .param("correo", "administrador@example.invalid")
                 .param("password", CLAVE).param("dni", "81111111").param("rol", "ADMIN"))
                 .andExpect(status().isBadRequest());
         assertThat(usuarios.count()).isZero();
@@ -66,7 +65,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
         var victima = cuenta("Cuenta preservada", "INQUILINO");
         navegador.perform(post("/registro").header("Origin", "http://localhost")
                 .param("idUsuario", victima.getIdUsuario().toString()).param("estadoCuenta", "ACTIVO")
-                .param("nombreCompleto", "Intento de reemplazo").param("correo", "otra@example.invalid")
+                .param("correo", "otra@example.invalid")
                 .param("password", CLAVE).param("dni", "82222222").param("rol", "PROPIETARIO"))
                 .andExpect(status().isBadRequest());
         assertThat(usuarios.findById(victima.getIdUsuario()).orElseThrow().getNombreCompleto()).isEqualTo("Cuenta preservada");
@@ -76,7 +75,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
     @Test
     void registroSinContrasenaNoCreaCuenta() throws Exception {
         navegador.perform(post("/registro").header("Origin", "http://localhost")
-                .param("nombreCompleto", "Cuenta sin clave").param("correo", "sinclave@example.invalid")
+                .param("correo", "sinclave@example.invalid")
                 .param("dni", "83333333").param("rol", "INQUILINO"))
                 .andExpect(status().isBadRequest());
         assertThat(usuarios.count()).isZero();
@@ -86,33 +85,35 @@ class CuentasSegurasTest extends PruebasBackendBase {
     void registroConservaFormularioYGuardaSoloHash() throws Exception {
         simularDniEncontrado("04444444");
         navegador.perform(post("/registro").header("Origin", "http://localhost")
-                .param("nombreCompleto", "Cuenta de registro").param("correo", " CUENTA@EXAMPLE.INVALID ")
+                .param("correo", " CUENTA@EXAMPLE.INVALID ")
                 .param("password", CLAVE).param("dni", "04444444").param("rol", "INQUILINO"))
                 .andExpect(status().is3xxRedirection());
         var cuenta = usuarios.buscarPorCorreo("cuenta@example.invalid").orElseThrow();
         assertThat(cuenta.getDni()).isEqualTo("04444444");
-        assertThat(cuenta.getNombreCompleto()).isEqualTo("Cuenta de registro");
+        assertThat(cuenta.getNombreCompleto()).isEqualTo("Nombre de prueba Ficticio");
         assertThat(cuenta.getContrasenaHash()).isNotEqualTo(CLAVE);
         assertThat(codificador.matches(CLAVE, cuenta.getContrasenaHash())).isTrue();
         assertThat(cuenta.getIdRol()).isEqualTo(roles.buscarIdentificador("INQUILINO"));
     }
 
-    @ParameterizedTest
-    @NullAndEmptySource
-    void registroCompletaElNombreConLosDatosDelDni(String nombre) throws Exception {
+    @Test
+    void registroCompletaElNombreConLosDatosDelDni() throws Exception {
         String dni = "04444443";
         simularConsultaDni(dni, withSuccess("""
                 {"dni":"04444443","nombres":"  ÁNGELA   SOFÍA ",
                  "apellidoPaterno":" RÍOS ", "apellidoMaterno":"MÉNDEZ"}
                 """, MediaType.APPLICATION_JSON));
-        var formulario = datosRegistroConDni(dni);
-        if (nombre != null) {
-            formulario.param("nombreCompleto", nombre);
-        }
-        navegador.perform(formulario).andExpect(redirectedUrl("/?vista=buscar"));
+        navegador.perform(datosRegistroConDni(dni)).andExpect(redirectedUrl("/?vista=buscar"));
         var usuario = usuarios.buscarPorCorreo("dni@example.invalid").orElseThrow();
         assertThat(usuario.getNombreCompleto()).isEqualTo("ÁNGELA SOFÍA RÍOS MÉNDEZ");
         assertThat(usuario.getDni()).isEqualTo(dni);
+    }
+
+    @Test
+    void registroRechazaUnNombreIntroducidoManualmenteAntesDeConsultar() throws Exception {
+        navegador.perform(datosRegistroConDni("81111111").param("nombreCompleto", "Nombre alterado"))
+                .andExpect(status().isBadRequest());
+        assertThat(usuarios.count()).isZero();
     }
 
     @Test
@@ -125,19 +126,23 @@ class CuentasSegurasTest extends PruebasBackendBase {
                 .isEqualTo("Ana Ríos");
     }
 
-    @Test
-    void registroPorDniSinNombreDelProveedorPermiteEscribirlo() throws Exception {
-        simularDniEncontrado("81111111");
-        simularDniEncontrado("81111111");
-        navegador.perform(datosRegistroConDni("81111111").accept(MediaType.TEXT_HTML))
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"dni\":\"81111111\"}", "{\"dni\":\"81111111\",\"nombres\":\"Ana\"}",
+            "{\"dni\":\"81111111\",\"nombres\":\"123\",\"apellidoPaterno\":\"Ríos\"}"})
+    void registroWebConNombreInutilizablePermiteReintentar(String datos) throws Exception {
+        String dni = "81111111";
+        simularConsultaDni(dni, withSuccess(datos, MediaType.APPLICATION_JSON));
+        simularDniEncontrado(dni);
+        navegador.perform(datosRegistroConDni(dni).accept(MediaType.TEXT_HTML))
                 .andExpect(redirectedUrl("/?vista=registro"))
                 .andExpect(flash().attribute("mensajeError",
-                        "No pudimos completar tu nombre con este DNI. Escríbelo para continuar."));
+                        "No pudimos obtener un nombre válido para tu DNI. Intenta más tarde."))
+                .andExpect(flash().attributeExists("registroPrevio"));
         assertThat(usuarios.count()).isZero();
-        navegador.perform(datosRegistroConDni("81111111").param("nombreCompleto", "Cuenta de prueba"))
+        navegador.perform(datosRegistroConDni(dni))
                 .andExpect(redirectedUrl("/?vista=buscar"));
         assertThat(usuarios.buscarPorCorreo("dni@example.invalid").orElseThrow().getNombreCompleto())
-                .isEqualTo("Cuenta de prueba");
+                .isEqualTo("Nombre de prueba Ficticio");
     }
 
     @Test
@@ -176,7 +181,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
         simularDniEncontrado("81111111");
         navegador.perform(datosRegistroConDni("81111111")).andExpect(status().isServiceUnavailable());
         assertThat(usuarios.count()).isZero();
-        navegador.perform(datosRegistroConDni("81111111").param("nombreCompleto", "Cuenta de prueba"))
+        navegador.perform(datosRegistroConDni("81111111"))
                 .andExpect(redirectedUrl("/?vista=buscar"));
         assertThat(usuarios.count()).isEqualTo(1);
     }
@@ -254,7 +259,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
         try {
             simularDniEncontrado("85555555");
             navegador.perform(post("/registro").header("Origin", "http://localhost")
-                    .param("nombreCompleto", "Rol con otra clave").param("correo", "rol@example.invalid")
+                    .param("correo", "rol@example.invalid")
                     .param("password", CLAVE).param("dni", "85555555").param("rol", "PROPIETARIO"))
                     .andExpect(status().is3xxRedirection());
             assertThat(usuarios.buscarPorCorreo("rol@example.invalid").orElseThrow().getIdRol()).isEqualTo(123);
@@ -268,7 +273,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
     void mismoCorreoNormalizadoNoSeRegistraDosVeces() throws Exception {
         var usuario = cuenta("Primera cuenta", "INQUILINO");
         navegador.perform(post("/registro").header("Origin", "http://localhost")
-                .param("nombreCompleto", "Cuenta duplicada").param("correo", usuario.getCorreo().toUpperCase(java.util.Locale.ROOT))
+                .param("correo", usuario.getCorreo().toUpperCase(java.util.Locale.ROOT))
                 .param("password", UUID.randomUUID().toString()).param("dni", "86666666").param("rol", "INQUILINO"))
                 .andExpect(status().isConflict());
         assertThat(usuarios.count()).isEqualTo(1);
