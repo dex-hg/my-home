@@ -64,7 +64,7 @@ El correo y la contraseña sirven para iniciar sesión. El registro público tam
 
 En **Mi cuenta → Seguridad**, confirma tu buzón y, si lo deseas, activa **Verificación en dos pasos por correo**. Los códigos duran hasta diez minutos y admiten cinco intentos. Cada reenvío invalida el código anterior y mantiene los intentos restantes. Si cambias el correo con los dos pasos activos, se verifica primero la dirección anterior y después la nueva. El procedimiento para recuperar el acceso por pérdida del buzón queda por definir.
 
-En **Mi cuenta → Avisos por correo**, elige visitas, anuncios o alquileres. Cada aviso incluye un enlace privado al detalle. Las invitaciones administrativas usan una comprobación adicional por correo cuando la cuenta administradora tiene activados los dos pasos.
+En **Mi cuenta → Avisos por correo**, elige visitas, anuncios o alquileres. Estos avisos incluyen un enlace privado al detalle. Las acciones de administración de cuentas piden un código adicional cuando el administrador principal tiene activados los dos pasos.
 
 Configura estas propiedades en `config/application-local.properties` o mediante las variables de entorno de ejemplo. Para el envío real, registra un remitente de un dominio verificado y configura el origen público HTTPS de My Home. [API de envío de Resend](https://resend.com/docs/api-reference/emails/send-email) · [Dominios verificados](https://resend.com/docs/dashboard/domains/introduction)
 
@@ -79,7 +79,7 @@ Para una prueba local, `myhome.correo.captura-url` apunta a un servidor HTTP de 
 
 ## Crear el administrador o restablecer una cuenta
 
-Para la entrega al cliente, usa **Mesa de validación > Administradores > Invitar administrador**.
+Desde la cuenta principal, usa **Administradores → Invitar administrador** para dar acceso operativo a la Mesa de Validación.
 Confirma con tu contraseña actual al generar o revocar un enlace. Compártelo con la persona indicada,
 que completará el DNI y elegirá su contraseña. El enlace es de un solo uso y vence a las 48 horas.
 Una nueva invitación al mismo correo invalida la anterior.
@@ -108,6 +108,18 @@ try {
 } finally {
     Remove-Item Env:MYHOME_CUENTA_CLAVE
     $claveCuenta = $null
+}
+```
+
+V15 designa como principal a la cuenta administrativa existente de `admin@demo.myhome.invalid`. La designación queda asociada a su identificador interno y se conserva si la cuenta cambia de correo. Si la instalación aún carece de principal, obtén el `id_usuario` de la cuenta administrativa activa que corresponda y ejecuta el mantenimiento una vez.
+
+```powershell
+$env:MYHOME_CUENTA_ACCION = 'designar-principal'
+$env:MYHOME_CUENTA_ID = Read-Host 'ID interno del administrador activo'
+try {
+    .\mvnw.cmd spring-boot:run '-Dspring-boot.run.arguments=--spring.profiles.active=mantenimiento --spring.main.web-application-type=none'
+} finally {
+    Remove-Item Env:MYHOME_CUENTA_ID, Env:MYHOME_CUENTA_ACCION
 }
 ```
 
@@ -156,7 +168,9 @@ En la Mesa de validación, revisa el sustento y usa **Aprobar anuncio** para hab
 **Anuncios** muestra primero los pendientes y permite filtrar por estado o buscar por título, zona y
 propietario. **Contratos y reseñas** conserva la acreditación y moderación en una sección separada.
 El formulario del contrato se abre al solicitar esa acción. **Administradores** reúne las cuentas
-del equipo y sus invitaciones. El selector de tema del pie ofrece sistema, claro y oscuro.
+del equipo y sus invitaciones para la cuenta principal. En **Cuentas y vetos**, el principal puede conceder acceso operativo, desinvitar, aplicar un veto con vencimiento en hora de Lima y levantarlo. Para cada decisión debe confirmar su contraseña y, si tiene activados los dos pasos, el código enviado a su buzón.
+
+Desinvitar devuelve el rol anterior o asigna Inquilino a las cuentas creadas como administradoras. Un veto cierra las sesiones, oculta los anuncios, cancela las visitas futuras y retira las propuestas pendientes. La persona afectada recibe el motivo y el vencimiento al comprobar sus credenciales y también por correo cuando el buzón está verificado. Las contrapartes reciben avisos de las visitas y propuestas afectadas. Al vencer o levantar el veto se vuelve a evaluar el acceso y la publicación. Los alquileres confirmados permanecen en el historial.
 
 La Mesa de Validación permite acreditar un contrato indicando el inmueble verificado, el correo de la cuenta arrendataria, el código y el sustento. El botón de calificación aparece en el catálogo de la cuenta acreditada cuando tiene un contrato disponible para reseñar.
 
