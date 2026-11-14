@@ -42,7 +42,10 @@
                     <dt th:if="${cita.telefonoInquilino != null}">Teléfono de contacto</dt>
                     <dd th:if="${cita.telefonoInquilino != null}" th:text="${cita.telefonoInquilino}"></dd>
                 </dl>
-                <form th:if="${permiteCancelar}" method="post" th:action="@{/visitas/cancelar}" class="pt-2 border-top">
+                <form th:if="${permiteCancelar}" method="post" th:action="@{/visitas/cancelar}" class="pt-2 border-top"
+                      data-confirmar="Cancelar visita" data-confirmar-peligro th:data-confirmar-objeto="${cita.tituloInmueble}"
+                      th:data-confirmar-detalle="${cita.horarioVisible}"
+                      data-confirmar-efecto="Se liberará el turno y el propietario recibirá un aviso. La visita quedará en tu historial.">
                     <input type="hidden" name="idCita" th:value="${cita.idCita}">
                     <input type="hidden" name="origen" value="miscitas">
                     <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar visita</button>

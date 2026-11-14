@@ -28,18 +28,26 @@
             </dl>
             <p class="small text-body-secondary mb-0">Importes guardados al enviar la propuesta. Las fechas, el contrato y los pagos se coordinan por separado.</p>
             <div th:if="${propuesta.pendiente}" class="mt-3">
-                <form th:if="${enviadas}" method="post" th:action="@{/alquileres/retirar}">
+                <form th:if="${enviadas}" method="post" th:action="@{/alquileres/retirar}"
+                      data-confirmar="Retirar propuesta" data-confirmar-peligro th:data-confirmar-objeto="${propuesta.tituloInmueble}"
+                      th:data-confirmar-detalle="|Propuesta para ${propuesta.nombreInquilino}|"
+                      data-confirmar-efecto="El inquilino recibirá un aviso y dejará de poder aceptar esta propuesta.">
                     <input type="hidden" name="idPropuesta" th:value="${propuesta.idPropuesta}">
                     <button type="submit" class="btn btn-sm btn-outline-secondary">Retirar propuesta</button>
                 </form>
                 <th:block th:unless="${enviadas}">
-                    <p class="small">Al confirmar, el inmueble se marcará como alquilado y se cancelarán las demás visitas futuras.</p>
                     <div class="d-flex flex-wrap gap-2">
-                        <form method="post" th:action="@{/alquileres/aceptar}">
+                        <form method="post" th:action="@{/alquileres/aceptar}"
+                              data-confirmar="Confirmar alquiler" th:data-confirmar-objeto="${propuesta.tituloInmueble}"
+                              th:data-confirmar-detalle="|S/ ${#numbers.formatDecimal(propuesta.precioMensualSoles, 1, 'COMMA', 2, 'POINT')} al mes · S/ ${#numbers.formatDecimal(propuesta.garantiaSoles, 1, 'COMMA', 2, 'POINT')} de garantía|"
+                              data-confirmar-efecto="El propietario recibirá un aviso. El inmueble se marcará como alquilado y se cancelarán las demás visitas futuras.">
                             <input type="hidden" name="idPropuesta" th:value="${propuesta.idPropuesta}">
                             <button type="submit" class="btn btn-primary">Confirmar alquiler por estos importes</button>
                         </form>
-                        <form method="post" th:action="@{/alquileres/rechazar}">
+                        <form method="post" th:action="@{/alquileres/rechazar}"
+                              data-confirmar="Rechazar propuesta" data-confirmar-peligro th:data-confirmar-objeto="${propuesta.tituloInmueble}"
+                              th:data-confirmar-detalle="|Propuesta de ${propuesta.nombrePropietario}|"
+                              data-confirmar-efecto="El propietario recibirá un aviso y la propuesta quedará cerrada en el historial.">
                             <input type="hidden" name="idPropuesta" th:value="${propuesta.idPropuesta}">
                             <button type="submit" class="btn btn-outline-secondary">Rechazar propuesta</button>
                         </form>
@@ -57,7 +65,10 @@
         <p class="small mb-1">Al mes: <strong th:text="|S/ ${#numbers.formatDecimal(inmueble.precioMensualSoles, 1, 'COMMA', 2, 'POINT')}|"></strong>.</p>
         <p class="small mb-1">Garantía: <strong th:text="${inmueble.garantiaSoles == null ? 'Sin registrar' : 'S/ ' + #numbers.formatDecimal(inmueble.garantiaSoles, 1, 'COMMA', 2, 'POINT')}"></strong>.</p>
         <p class="small mb-2">El anuncio seguirá admitiendo visitas hasta que esta persona acepte.</p>
-        <form method="post" th:action="@{/alquileres/proponer}">
+        <form method="post" th:action="@{/alquileres/proponer}"
+              data-confirmar="Enviar propuesta" th:data-confirmar-objeto="${inmueble.titulo}"
+              th:data-confirmar-detalle="|Destinatario: ${cita.nombreInquilino} · S/ ${#numbers.formatDecimal(inmueble.precioMensualSoles, 1, 'COMMA', 2, 'POINT')} al mes${inmueble.garantiaSoles == null ? '' : ' · S/ ' + #numbers.formatDecimal(inmueble.garantiaSoles, 1, 'COMMA', 2, 'POINT') + ' de garantía'}|"
+              data-confirmar-efecto="El inquilino recibirá la propuesta. Si la acepta, se confirmará el alquiler y se cancelarán las demás visitas futuras.">
             <input type="hidden" name="idCita" th:value="${cita.idCita}">
             <input type="hidden" name="versionInmueble" th:value="${inmueble.version}">
             <button type="submit" class="btn btn-sm btn-primary">Enviar propuesta al inquilino</button>

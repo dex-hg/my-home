@@ -14,13 +14,15 @@
                 <p th:if="${#lists.isEmpty(turnos)}" class="alert alert-info mb-0">
                     No hay turnos disponibles para tu cuenta en las próximas cuatro semanas.
                 </p>
-                <form th:unless="${#lists.isEmpty(turnos)}" method="post" th:action="@{/visitas/agendar}" class="row g-3">
+                <form th:unless="${#lists.isEmpty(turnos)}" method="post" th:action="@{/visitas/agendar}" class="row g-3"
+                      data-confirmar="Reservar visita" th:data-confirmar-objeto="${inm.titulo}"
+                      data-confirmar-efecto="El turno quedará reservado a tu nombre y el propietario recibirá un aviso.">
                     <input type="hidden" name="idInmueble" th:value="${inm.idInmueble}">
                     <input type="hidden" name="regreso" th:value="${urlBusqueda}">
                     <p class="small text-muted mb-0">Reserva a nombre de <strong th:text="${usuarioActual.nombreCompleto}"></strong>.</p>
                     <div class="col-12">
                         <label class="form-label" th:for="|visita-turno-${inm.idInmueble}|">Fecha y hora disponibles (Lima)</label>
-                        <select name="fechaHoraVisita" th:id="|visita-turno-${inm.idInmueble}|" class="form-select" required>
+                        <select name="fechaHoraVisita" th:id="|visita-turno-${inm.idInmueble}|" class="form-select" data-confirmar-campo="Horario (Lima)" required>
                             <option value="">Selecciona un turno</option>
                             <option th:each="turno : ${turnos}" th:value="${turno.valor()}" th:text="${turno.etiqueta()}"
                                     th:selected="${previa != null and previa.fechaHoraVisita() == turno.valor()}"></option>

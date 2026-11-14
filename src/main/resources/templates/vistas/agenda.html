@@ -53,7 +53,10 @@
                           th:text="${c.estadoVisible(ahora)}"></span>
                 </td>
                 <td>
-                    <form th:if="${permiteCancelar}" method="post" th:action="@{/visitas/cancelar}" class="m-0">
+                    <form th:if="${permiteCancelar}" method="post" th:action="@{/visitas/cancelar}" class="m-0"
+                          data-confirmar="Cancelar visita" data-confirmar-peligro th:data-confirmar-objeto="${c.tituloInmueble}"
+                          th:data-confirmar-detalle="|${c.nombreInquilino} · ${c.horarioVisible}|"
+                          data-confirmar-efecto="Se liberará el turno y el visitante recibirá un aviso. La visita quedará en el historial.">
                         <input type="hidden" name="idCita" th:value="${c.idCita}">
                         <input type="hidden" name="origen" value="agenda">
                         <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar visita</button>
