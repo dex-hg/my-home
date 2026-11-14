@@ -112,7 +112,11 @@ Las claves nuevas necesitan al menos ocho caracteres y hasta 72 bytes UTF-8. Se 
 
 Las escrituras utilizan objetos de entrada específicos. Identificadores de cuenta, propietario, sello y promedio no son campos editables desde el registro o la publicación. La identidad de inquilinos y autores se obtiene de la cuenta autenticada. Los paneles y acciones privadas se limitan por identificadores persistentes.
 
-La agenda ofrece turnos de fin de semana durante las próximas cuatro semanas, en hora de Lima. El buscador omite los horarios ocupados del inmueble y del visitante. La reserva verifica ambas agendas en una transacción y PostgreSQL impide duplicados del mismo horario. Un reenvío del mismo usuario devuelve la cita que ya confirmó.
+En **Agenda de visitas → Configurar disponibilidad por inmueble**, el propietario puede definir franjas semanales y cerrar una fecha o darle un horario especial. El horario predeterminado ofrece turnos los sábados a las 10:30 y 15:30, y los domingos a las 11:00 y 16:00. Los cambios se aplican a nuevas reservas.
+
+El visitante elige un día y una hora en Lima entre los turnos de 45 minutos que empiezan dentro de los próximos 28 días. En cada reserva se comprueban en una transacción las agendas del inmueble, del visitante y de su propietario. Un reenvío del mismo usuario devuelve la cita que ya confirmó.
+
+Desde la hora de inicio de una visita confirmada con fecha registrada, el propietario puede enviar al visitante una propuesta. Las propuestas ya emitidas conservan sus condiciones de respuesta y los alquileres confirmados aparecen en el historial.
 
 El historial conserva las citas canceladas y los horarios heredados sin fecha. Si la administración rechaza un inmueble, las citas futuras pasan al historial con el motivo de cancelación. La cancelación conserva quién la realizó y cuándo.
 
