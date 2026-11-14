@@ -15,10 +15,12 @@ public class ServicioNotificaciones {
     private static final int TAMANO_PAGINA = 20;
     private final RepositorioNotificaciones notificaciones;
     private final ServicioSesion sesiones;
+    private final ServicioEnviosNotificacion envios;
 
-    public ServicioNotificaciones(RepositorioNotificaciones notificaciones, ServicioSesion sesiones) {
+    ServicioNotificaciones(RepositorioNotificaciones notificaciones, ServicioSesion sesiones, ServicioEnviosNotificacion envios) {
         this.notificaciones = notificaciones;
         this.sesiones = sesiones;
+        this.envios = envios;
     }
 
     /** El aviso y el hecho que lo origina se confirman o revierten juntos. */
@@ -38,7 +40,8 @@ public class ServicioNotificaciones {
         if (inmueble != null) { Validaciones.identificador(inmueble); }
         String texto = Validaciones.texto(contenido, 1, 500, "notificación");
         if (!notificaciones.existeEvento(destinatario, tipo, referencia)) {
-            notificaciones.save(new Notificacion(destinatario, tipo, referencia, inmueble, texto, CalendarioVisitas.ahora()));
+            var aviso = notificaciones.save(new Notificacion(destinatario, tipo, referencia, inmueble, texto, CalendarioVisitas.ahora()));
+            envios.registrar(aviso);
         }
     }
 
@@ -69,6 +72,19 @@ public class ServicioNotificaciones {
         Notificacion aviso = exigirPropia(identificador, cuenta);
         notificaciones.marcarLeida(identificador, cuenta, CalendarioVisitas.ahora());
         return aviso.getDestino();
+    }
+
+    @Transactional(readOnly = true)
+    public String destinoPropio(Long identificador) { return exigirPropia(identificador, sesiones.exigirUsuario().getIdUsuario()).getDestino(); }
+
+    @Transactional
+    public void guardarPreferenciasCorreo(boolean visitas, boolean anuncios, boolean alquileres) {
+        var usuario = sesiones.bloquearUsuario();
+        int preferencias = CategoriaAvisoCorreo.preferencias(visitas, anuncios, alquileres);
+        if (preferencias != 0 && !usuario.isCorreoVerificado()) {
+            throw ExcepcionOperacion.conflicto("Confirma tu correo antes de activar los avisos.");
+        }
+        usuario.configurarAvisosCorreo(preferencias);
     }
 
     @Transactional

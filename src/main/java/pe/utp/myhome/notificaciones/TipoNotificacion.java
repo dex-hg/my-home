@@ -28,6 +28,13 @@ public enum TipoNotificacion {
     public String titulo() { return titulo; }
     public String textoAccion() { return textoAccion; }
     public boolean esRevisionDeAnuncio() { return this == ANUNCIO_APROBADO || this == ANUNCIO_RECHAZADO; }
+    public CategoriaAvisoCorreo categoriaCorreo() {
+        return switch (this) {
+            case ANUNCIO_APROBADO, ANUNCIO_RECHAZADO -> CategoriaAvisoCorreo.ANUNCIOS;
+            case PROPUESTA_RECIBIDA, PROPUESTA_ACEPTADA, PROPUESTA_RECHAZADA, PROPUESTA_RETIRADA -> CategoriaAvisoCorreo.ALQUILERES;
+            default -> CategoriaAvisoCorreo.VISITAS;
+        };
+    }
     public String destino(Long referencia, Long inmueble) {
         return "/?vista=" + vista + (esRevisionDeAnuncio() ? "&inmueble=" + inmueble : "") + "#" + prefijo + referencia;
     }
