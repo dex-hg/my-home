@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import pe.utp.myhome.alquileres.ServicioAlquileres;
 import pe.utp.myhome.archivos.ServicioArchivos;
 import pe.utp.myhome.notificaciones.ServicioNotificaciones;
+import pe.utp.myhome.notificaciones.CategoriaAvisoCorreo;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.inmuebles.DatosInmuebleVista;
@@ -77,6 +78,7 @@ public class ControladorPaginas {
                          @RequestParam(required = false) String orden,
                          @RequestParam(required = false) String perfil,
                          @RequestParam(required = false) String regreso,
+                         @RequestParam(required = false) Long aviso,
                          @RequestParam(name = "inmueble", required = false) Long inmuebleObjetivo,
                          @RequestParam(required = false) Long editar,
                          @RequestParam(required = false) String accion,
@@ -90,6 +92,7 @@ public class ControladorPaginas {
         }
         Usuario usuario = sesiones.actual();
         if (usuario != null && Set.of("inicio", "login", "registro").contains(vista)) {
+            if ("login".equals(vista) && aviso != null && aviso > 0) { return "redirect:/notificaciones/enlace?id=" + aviso; }
             String destinoPendiente = "inicio".equals(vista) ? null : RutasCatalogo.validarRegreso(regreso);
             return "redirect:" + (destinoPendiente == null ? sesiones.destinoInicial() : destinoPendiente);
         }
@@ -187,7 +190,12 @@ public class ControladorPaginas {
             modelo.addAttribute("resenas", opiniones);
         } else if ("login".equals(vista) || "registro".equals(vista)) {
             modelo.addAttribute("regreso", RutasCatalogo.validarRegreso(regreso));
+            if ("login".equals(vista) && aviso != null && aviso > 0) { modelo.addAttribute("avisoIngreso", aviso); }
             modelo.addAttribute("perfilRegistro", "PROPIETARIO".equals(perfil) ? "PROPIETARIO" : "INQUILINO");
+        } else if ("cuenta".equals(vista)) {
+            modelo.addAttribute("avisoVisitas", CategoriaAvisoCorreo.VISITAS.habilitada(usuario));
+            modelo.addAttribute("avisoAnuncios", CategoriaAvisoCorreo.ANUNCIOS.habilitada(usuario));
+            modelo.addAttribute("avisoAlquileres", CategoriaAvisoCorreo.ALQUILERES.habilitada(usuario));
         }
         return "index";
     }

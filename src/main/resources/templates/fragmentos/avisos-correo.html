@@ -1,0 +1,13 @@
+<section th:fragment="contenido" id="avisos-correo" class="cuenta-seccion superficie" aria-labelledby="titulo-avisos-correo">
+    <header><h2 id="titulo-avisos-correo">Avisos por correo</h2><p>Elige qué avisos nuevos quieres recibir además de verlos en My Home.</p></header>
+    <p th:unless="${usuarioActual.correoVerificado}" class="mb-0">Para recibir avisos, <a href="#seguridad">confirma tu correo</a>.</p>
+    <form th:if="${usuarioActual.correoVerificado}" method="post" th:action="@{/cuenta/avisos-correo}" class="formulario-vertical">
+        <fieldset class="d-grid gap-2">
+            <legend class="visually-hidden">Categorías de avisos por correo</legend>
+            <label class="form-check"><input class="form-check-input" type="checkbox" name="visitas" value="true" th:checked="${avisoVisitas}"> Visitas</label>
+            <label class="form-check"><input class="form-check-input" type="checkbox" name="anuncios" value="true" th:checked="${avisoAnuncios}"> Anuncios</label>
+            <label class="form-check"><input class="form-check-input" type="checkbox" name="alquileres" value="true" th:checked="${avisoAlquileres}"> Alquileres</label>
+        </fieldset>
+        <div><button type="submit" class="btn btn-outline-primary">Guardar preferencias</button></div>
+    </form>
+</section>
