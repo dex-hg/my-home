@@ -23,7 +23,11 @@
                 <h3 th:text="${cuenta.nombreCompleto}"></h3>
                 <p th:text="${cuenta.correo}"></p>
             </div>
-            <span th:text="${cuenta.idUsuario == usuarioActual.idUsuario ? 'Tu cuenta' : (cuenta.estadoCuenta == 'ACTIVO' ? 'Activa' : 'Requiere recuperación')}"></span>
+            <span th:text="${cuenta.administradorPrincipal ? 'Principal' : 'Operativo'}"></span>
+            <span th:text="${cuenta.estaVetado(ahora) ? 'Vetada' : (cuenta.estadoCuenta == 'ACTIVO' ? 'Activa' : 'Requiere recuperación')}"></span>
+            <a th:unless="${cuenta.administradorPrincipal}" class="btn btn-sm btn-outline-primary"
+               th:href="@{/(vista='admin',seccion='cuentas',cuenta=${cuenta.idUsuario})}"
+               th:aria-label="|Gestionar la cuenta de ${cuenta.nombreCompleto}|">Gestionar cuenta</a>
         </article>
     </div>
     <section class="historial-invitaciones" aria-labelledby="titulo-invitaciones">
@@ -54,7 +58,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="text-body-secondary">La persona invitada tendrá acceso a la revisión de anuncios, contratos y administración de cuentas.</p>
+                    <p class="text-body-secondary">La persona invitada tendrá acceso operativo a la Mesa de Validación para revisar anuncios, contratos y reseñas.</p>
                     <label for="correoInvitacion" class="form-label">Correo de la persona invitada</label>
                     <input type="email" class="form-control" id="correoInvitacion" name="correo" data-confirmar-campo="Correo" maxlength="120" autocomplete="off" required>
                 </div>

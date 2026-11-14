@@ -43,6 +43,7 @@ public class ControladorAccesos {
     public String invitar(@RequestParam(defaultValue = "") String correo,
                           @RequestParam(defaultValue = "") String contrasenaActual, HttpServletRequest solicitud,
                           RedirectAttributes redireccion) {
+        sesiones.exigirPrincipal();
         try {
             var operacion = invitaciones.crear(correo, contrasenaActual, pendiente(solicitud));
             if (operacion.codigo() != null) { return enviar(operacion.codigo(), solicitud, redireccion); }
@@ -58,6 +59,7 @@ public class ControladorAccesos {
     @PostMapping("/admin/invitaciones/revocar")
     public String revocar(@RequestParam Long idInvitacion, @RequestParam(defaultValue = "") String contrasenaActual,
                           HttpServletRequest solicitud, RedirectAttributes redireccion) {
+        sesiones.exigirPrincipal();
         try {
             var operacion = invitaciones.revocar(idInvitacion, contrasenaActual, pendiente(solicitud));
             if (operacion.codigo() != null) { return enviar(operacion.codigo(), solicitud, redireccion); }
@@ -82,6 +84,7 @@ public class ControladorAccesos {
     @PostMapping("/admin/invitaciones/codigo")
     public String confirmarCodigo(@RequestParam(defaultValue = "") String codigo, HttpServletRequest solicitud,
                                    RedirectAttributes redireccion) {
+        sesiones.exigirPrincipal();
         try {
             registrarResultado(invitaciones.confirmar(pendiente(solicitud), codigo), redireccion);
         } catch (CodigoInvalido excepcion) {
@@ -100,6 +103,7 @@ public class ControladorAccesos {
 
     @PostMapping("/admin/invitaciones/codigo/reenviar")
     public String reenviarCodigo(HttpServletRequest solicitud, RedirectAttributes redireccion) {
+        sesiones.exigirPrincipal();
         try {
             return enviar(invitaciones.reenviar(pendiente(solicitud)), solicitud, redireccion);
         } catch (ExcepcionOperacion excepcion) {

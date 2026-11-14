@@ -1,6 +1,10 @@
 package pe.utp.myhome;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -156,7 +160,7 @@ class SeguridadCorreoTest extends PruebasBackendBase {
 
     @Test
     void invitacionYRevocacionConDosPasosSeConfirmanEnLaSesionQueLasInicio() throws Exception {
-        var admin = conDosPasos("ADMIN");
+        var admin = designarPrincipal(conDosPasos("ADMIN"));
         String correo = "invitado@example.invalid";
         var sesion = sesion(navegador.perform(postSeguro("/admin/invitaciones").with(como(admin)).param("correo", correo)
                 .param("contrasenaActual", CLAVE)).andExpect(redirectedUrl(INVITACION)).andReturn());
@@ -171,6 +175,43 @@ class SeguridadCorreoTest extends PruebasBackendBase {
         assertThat(consultas.queryForObject("SELECT count(*) FROM invitaciones_administrativas WHERE revocada_en IS NOT NULL", Integer.class)).isZero();
         navegador.perform(confirmar(INVITACION, sesion, buzon.ultimo().codigo()).with(como(admin)))
                 .andExpect(flash().attribute("mensajeExito", "Invitación revocada."));
+    }
+
+    @Test
+    void elCodigoDeGestionIdentificaUnaAccionYElVetoInvalidaElIngresoPendiente() throws Exception {
+        var principal = designarPrincipal(conDosPasos("ADMIN"));
+        var afectada = conDosPasos("INQUILINO");
+        var ingresoPendiente = empezarIngreso(afectada);
+        String codigoIngreso = buzon.ultimo().codigo();
+        String ruta = "/admin/cuentas/codigo";
+        String fecha = LocalDateTime.now(ZoneId.of("America/Lima")).plusDays(1)
+                .format(DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm"));
+        var sesion = sesion(navegador.perform(postSeguro("/admin/cuentas/accion").with(como(principal))
+                        .param("cuenta", afectada.getIdUsuario().toString()).param("operacion", "VETAR")
+                        .param("contrasenaActual", CLAVE).param("vencimiento", fecha).param("motivo", "Motivo ficticio"))
+                .andExpect(redirectedUrl(ruta)).andReturn());
+        String codigo = buzon.ultimo().codigo();
+        assertThat(buzon.ultimo().destinatario()).isEqualTo(principal.getCorreo());
+        var vista = navegador.perform(get(ruta).session(sesion).with(como(principal))).andExpect(status().isOk())
+                .andReturn();
+        String intento = vista.getModelAndView().getModel().get("intentoCuenta").toString();
+        assertThat(vista.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8))
+                .contains(afectada.getCorreo(), "Confirma el veto de la cuenta");
+        navegador.perform(confirmar(ruta, new MockHttpSession(), codigo).with(como(principal)).param("intento", intento))
+                .andExpect(status().isConflict());
+        navegador.perform(confirmar(ruta, sesion, codigo).with(como(principal)).param("intento", UUID.randomUUID().toString()))
+                .andExpect(status().isConflict());
+        navegador.perform(confirmar(ruta, sesion, codigoDistinto(codigo)).with(como(principal)).param("intento", intento))
+                .andExpect(status().isBadRequest());
+        assertThat(actual(afectada).getVetadoHasta()).isNull();
+        navegador.perform(confirmar(ruta, sesion, codigo).with(como(principal)).param("intento", intento))
+                .andExpect(flash().attribute("mensajeExito", "Se aplicó el veto de la cuenta."));
+        assertThat(actual(afectada).getVetadoHasta()).isNotNull();
+        navegador.perform(confirmar(ruta, sesion, codigo).with(como(principal)).param("intento", intento))
+                .andExpect(status().isConflict());
+        navegador.perform(confirmar(INGRESO, ingresoPendiente, codigoIngreso)).andExpect(redirectedUrl("/?vista=login"));
+        assertThat(consultas.queryForObject("SELECT count(*) FROM verificaciones_correo WHERE id_usuario=?", Integer.class,
+                afectada.getIdUsuario())).isZero();
     }
 
     private Usuario conDosPasos(String rol) {

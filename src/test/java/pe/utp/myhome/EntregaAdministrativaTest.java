@@ -28,13 +28,16 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
     @Autowired ServicioSesion sesiones;
 
     @Test
-    void soloUnAdministradorPuedeEmitirInvitaciones() throws Exception {
+    void soloElPrincipalPuedeEmitirInvitaciones() throws Exception {
         navegador.perform(post("/admin/invitaciones").header("Origin", "http://localhost")
                         .param("correo", "cliente@example.invalid")).andExpect(status().is3xxRedirection());
         var propietario = cuenta("Propietario", "PROPIETARIO");
         navegador.perform(post("/admin/invitaciones").with(como(propietario)).header("Origin", "http://localhost")
                         .param("correo", "cliente@example.invalid")).andExpect(status().isForbidden());
-        var administrador = cuenta("Administrador", "ADMIN");
+        var operativo = cuenta("Operativo", "ADMIN");
+        navegador.perform(post("/admin/invitaciones").with(como(operativo)).header("Origin", "http://localhost")
+                .param("correo", "cliente@example.invalid").param("contrasenaActual", CLAVE)).andExpect(status().isForbidden());
+        var administrador = designarPrincipal(cuenta("Administrador", "ADMIN"));
         navegador.perform(post("/admin/invitaciones").with(como(administrador)).header("Origin", "http://localhost")
                         .param("correo", "cliente@example.invalid").param("rol", "ADMIN")).andExpect(status().isBadRequest());
         assertThat(invitaciones.count()).isZero();
@@ -42,7 +45,7 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
 
     @Test
     void emitirYRevocarExigenLaContrasenaActualParaCadaAccion() throws Exception {
-        var administrador = cuenta("Administrador", "ADMIN");
+        var administrador = designarPrincipal(cuenta("Administrador", "ADMIN"));
         String correo = "cliente@example.invalid";
         navegador.perform(post("/admin/invitaciones").with(como(administrador)).header("Origin", "http://localhost")
                         .param("correo", correo))
@@ -81,6 +84,7 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
                 .andExpect(redirectedUrl("/?vista=login"));
         var cliente = usuarios.buscarPorCorreo("cliente@example.invalid").orElseThrow();
         assertThat(cliente.getRol()).isEqualTo("ADMIN");
+        assertThat(cliente.isAdministradorPrincipal()).isFalse();
         assertThat(cliente.getNombreCompleto()).isEqualTo("Nombre de prueba Ficticio");
         assertThat(codificador.matches(CLAVE, cliente.getContrasenaHash())).isTrue();
         navegador.perform(post("/login").header("Origin", "http://localhost").param("correo", cliente.getCorreo())
@@ -226,7 +230,7 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
     }
 
     private ServicioInvitaciones.InvitacionCreada invitar(String correo) {
-        actuarComo(cuenta("Administrador", "ADMIN"));
+        actuarComo(designarPrincipal(cuenta("Administrador", "ADMIN")));
         return servicio.crear(correo, CLAVE, null).creada();
     }
 

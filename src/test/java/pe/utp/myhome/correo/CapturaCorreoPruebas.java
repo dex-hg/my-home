@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -76,8 +77,8 @@ public class CapturaCorreoPruebas {
     }
 
     public static class RelojPruebas extends Clock {
-        private final AtomicReference<Instant> momento = new AtomicReference<>(Instant.now());
-        public void reiniciar() { momento.set(Instant.now()); }
+        private final AtomicReference<Instant> momento = new AtomicReference<>(Instant.now().truncatedTo(ChronoUnit.MICROS));
+        public void reiniciar() { momento.set(Instant.now().truncatedTo(ChronoUnit.MICROS)); }
         public void avanzar(Duration duracion) { momento.updateAndGet(instante -> instante.plus(duracion)); }
         @Override public ZoneId getZone() { return ZoneOffset.UTC; }
         @Override public Clock withZone(ZoneId zona) { return fixed(instant(), zona); }

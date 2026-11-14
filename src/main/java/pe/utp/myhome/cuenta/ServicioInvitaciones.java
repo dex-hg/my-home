@@ -45,7 +45,7 @@ public class ServicioInvitaciones {
     @Transactional
     public Operacion crear(String correo, String contrasenaActual, UUID anterior) {
         String normalizado = Validaciones.correo(correo);
-        var administrador = sesiones.confirmarAdministrador(contrasenaActual);
+        var administrador = sesiones.confirmarPrincipal(contrasenaActual);
         if (administrador.isDosPasos()) {
             exigirCorreoLibre(normalizado);
             return new Operacion(null, verificaciones.iniciar(administrador, anterior, INVITAR, administrador.getCorreo(), normalizado));
@@ -78,7 +78,7 @@ public class ServicioInvitaciones {
 
     @Transactional(readOnly = true)
     public List<InvitacionAdministrativa> listar() {
-        sesiones.exigirRol("ADMIN");
+        sesiones.exigirPrincipal();
         return invitaciones.listarRecientes(PageRequest.of(0, 20));
     }
 
@@ -95,8 +95,12 @@ public class ServicioInvitaciones {
         if (!claveValida.equals(confirmacion)) {
             throw ExcepcionOperacion.datosInvalidos("Las contraseñas no coinciden.");
         }
-        var invitacion = invitaciones.buscarBloqueada(huella(token)).orElseThrow(this::enlaceInvalido);
-        comprobar(invitacion);
+        String hash = huella(token);
+        Long identificador = invitaciones.buscarCreadorPorHuella(hash).orElseThrow(this::enlaceInvalido);
+        var creador = sesiones.bloquearCuenta(identificador);
+        // Se adquiere el bloqueo de la cuenta antes que el de la invitación, como al revocarla.
+        var invitacion = invitaciones.buscarBloqueada(hash).orElseThrow(this::enlaceInvalido);
+        comprobar(invitacion, creador);
         cuentas.crearCuenta(invitacion.getCorreo(), dni, claveValida, "ADMIN");
         OffsetDateTime ahora = OffsetDateTime.now();
         if (!invitacion.vigente(ahora)) { throw enlaceInvalido(); }
@@ -106,7 +110,7 @@ public class ServicioInvitaciones {
     @Transactional
     public Operacion revocar(Long identificador, String contrasenaActual, UUID anterior) {
         Validaciones.identificador(identificador);
-        var administrador = sesiones.confirmarAdministrador(contrasenaActual);
+        var administrador = sesiones.confirmarPrincipal(contrasenaActual);
         if (administrador.isDosPasos()) {
             var existente = invitaciones.findById(identificador).orElseThrow(ExcepcionOperacion::noEncontrado);
             if (!existente.vigente(OffsetDateTime.now())) { throw noPendiente(); }
@@ -125,7 +129,7 @@ public class ServicioInvitaciones {
 
     @Transactional(readOnly = true)
     Pendiente pendiente(UUID id) {
-        var intento = verificaciones.consultar(id, sesiones.exigirRol("ADMIN"));
+        var intento = verificaciones.consultar(id, sesiones.exigirPrincipal());
         if (!esInvitacion(intento)) { return null; }
         String objetivo = intento.finalidad() == INVITAR ? intento.objetivo()
                 : invitaciones.findById(Long.valueOf(intento.objetivo())).map(InvitacionAdministrativa::getCorreo).orElse(null);
@@ -151,7 +155,7 @@ public class ServicioInvitaciones {
 
     private Usuario bloquearAdministrador() {
         var usuario = sesiones.bloquearUsuario();
-        if (!"ADMIN".equals(usuario.getRol()) || !usuario.isDosPasos()) { throw ExcepcionOperacion.prohibido(); }
+        if (!usuario.isAdministradorPrincipal() || !usuario.isDosPasos()) { throw ExcepcionOperacion.prohibido(); }
         return usuario;
     }
 
@@ -170,9 +174,13 @@ public class ServicioInvitaciones {
     }
 
     private void comprobar(InvitacionAdministrativa invitacion) {
-        boolean creadorValido = usuarios.findById(invitacion.getIdCreador())
-                .filter(usuario -> "ADMIN".equals(usuario.getRol()) && "ACTIVO".equals(usuario.getEstadoCuenta())).isPresent();
-        if (!invitacion.vigente(OffsetDateTime.now()) || !creadorValido) { throw enlaceInvalido(); }
+        comprobar(invitacion, usuarios.findById(invitacion.getIdCreador()).orElse(null));
+    }
+
+    private void comprobar(InvitacionAdministrativa invitacion, Usuario creador) {
+        OffsetDateTime ahora = OffsetDateTime.now();
+        if (!invitacion.vigente(ahora) || creador == null || !"ADMIN".equals(creador.getRol())
+                || !creador.accesoDisponible(ahora)) { throw enlaceInvalido(); }
     }
 
     private String huella(String token) {
