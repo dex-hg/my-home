@@ -27,17 +27,13 @@ public class ServicioSesion {
         UsuarioAutenticado principal = principalActual();
         if (principal == null) { return null; }
         return usuarios.findById(principal.getIdentificador())
-                .filter(usuario -> sesionVigente(principal, usuario)).orElse(null);
+                .filter(principal::sesionVigentePara).orElse(null);
     }
 
     private UsuarioAutenticado principalActual() {
         Authentication identidad = SecurityContextHolder.getContext().getAuthentication();
         return identidad != null && identidad.isAuthenticated()
                 && identidad.getPrincipal() instanceof UsuarioAutenticado principal ? principal : null;
-    }
-
-    private boolean sesionVigente(UsuarioAutenticado principal, Usuario usuario) {
-        return principal.credencialVigente(usuario.getContrasenaHash()) && "ACTIVO".equals(usuario.getEstadoCuenta());
     }
 
     public Usuario exigirUsuario() {
@@ -59,18 +55,28 @@ public class ServicioSesion {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public Usuario confirmarAdministrador(String contrasena) {
+        Usuario administrador = bloquearUsuario();
+        if (!"ADMIN".equals(administrador.getRol())) { throw ExcepcionOperacion.prohibido(); }
+        comprobarContrasena(administrador, contrasena);
+        return administrador;
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Usuario bloquearUsuario() {
         UsuarioAutenticado principal = principalActual();
         if (principal == null) { throw ExcepcionOperacion.prohibido(); }
+        return usuarios.buscarBloqueado(principal.getIdentificador()).filter(principal::sesionVigentePara)
+                .orElseThrow(ExcepcionOperacion::prohibido);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void comprobarContrasena(Usuario usuario, String contrasena) {
         if (contrasena == null || contrasena.isBlank()) {
             throw ExcepcionOperacion.datosInvalidos("Escribe tu contraseña actual para confirmar la acción.");
         }
-        limite.comprobar("confirmacion-admin:" + principal.getIdentificador());
-        Usuario administrador = usuarios.buscarBloqueado(principal.getIdentificador())
-                .filter(usuario -> sesionVigente(principal, usuario) && "ADMIN".equals(usuario.getRol()))
-                .orElseThrow(ExcepcionOperacion::prohibido);
-        if (!codificador.matches(Validaciones.contrasena(contrasena), administrador.getContrasenaHash())) {
+        limite.comprobar("confirmacion-cuenta:" + usuario.getIdUsuario());
+        if (!codificador.matches(Validaciones.contrasena(contrasena), usuario.getContrasenaHash())) {
             throw ExcepcionOperacion.datosInvalidos("La contraseña actual no es correcta.");
         }
-        return administrador;
     }
 }

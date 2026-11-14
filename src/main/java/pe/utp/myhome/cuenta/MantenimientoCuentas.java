@@ -72,6 +72,7 @@ public class MantenimientoCuentas implements ApplicationRunner {
             case "restablecer" -> {
                 Usuario usuario = usuarios.buscarPorCorreo(correoNormalizado).orElseThrow(ExcepcionOperacion::noEncontrado);
                 usuario.setContrasenaHash(hash);
+                usuario.renovarAcceso();
                 usuario.setEstadoCuenta("ACTIVO");
                 usuarios.saveAndFlush(usuario);
             }

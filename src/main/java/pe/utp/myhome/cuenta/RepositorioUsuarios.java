@@ -32,7 +32,7 @@ public interface RepositorioUsuarios extends JpaRepository<Usuario, Long> {
     @Modifying
     @Query("""
             update Usuario u
-               set u.contrasenaHash = :hash, u.estadoCuenta = 'ACTIVO'
+               set u.contrasenaHash = :hash, u.estadoCuenta = 'ACTIVO', u.versionAcceso = u.versionAcceso + 1
              where lower(trim(u.correo)) = :correo and u.idRol = :idRol
                and u.rol = 'ADMIN' and u.estadoCuenta = 'REQUIERE_RESTABLECIMIENTO'
             """)

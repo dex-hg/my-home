@@ -21,32 +21,29 @@ public class ServicioPerfil {
 
     @Transactional
     public void actualizarTelefono(String telefono) {
-        Long cuenta = sesiones.exigirUsuario().getIdUsuario();
         String numero = telefono == null ? "" : telefono.strip();
         if (!numero.isEmpty() && !numero.matches("[0-9]{9}")) {
             throw ExcepcionOperacion.datosInvalidos("Escribe un teléfono de 9 dígitos o deja el campo vacío.");
         }
-        var usuario = usuarios.buscarBloqueado(cuenta).orElseThrow(ExcepcionOperacion::prohibido);
+        var usuario = sesiones.bloquearUsuario();
         usuario.setTelefono(numero);
         usuarios.saveAndFlush(usuario);
     }
 
     @Transactional
     public void cambiarContrasena(String actual, String nueva, String confirmacion) {
-        Long cuenta = sesiones.exigirUsuario().getIdUsuario();
         String claveNueva = Validaciones.contrasena(nueva);
         Validaciones.contrasena(actual);
         if (!claveNueva.equals(confirmacion)) {
             throw ExcepcionOperacion.datosInvalidos("Las contraseñas nuevas no coinciden.");
         }
-        var usuario = usuarios.buscarBloqueado(cuenta).orElseThrow(ExcepcionOperacion::prohibido);
-        if (!codificador.matches(actual, usuario.getContrasenaHash())) {
-            throw ExcepcionOperacion.datosInvalidos("La contraseña actual no es correcta.");
-        }
+        var usuario = sesiones.bloquearUsuario();
+        sesiones.comprobarContrasena(usuario, actual);
         if (codificador.matches(claveNueva, usuario.getContrasenaHash())) {
             throw ExcepcionOperacion.datosInvalidos("Elige una contraseña diferente de la actual.");
         }
         usuario.setContrasenaHash(codificador.encode(claveNueva));
+        usuario.renovarAcceso();
         usuarios.saveAndFlush(usuario);
     }
 }

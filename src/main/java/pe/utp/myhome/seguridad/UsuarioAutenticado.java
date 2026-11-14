@@ -19,21 +19,38 @@ public final class UsuarioAutenticado implements UserDetails, CredentialsContain
     private final String correo;
     private final String rol;
     private final boolean activo;
+    private final long versionAcceso;
+    private final boolean dosPasos;
+    private final boolean codigoComprobado;
     private final byte[] huellaCredencial;
     private String contrasenaHash;
 
     public UsuarioAutenticado(Usuario usuario) {
+        this(usuario, false);
+    }
+
+    public UsuarioAutenticado(Usuario usuario, boolean codigoComprobado) {
         identificador = usuario.getIdUsuario();
         correo = usuario.getCorreo();
         rol = usuario.getRol();
         activo = "ACTIVO".equals(usuario.getEstadoCuenta());
+        versionAcceso = usuario.getVersionAcceso();
+        dosPasos = usuario.isDosPasos();
+        this.codigoComprobado = codigoComprobado;
         contrasenaHash = usuario.getContrasenaHash();
         huellaCredencial = huella(contrasenaHash);
     }
 
     public Long getIdentificador() { return identificador; }
-    public boolean credencialVigente(String hash) {
-        return huellaCredencial != null && MessageDigest.isEqual(huellaCredencial, huella(hash));
+    public boolean correspondeA(Usuario usuario) {
+        return "ACTIVO".equals(usuario.getEstadoCuenta()) && versionAcceso == usuario.getVersionAcceso()
+                && dosPasos == usuario.isDosPasos()
+                && correo.equals(usuario.getCorreo()) && rol.equals(usuario.getRol()) && huellaCredencial != null
+                && MessageDigest.isEqual(huellaCredencial, huella(usuario.getContrasenaHash()));
+    }
+
+    boolean sesionVigentePara(Usuario usuario) {
+        return correspondeA(usuario) && (!usuario.isDosPasos() || codigoComprobado);
     }
 
     private static byte[] huella(String hash) {

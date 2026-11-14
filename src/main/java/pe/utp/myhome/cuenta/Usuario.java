@@ -2,6 +2,7 @@ package pe.utp.myhome.cuenta;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "usuarios")
@@ -27,6 +28,13 @@ public class Usuario {
     private String rol;
     @Column(name = "estado_cuenta", nullable = false, length = 40)
     private String estadoCuenta = "ACTIVO";
+    private OffsetDateTime correoVerificadoEn;
+    @Column(nullable = false)
+    private boolean dosPasos;
+    @Column(nullable = false)
+    private long versionAcceso;
+    @Column(nullable = false)
+    private int avisosCorreo;
 
     public Long getIdUsuario() { return idUsuario; }
     public void setIdUsuario(Long idUsuario) { this.idUsuario = idUsuario; }
@@ -35,7 +43,20 @@ public class Usuario {
     public String getNombreCompleto() { return nombreCompleto; }
     public void setNombreCompleto(String nombreCompleto) { this.nombreCompleto = nombreCompleto; }
     public String getCorreo() { return correo; }
-    public void setCorreo(String correo) { this.correo = correo; }
+    public void setCorreo(String correo) {
+        if (this.correo != null && !this.correo.equals(correo)) {
+            if (dosPasos) { throw new IllegalStateException("El cambio de correo requiere verificar la nueva dirección."); }
+            correoVerificadoEn = null;
+            renovarAcceso();
+        }
+        this.correo = correo;
+    }
+
+    void cambiarCorreoVerificado(String correo, OffsetDateTime fecha) {
+        this.correo = correo;
+        verificarCorreo(fecha);
+        renovarAcceso();
+    }
     public String getContrasenaHash() { return contrasenaHash; }
     public void setContrasenaHash(String contrasenaHash) { this.contrasenaHash = contrasenaHash; }
     public String getDni() { return dni; }
@@ -46,4 +67,15 @@ public class Usuario {
     public void setRol(String rol) { this.rol = rol; }
     public String getEstadoCuenta() { return estadoCuenta; }
     public void setEstadoCuenta(String estadoCuenta) { this.estadoCuenta = estadoCuenta; }
+    public boolean isCorreoVerificado() { return correoVerificadoEn != null; }
+    public void verificarCorreo(OffsetDateTime fecha) { correoVerificadoEn = fecha; }
+    public boolean isDosPasos() { return dosPasos; }
+    void configurarDosPasos(boolean activo) {
+        dosPasos = activo;
+        renovarAcceso();
+    }
+    @JsonIgnore public long getVersionAcceso() { return versionAcceso; }
+    public void renovarAcceso() { versionAcceso++; }
+    @JsonIgnore public int getAvisosCorreo() { return avisosCorreo; }
+    public void configurarAvisosCorreo(int preferencias) { avisosCorreo = preferencias; }
 }
