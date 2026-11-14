@@ -16,11 +16,11 @@ No pertenece a las migraciones: My Home no lo ejecuta al arrancar.
 
 Adapta la ruta, el puerto, el usuario y el nombre de la base a tu instalación. `-W` solicita la contraseña de PostgreSQL sin guardarla en el archivo. También puedes abrir el SQL en Query Tool de pgAdmin, seleccionar la base de pruebas y ejecutar todo el contenido.
 
-Inicia My Home con esa misma conexión y entra por el formulario habitual. Las cuentas siguientes comparten la contraseña **`MyHome-Demo2026!`**. Son credenciales públicas de demostración para esta base, no cuentas para un despliegue real.
+Inicia My Home con esa misma conexión y entra por el formulario habitual. Las cuentas siguientes comparten la contraseña **`MyHome-Demo2026!`**. Úsalas en esta base de demostración. Si cargaste las cuentas después de V15 y la instalación carece de principal, [designa por ID al administrador de demostración](../README.md#crear-el-administrador-o-restablecer-una-cuenta).
 
 | Correo | Perfil | Recorrido sugerido |
 | --- | --- | --- |
-| `admin@demo.myhome.invalid` | Administración | Revisar el anuncio pendiente, consultar decisiones y aprobar correcciones. |
+| `admin@demo.myhome.invalid` | Administración | Revisar el anuncio pendiente, consultar decisiones y probar invitaciones y vetos tras designar la cuenta principal. |
 | `lucia@demo.myhome.invalid` | Propietaria | Corregir el anuncio rechazado, revisar propuestas y ver un alquiler confirmado. |
 | `jorge@demo.myhome.invalid` | Propietario | Revisar otra cartera de anuncios y una propuesta retirada. |
 | `daniel@demo.myhome.invalid` | Inquilino | Abrir el aviso de una propuesta pendiente y aceptar o rechazar sus importes. |

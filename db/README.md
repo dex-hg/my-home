@@ -13,6 +13,8 @@
 - [V12, disponibilidad para visitas](migration/V12__disponibilidad_de_visitas.sql). Añade la configuración versionada de horario semanal y excepciones por inmueble. Las filas de visitas anteriores se conservan.
 - [V13, verificación por correo](migration/V13__verificacion_por_correo.sql). Guarda las huellas HMAC de los códigos, sus intentos y su vigencia. Las cuentas existentes empiezan con el correo por confirmar y los dos pasos desactivados.
 - [V14, avisos por correo](migration/V14__avisos_por_correo.sql). Añade las preferencias de correo y la cola transaccional de envíos de avisos nuevos.
+- [V15, jerarquía administrativa](migration/V15__jerarquia_administrativa.sql). Identifica al administrador principal por su ID y permite guardar el rol previo de una cuenta con acceso operativo.
+- [V16, vetos por cuenta](migration/V16__vetos_por_cuenta.sql). Guarda las decisiones y relaciona las visitas y propuestas afectadas con el historial de veto.
 - [Datos ficticios para pruebas visuales](DATOS-PRUEBA.md). Carga SQL opcional con cuentas y escenarios para recorrer el sistema.
 - [Esquema original de PostgreSQL 16](legado/script_bd_myhome_postgresql16.sql). Contiene las siete definiciones de tablas recuperadas del historial. Se usa para probar la migración desde el esquema anterior y se comparte sin registros ni credenciales.
 
@@ -77,7 +79,7 @@ Usa la línea base 0 solo para bases heredadas sin historial.
 
 V1 agrega las relaciones de propiedad, visitas y reseñas sin deducir identidades a partir de nombres, DNI ni correo. Conserva las opiniones antiguas fuera de publicación cuando carecen de autor por ID. También conserva el promedio anterior en `promedio_resenas_legado` y los detalles históricos de visitas y mascotas.
 
-Si Flyway detecta correos normalizados repetidos o turnos activos duplicados, la transacción de V1 se revierte. Revisa el error y concilia los datos en la copia de ensayo. PostgreSQL puede emitir avisos informativos por las tablas o columnas que V1 encuentra al usar `IF NOT EXISTS`. Comprueba que la salida termine con la versión vigente aplicada, actualmente V14.
+Si Flyway detecta correos normalizados repetidos o turnos activos duplicados, la transacción de V1 se revierte. Revisa el error y concilia los datos en la copia de ensayo. PostgreSQL puede emitir avisos informativos por las tablas o columnas que V1 encuentra al usar `IF NOT EXISTS`. Comprueba que la salida termine con la versión vigente aplicada, actualmente V16.
 
 Al ensayar V11 → V12 sobre una copia, ejecuta [la consulta de solapamientos](auditar_solapamientos_visitas.sql). Devuelve los identificadores, horarios de Lima y el recurso compartido de cada par de visitas confirmadas que se cruzan. La columna `hay_visita_futura` permite priorizar las citas aún programadas. V12 conserva los cruces heredados y la aplicación tiene en cuenta sus horas al ofrecer nuevas reservas. Las reservas de la aplicación bloquean el inmueble y las dos cuentas antes de comprobar los intervalos. [Bloqueos por fila en PostgreSQL](https://www.postgresql.org/docs/18/explicit-locking.html#LOCKING-ROWS)
 
