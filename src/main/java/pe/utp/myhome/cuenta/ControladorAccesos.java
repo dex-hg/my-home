@@ -2,6 +2,7 @@ package pe.utp.myhome.cuenta;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
@@ -12,27 +13,40 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
+import pe.utp.myhome.cuenta.ServicioVerificacionesCorreo.CodigoInvalido;
+import pe.utp.myhome.cuenta.ServicioVerificacionesCorreo.Emision;
 import pe.utp.myhome.seguridad.LimiteAcceso;
+import pe.utp.myhome.seguridad.ServicioSesion;
+import static pe.utp.myhome.cuenta.AccesoWeb.CONFIRMACION_ADMIN;
+import static pe.utp.myhome.cuenta.EntregaCodigoCorreo.ERROR_ENVIO;
 
 @Controller
 public class ControladorAccesos {
     private static final String ACCESOS = "redirect:/?vista=admin&seccion=accesos";
+    private static final String CODIGO_ADMIN = "redirect:/admin/invitaciones/codigo";
     private final ServicioInvitaciones invitaciones;
     private final ServicioPerfil perfiles;
     private final LimiteAcceso limite;
+    private final EntregaCodigoCorreo correoTransaccional;
+    private final ServicioSesion sesiones;
 
-    public ControladorAccesos(ServicioInvitaciones invitaciones, ServicioPerfil perfiles, LimiteAcceso limite) {
+    public ControladorAccesos(ServicioInvitaciones invitaciones, ServicioPerfil perfiles, LimiteAcceso limite,
+                              EntregaCodigoCorreo correoTransaccional, ServicioSesion sesiones) {
         this.invitaciones = invitaciones;
         this.perfiles = perfiles;
         this.limite = limite;
+        this.correoTransaccional = correoTransaccional;
+        this.sesiones = sesiones;
     }
 
     @PostMapping("/admin/invitaciones")
     public String invitar(@RequestParam(defaultValue = "") String correo,
-                          @RequestParam(defaultValue = "") String contrasenaActual, RedirectAttributes redireccion) {
+                          @RequestParam(defaultValue = "") String contrasenaActual, HttpServletRequest solicitud,
+                          RedirectAttributes redireccion) {
         try {
-            var creada = invitaciones.crear(correo, contrasenaActual);
-            redireccion.addFlashAttribute("invitacionCreada", creada);
+            var operacion = invitaciones.crear(correo, contrasenaActual, pendiente(solicitud));
+            if (operacion.codigo() != null) { return enviar(operacion.codigo(), solicitud, redireccion); }
+            registrarResultado(operacion.creada(), redireccion);
         } catch (ExcepcionOperacion excepcion) {
             redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
         } catch (DataIntegrityViolationException excepcion) {
@@ -43,14 +57,81 @@ public class ControladorAccesos {
 
     @PostMapping("/admin/invitaciones/revocar")
     public String revocar(@RequestParam Long idInvitacion, @RequestParam(defaultValue = "") String contrasenaActual,
-                          RedirectAttributes redireccion) {
+                          HttpServletRequest solicitud, RedirectAttributes redireccion) {
         try {
-            invitaciones.revocar(idInvitacion, contrasenaActual);
-            redireccion.addFlashAttribute("mensajeExito", "Invitación revocada.");
+            var operacion = invitaciones.revocar(idInvitacion, contrasenaActual, pendiente(solicitud));
+            if (operacion.codigo() != null) { return enviar(operacion.codigo(), solicitud, redireccion); }
+            registrarResultado(null, redireccion);
         } catch (ExcepcionOperacion excepcion) {
             redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
         }
         return ACCESOS;
+    }
+
+    @GetMapping("/admin/invitaciones/codigo")
+    public String mostrarCodigo(HttpServletRequest solicitud, HttpServletResponse respuesta, Model modelo) {
+        var pendiente = invitaciones.pendiente(pendiente(solicitud));
+        if (pendiente == null) { return ACCESOS; }
+        respuesta.setHeader("Cache-Control", "no-store");
+        modelo.addAttribute("vistaActiva", "codigo-invitacion");
+        modelo.addAttribute("codigoPendiente", pendiente);
+        modelo.addAttribute("usuarioActual", sesiones.exigirUsuario());
+        return "index";
+    }
+
+    @PostMapping("/admin/invitaciones/codigo")
+    public String confirmarCodigo(@RequestParam(defaultValue = "") String codigo, HttpServletRequest solicitud,
+                                   RedirectAttributes redireccion) {
+        try {
+            registrarResultado(invitaciones.confirmar(pendiente(solicitud), codigo), redireccion);
+        } catch (CodigoInvalido excepcion) {
+            if (!excepcion.terminado()) {
+                redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
+                return CODIGO_ADMIN;
+            }
+            redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
+        } catch (ExcepcionOperacion | DataIntegrityViolationException excepcion) {
+            redireccion.addFlashAttribute("mensajeError", excepcion instanceof ExcepcionOperacion operacion
+                    ? operacion.getMessage() : "La invitación cambió. Vuelve a iniciar la operación.");
+        }
+        limpiarPendiente(solicitud);
+        return ACCESOS;
+    }
+
+    @PostMapping("/admin/invitaciones/codigo/reenviar")
+    public String reenviarCodigo(HttpServletRequest solicitud, RedirectAttributes redireccion) {
+        try {
+            return enviar(invitaciones.reenviar(pendiente(solicitud)), solicitud, redireccion);
+        } catch (ExcepcionOperacion excepcion) {
+            redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
+            if (excepcion instanceof CodigoInvalido invalido && invalido.terminado()) {
+                limpiarPendiente(solicitud);
+                return ACCESOS;
+            }
+            return CODIGO_ADMIN;
+        }
+    }
+
+    private void limpiarPendiente(HttpServletRequest solicitud) {
+        var sesion = solicitud.getSession(false);
+        if (sesion != null) { sesion.removeAttribute(CONFIRMACION_ADMIN); }
+    }
+
+    private UUID pendiente(HttpServletRequest solicitud) {
+        var sesion = solicitud.getSession(false);
+        return sesion == null ? null : (UUID) sesion.getAttribute(CONFIRMACION_ADMIN);
+    }
+
+    private String enviar(Emision emision, HttpServletRequest solicitud, RedirectAttributes redireccion) {
+        solicitud.getSession().setAttribute(CONFIRMACION_ADMIN, emision.id());
+        if (correoTransaccional.entregar(emision)) { redireccion.addFlashAttribute("mensajeExito", "Enviamos un código a tu correo."); }
+        else { redireccion.addFlashAttribute("mensajeError", ERROR_ENVIO); }
+        return CODIGO_ADMIN;
+    }
+
+    private void registrarResultado(ServicioInvitaciones.InvitacionCreada creada, RedirectAttributes redireccion) {
+        if (creada == null) { redireccion.addFlashAttribute("mensajeExito", "Invitación revocada."); }
+        else { redireccion.addFlashAttribute("invitacionCreada", creada); }
     }
 
     @GetMapping("/activar-acceso")

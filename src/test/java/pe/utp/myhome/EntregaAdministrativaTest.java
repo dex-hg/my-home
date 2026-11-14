@@ -93,12 +93,12 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
     @Test
     void renovarRevocarOVencerUnEnlaceImpideSuUso() {
         var primera = invitar("cliente@example.invalid");
-        var segunda = servicio.crear("cliente@example.invalid", CLAVE);
+        var segunda = servicio.crear("cliente@example.invalid", CLAVE, null).creada();
         assertThatThrownBy(() -> servicio.consultar(primera.token())).isInstanceOf(ExcepcionOperacion.class);
         var pendiente = invitaciones.findAll().stream().filter(fila -> fila.getRevocadaEn() == null).findFirst().orElseThrow();
-        servicio.revocar(pendiente.getIdInvitacion(), CLAVE);
+        servicio.revocar(pendiente.getIdInvitacion(), CLAVE, null);
         assertThatThrownBy(() -> servicio.consultar(segunda.token())).isInstanceOf(ExcepcionOperacion.class);
-        var tercera = servicio.crear("cliente@example.invalid", CLAVE);
+        var tercera = servicio.crear("cliente@example.invalid", CLAVE, null).creada();
         var caducada = invitaciones.findAll().stream().filter(fila -> fila.getRevocadaEn() == null).findFirst().orElseThrow();
         caducada.setCreadaEn(OffsetDateTime.now().minusDays(3));
         caducada.setVenceEn(OffsetDateTime.now().minusDays(1));
@@ -227,7 +227,7 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
 
     private ServicioInvitaciones.InvitacionCreada invitar(String correo) {
         actuarComo(cuenta("Administrador", "ADMIN"));
-        return servicio.crear(correo, CLAVE);
+        return servicio.crear(correo, CLAVE, null).creada();
     }
 
     private MockHttpServletRequestBuilder datosActivacion(ServicioInvitaciones.InvitacionCreada invitacion, String dni,

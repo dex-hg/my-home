@@ -8,12 +8,17 @@ import java.time.OffsetDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
+import pe.utp.myhome.cuenta.ServicioVerificacionesCorreo.CodigoInvalido;
+import pe.utp.myhome.cuenta.ServicioVerificacionesCorreo.Emision;
+import pe.utp.myhome.cuenta.VerificacionCorreo.Finalidad;
 import pe.utp.myhome.seguridad.ServicioSesion;
+import static pe.utp.myhome.cuenta.VerificacionCorreo.Finalidad.*;
 
 @Service
 public class ServicioInvitaciones {
@@ -22,24 +27,40 @@ public class ServicioInvitaciones {
     private final RepositorioUsuarios usuarios;
     private final ServicioCuenta cuentas;
     private final ServicioSesion sesiones;
+    private final ServicioVerificacionesCorreo verificaciones;
 
     public record InvitacionCreada(String correo, String token) { }
+    public record Operacion(InvitacionCreada creada, Emision codigo) { }
+    record Pendiente(String asunto, String destino, String objetivo) { }
 
     public ServicioInvitaciones(RepositorioInvitaciones invitaciones, RepositorioUsuarios usuarios,
-                                ServicioCuenta cuentas, ServicioSesion sesiones) {
+                                ServicioCuenta cuentas, ServicioSesion sesiones, ServicioVerificacionesCorreo verificaciones) {
         this.invitaciones = invitaciones;
         this.usuarios = usuarios;
         this.cuentas = cuentas;
         this.sesiones = sesiones;
+        this.verificaciones = verificaciones;
     }
 
     @Transactional
-    public InvitacionCreada crear(String correo, String contrasenaActual) {
+    public Operacion crear(String correo, String contrasenaActual, UUID anterior) {
         String normalizado = Validaciones.correo(correo);
         var administrador = sesiones.confirmarAdministrador(contrasenaActual);
+        if (administrador.isDosPasos()) {
+            exigirCorreoLibre(normalizado);
+            return new Operacion(null, verificaciones.iniciar(administrador, anterior, INVITAR, administrador.getCorreo(), normalizado));
+        }
+        return new Operacion(crearInvitacion(normalizado, administrador), null);
+    }
+
+    private void exigirCorreoLibre(String normalizado) {
         if (usuarios.buscarPorCorreo(normalizado).isPresent()) {
             throw ExcepcionOperacion.conflicto("Ese correo ya tiene una cuenta. Usa otro correo para la invitación.");
         }
+    }
+
+    private InvitacionCreada crearInvitacion(String normalizado, Usuario administrador) {
+        exigirCorreoLibre(normalizado);
         OffsetDateTime ahora = OffsetDateTime.now();
         invitaciones.revocarPendientes(normalizado, ahora);
         byte[] bytes = new byte[32];
@@ -83,15 +104,69 @@ public class ServicioInvitaciones {
     }
 
     @Transactional
-    public void revocar(Long identificador, String contrasenaActual) {
+    public Operacion revocar(Long identificador, String contrasenaActual, UUID anterior) {
         Validaciones.identificador(identificador);
-        sesiones.confirmarAdministrador(contrasenaActual);
+        var administrador = sesiones.confirmarAdministrador(contrasenaActual);
+        if (administrador.isDosPasos()) {
+            var existente = invitaciones.findById(identificador).orElseThrow(ExcepcionOperacion::noEncontrado);
+            if (!existente.vigente(OffsetDateTime.now())) { throw noPendiente(); }
+            return new Operacion(null, verificaciones.iniciar(administrador, anterior, REVOCAR, administrador.getCorreo(), identificador.toString()));
+        }
+        revocarInvitacion(identificador);
+        return new Operacion(null, null);
+    }
+
+    private void revocarInvitacion(Long identificador) {
         var invitacion = invitaciones.buscarBloqueadaPorId(identificador).orElseThrow(ExcepcionOperacion::noEncontrado);
         OffsetDateTime ahora = OffsetDateTime.now();
-        if (!invitacion.vigente(ahora)) {
-            throw ExcepcionOperacion.conflicto("El enlace ya no está pendiente de activación.");
-        }
+        if (!invitacion.vigente(ahora)) { throw noPendiente(); }
         invitacion.setRevocadaEn(ahora);
+    }
+
+    @Transactional(readOnly = true)
+    Pendiente pendiente(UUID id) {
+        var intento = verificaciones.consultar(id, sesiones.exigirRol("ADMIN"));
+        if (!esInvitacion(intento)) { return null; }
+        String objetivo = intento.finalidad() == INVITAR ? intento.objetivo()
+                : invitaciones.findById(Long.valueOf(intento.objetivo())).map(InvitacionAdministrativa::getCorreo).orElse(null);
+        return objetivo == null ? null : new Pendiente(intento.finalidad().asunto(), intento.destino(), objetivo);
+    }
+
+    @Transactional
+    Emision reenviar(UUID id) {
+        var administrador = bloquearAdministrador();
+        var intento = exigirPendiente(id, administrador);
+        return verificaciones.reenviar(id, administrador, intento.finalidad());
+    }
+
+    @Transactional(noRollbackFor = CodigoInvalido.class)
+    InvitacionCreada confirmar(UUID id, String codigo) {
+        var administrador = bloquearAdministrador();
+        var pendiente = exigirPendiente(id, administrador);
+        var intento = verificaciones.consumir(id, administrador, pendiente.finalidad(), codigo, pendiente.objetivo());
+        if (intento.finalidad() == INVITAR) { return crearInvitacion(intento.objetivo(), administrador); }
+        revocarInvitacion(Long.valueOf(intento.objetivo()));
+        return null;
+    }
+
+    private Usuario bloquearAdministrador() {
+        var usuario = sesiones.bloquearUsuario();
+        if (!"ADMIN".equals(usuario.getRol()) || !usuario.isDosPasos()) { throw ExcepcionOperacion.prohibido(); }
+        return usuario;
+    }
+
+    private VerificacionCorreo exigirPendiente(UUID id, Usuario administrador) {
+        var pendiente = verificaciones.consultar(id, administrador);
+        if (!esInvitacion(pendiente)) { throw verificaciones.sinIntento(); }
+        return pendiente;
+    }
+
+    private boolean esInvitacion(VerificacionCorreo intento) {
+        return intento != null && (intento.finalidad() == INVITAR || intento.finalidad() == REVOCAR);
+    }
+
+    private ExcepcionOperacion noPendiente() {
+        return ExcepcionOperacion.conflicto("El enlace ya no está pendiente de activación.");
     }
 
     private void comprobar(InvitacionAdministrativa invitacion) {
