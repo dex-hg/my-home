@@ -27,7 +27,10 @@ import pe.utp.myhome.resenas.ServicioResenas;
 import pe.utp.myhome.seguridad.ServicioSesion;
 import pe.utp.myhome.visitas.CalendarioVisitas;
 import pe.utp.myhome.visitas.CitaVisita;
+import pe.utp.myhome.visitas.DatosDisponibilidad;
+import pe.utp.myhome.visitas.DatosReserva;
 import pe.utp.myhome.visitas.ServicioVisitas;
+import pe.utp.myhome.visitas.ServicioDisponibilidad;
 
 @Controller
 public class ControladorPaginas {
@@ -41,11 +44,12 @@ public class ControladorPaginas {
     private final ServicioNotificaciones notificaciones;
     private final ServicioUbicacionInmueble ubicaciones;
     private final ServicioArchivos archivos;
+    private final ServicioDisponibilidad horarios;
 
     public ControladorPaginas(ServicioCatalogo catalogo, ServicioInmuebles inmuebles, ServicioVisitas visitas,
                             ServicioResenas resenas, ServicioSesion sesiones, PreparadorMesa mesa,
                             ServicioAlquileres alquileres, ServicioNotificaciones notificaciones,
-                            ServicioUbicacionInmueble ubicaciones, ServicioArchivos archivos) {
+                            ServicioUbicacionInmueble ubicaciones, ServicioArchivos archivos, ServicioDisponibilidad horarios) {
         this.catalogo = catalogo;
         this.inmuebles = inmuebles;
         this.visitas = visitas;
@@ -56,6 +60,7 @@ public class ControladorPaginas {
         this.notificaciones = notificaciones;
         this.ubicaciones = ubicaciones;
         this.archivos = archivos;
+        this.horarios = horarios;
     }
 
     @GetMapping("/")
@@ -80,7 +85,7 @@ public class ControladorPaginas {
                          @RequestParam(required = false) String msg,
                          @RequestParam(required = false) String err, HttpServletRequest solicitud, Model modelo) {
         if (!Set.of("inicio", "buscar", "publicar", "agenda", "miscitas", "admin", "cuenta", "login", "registro", "nosotros",
-                "notificaciones", "historial-anuncio", "ubicacion", "archivos").contains(vista)) {
+                "notificaciones", "historial-anuncio", "ubicacion", "archivos", "disponibilidad").contains(vista)) {
             throw ExcepcionOperacion.noEncontrado();
         }
         Usuario usuario = sesiones.actual();
@@ -92,10 +97,10 @@ public class ControladorPaginas {
             return "redirect:" + sesiones.destinoInicial();
         }
         if (Set.of("publicar", "agenda", "miscitas", "admin", "cuenta", "notificaciones", "historial-anuncio",
-                "ubicacion", "archivos").contains(vista) && usuario == null) {
+                "ubicacion", "archivos", "disponibilidad").contains(vista) && usuario == null) {
             return "redirect:/?vista=login";
         }
-        if (Set.of("publicar", "agenda").contains(vista)) { sesiones.exigirRol("PROPIETARIO"); }
+        if (Set.of("publicar", "agenda", "disponibilidad").contains(vista)) { sesiones.exigirRol("PROPIETARIO"); }
         if ("admin".equals(vista)) { sesiones.exigirRol("ADMIN"); }
         modelo.addAttribute("vistaActiva", vista);
         modelo.addAttribute("usuarioActual", usuario);
@@ -141,6 +146,13 @@ public class ControladorPaginas {
             modelo.addAttribute("soloConsultaUbicacion", "ADMIN".equals(usuario.getRol()) || !inmueble.estaDisponible()
                     || "RECHAZADO".equals(inmueble.getSelloVerificacion()));
             if (!modelo.containsAttribute("ubicacionPrevia")) { modelo.addAttribute("ubicacionPrevia", DatosUbicacion.desde(inmueble)); }
+        } else if ("disponibilidad".equals(vista)) {
+            var editor = horarios.consultar(inmuebleObjetivo);
+            modelo.addAttribute("editorDisponibilidad", editor);
+            modelo.addAttribute("maximoFranjas", CalendarioVisitas.MAXIMO_FRANJAS_POR_DIA);
+            var excepcionPrevia = (DatosDisponibilidad.DatosExcepcion) modelo.getAttribute("excepcionPrevia");
+            modelo.addAttribute("franjasExcepcionPrevias", excepcionPrevia == null ? List.of()
+                    : ServicioDisponibilidad.horasPrevias(excepcionPrevia.franjas()));
         } else if ("archivos".equals(vista)) {
             Inmueble inmueble = archivos.consultarPrivado(inmuebleObjetivo);
             prepararArchivos(inmueble, modelo);
@@ -213,18 +225,22 @@ public class ControladorPaginas {
     private void prepararFicha(Inmueble inmueble, Usuario usuario, String accion, OffsetDateTime ahora, Model modelo) {
         Long objetivo = inmueble.getIdInmueble();
         DatosInmuebleVista ficha = new DatosInmuebleVista(inmueble);
-        List<ServicioVisitas.TurnoDisponible> turnos = usuario == null ? null
-                : visitas.disponibilidad(List.of(inmueble), usuario.getIdUsuario(), ahora).get(objetivo);
+        List<ServicioVisitas.DiaDisponible> dias = usuario == null ? null
+                : visitas.disponibilidad(inmueble, usuario.getIdUsuario(), ahora);
         boolean permiteResena = usuario != null && ficha.isVerificado()
                 && resenas.inmueblesQuePuedeCalificar(usuario.getIdUsuario()).contains(objetivo);
         modelo.addAttribute("vistaActiva", "ficha");
         modelo.addAttribute("ficha", ficha);
         modelo.addAttribute("fotosFicha", ficha.getPortadaPublica() == null ? List.of() : archivos.consultarFotos(inmueble));
-        modelo.addAttribute("turnosFicha", turnos);
+        modelo.addAttribute("turnosFicha", dias);
+        if (dias != null) {
+            var previa = (DatosReserva) modelo.getAttribute("datosVisita");
+            modelo.addAttribute("diaVisitaPrevio", previa == null ? null : previa.diaIngresado());
+        }
         modelo.addAttribute("puedeCalificar", permiteResena);
         modelo.addAttribute("resenasFicha", resenas.listarPublicas().stream()
                 .filter(opinion -> objetivo.equals(opinion.getIdInmueble())).toList());
-        if ("visita".equals(accion) && turnos != null) {
+        if ("visita".equals(accion) && dias != null) {
             modelo.addAttribute("modalInicial", "modalVisita" + objetivo);
         } else if ("resena".equals(accion) && permiteResena) {
             modelo.addAttribute("modalInicial", "modalResena" + objetivo);
@@ -259,13 +275,15 @@ public class ControladorPaginas {
                 modelo.addAttribute("citasHistorial", agenda.stream().filter(cita -> !cita.estaActiva(ahora)).toList());
                 modelo.addAttribute("cantidadCitasAgenda", activas.size());
                 if ("agenda".equals(vista)) {
+                    var propios = inmuebles.listarParaCuenta().stream().map(DatosInmuebleVista::new).toList();
+                    modelo.addAttribute("inmueblesParaHorarios", propios.stream().filter(inmueble -> !inmueble.isAlquilado()).toList());
                     var propuestas = alquileres.listarEnviadas();
                     modelo.addAttribute("propuestasAlquiler", propuestas);
                     Set<Long> ocupados = propuestas.stream().filter(propuesta -> propuesta.isPendiente() || propuesta.isAceptada())
                             .map(propuesta -> propuesta.getIdInmueble()).collect(Collectors.toSet());
-                    var disponibles = inmuebles.listarParaCuenta().stream().filter(ServicioInmuebles::habilitadoParaVisitas)
+                    var disponibles = propios.stream().filter(DatosInmuebleVista::isVisitable)
                             .filter(inmueble -> !ocupados.contains(inmueble.getIdInmueble()))
-                            .collect(Collectors.toMap(Inmueble::getIdInmueble, DatosInmuebleVista::new));
+                            .collect(Collectors.toMap(DatosInmuebleVista::getIdInmueble, inmueble -> inmueble));
                     modelo.addAttribute("inmueblesParaAlquiler", disponibles);
                 }
             } else {

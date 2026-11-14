@@ -122,7 +122,7 @@ class VisitasProtegidasTest extends PruebasBackendBase {
     void unVisitanteNoPuedeReservarDosInmueblesSimultaneamente() throws Exception {
         var propietario = cuenta("Propietario", "PROPIETARIO");
         var visitante = cuenta("Visitante", "INQUILINO");
-        var inmuebles = List.of(propiedad(propietario), propiedad(propietario));
+        var inmuebles = List.of(propiedad(propietario), propiedad(cuenta("Otro propietario", "PROPIETARIO")));
         var barrera = new CyclicBarrier(2);
         try (var ejecutor = Executors.newFixedThreadPool(2)) {
             List<Callable<Integer>> tareas = inmuebles.stream().<Callable<Integer>>map(inmueble -> () -> {
@@ -132,7 +132,7 @@ class VisitasProtegidasTest extends PruebasBackendBase {
                     servicio.reservar(datos(inmueble));
                     return 1;
                 } catch (ExcepcionOperacion excepcion) {
-                    assertThat(excepcion.getMessage()).contains("Ya tienes una visita");
+                    assertThat(excepcion.getMessage()).contains("coincide con otra visita");
                     return 0;
                 } finally { SecurityContextHolder.clearContext(); }
             }).toList();

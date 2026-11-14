@@ -12,10 +12,15 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.util.WebUtils;
 import pe.utp.myhome.archivos.ArchivosPreparados;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
+import pe.utp.myhome.visitas.CalendarioVisitas;
 import static java.util.Map.entry;
 
 @Component
 public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
+    private static final Set<String> FRANJAS_SEMANALES = Set.of("lunes.inicios", "lunes.fines", "martes.inicios", "martes.fines",
+            "miercoles.inicios", "miercoles.fines", "jueves.inicios", "jueves.fines", "viernes.inicios", "viernes.fines",
+            "sabado.inicios", "sabado.fines", "domingo.inicios", "domingo.fines");
+    private static final Set<String> FRANJAS_EXCEPCION = Set.of("franjas.inicios", "franjas.fines");
     private static final Map<String, Set<String>> CAMPOS = Map.ofEntries(
             entry("/admin/aprobar", Set.of("idInmueble", "versionInmueble", "sello")),
             entry("/admin/rechazar", Set.of("idInmueble", "versionInmueble", "motivo")),
@@ -46,6 +51,8 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
             entry("/visitas/agendar", Set.of("idInmueble", "tituloInmueble", "direccionInmueble", "nombreInquilino",
                     "dniInquilino", "telefonoInquilino", "fechaHoraVisita", "conPareja", "tieneHijos",
                     "cantidadHijosCita", "tieneMascotas", "cantidadMascotasCita", "regreso")),
+            entry("/visitas/disponibilidad/semana", Set.of("idInmueble", "version", "modalidad")),
+            entry("/visitas/disponibilidad/excepcion", Set.of("idInmueble", "version", "fecha", "modalidad")),
             entry("/resenas/publicar", Set.of("idInmueble", "tituloInmueble", "nombreAutor", "codigoContratoCerrado",
                     "ptsComunicacion", "ptsVeracidadFotos", "ptsTratoMascotas", "ptsInstalaciones",
                     "ptsSeguridadRuidoSjl", "ptsCumplimiento", "comentario", "regreso")));
@@ -59,8 +66,14 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
         Set<String> permitidos = CAMPOS.get(ruta);
         if (permitidos != null && "POST".equals(solicitud.getMethod())) {
             solicitud.getParameterMap().forEach((nombre, valores) -> {
-                int maximo = "retirarFoto".equals(nombre) ? ArchivosPreparados.MAXIMO_FOTOS : 1;
-                if ((!permitidos.contains(nombre) && !"_csrf".equals(nombre)) || valores.length < 1 || valores.length > maximo) {
+                boolean franja = switch (ruta) {
+                    case "/visitas/disponibilidad/semana" -> FRANJAS_SEMANALES.contains(nombre);
+                    case "/visitas/disponibilidad/excepcion" -> FRANJAS_EXCEPCION.contains(nombre);
+                    default -> false;
+                };
+                int maximo = "retirarFoto".equals(nombre) ? ArchivosPreparados.MAXIMO_FOTOS
+                        : franja ? CalendarioVisitas.MAXIMO_FRANJAS_POR_DIA : 1;
+                if ((!franja && !permitidos.contains(nombre) && !"_csrf".equals(nombre)) || valores.length < 1 || valores.length > maximo) {
                     throw ExcepcionOperacion.datosInvalidos("El formulario contiene campos no permitidos o repetidos.");
                 }
             });

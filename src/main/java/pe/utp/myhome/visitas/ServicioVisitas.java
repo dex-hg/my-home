@@ -1,14 +1,12 @@
 package pe.utp.myhome.visitas;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.TreeSet;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,17 +28,20 @@ public class ServicioVisitas {
     private final RepositorioUsuarios usuarios;
     private final ServicioSesion sesiones;
     private final ServicioNotificaciones notificaciones;
+    private final ServicioDisponibilidad horarios;
 
     public ServicioVisitas(RepositorioCitas citas, RepositorioInmuebles inmuebles, RepositorioUsuarios usuarios,
-                           ServicioSesion sesiones, ServicioNotificaciones notificaciones) {
+                           ServicioSesion sesiones, ServicioNotificaciones notificaciones, ServicioDisponibilidad horarios) {
         this.citas = citas;
         this.inmuebles = inmuebles;
         this.usuarios = usuarios;
         this.sesiones = sesiones;
         this.notificaciones = notificaciones;
+        this.horarios = horarios;
     }
 
     public record TurnoDisponible(String valor, String etiqueta) { }
+    public record DiaDisponible(LocalDate fecha, String etiqueta, List<TurnoDisponible> turnos) { }
 
     @Transactional
     public CitaVisita reservar(DatosReserva datos) {
@@ -48,27 +49,34 @@ public class ServicioVisitas {
         Validaciones.identificador(datos.idInmueble());
         String telefono = Validaciones.texto(datos.telefonoInquilino(), 9, 9, "teléfono");
         if (!telefono.matches("[0-9]{9}")) { throw ExcepcionOperacion.datosInvalidos("El teléfono debe tener nueve dígitos."); }
+        OffsetDateTime inicio = CalendarioVisitas.leerInicio(datos.fechaHoraVisita());
         Inmueble inmueble = inmuebles.buscarBloqueado(datos.idInmueble()).orElseThrow(ExcepcionOperacion::noEncontrado);
         if (!ServicioInmuebles.habilitadoParaVisitas(inmueble)) {
             throw ExcepcionOperacion.conflicto("El inmueble no está habilitado para recibir visitas.");
         }
         if (inquilino.getIdUsuario().equals(inmueble.getIdPropietario())) { throw ExcepcionOperacion.prohibido(); }
 
-        // Todas las reservas adquieren los bloqueos en orden: inmueble, luego visitante.
-        usuarios.buscarBloqueado(inquilino.getIdUsuario()).orElseThrow(ExcepcionOperacion::prohibido);
-        OffsetDateTime inicio = CalendarioVisitas.validar(datos.fechaHoraVisita(), CalendarioVisitas.ahora());
+        Long visitante = inquilino.getIdUsuario();
+        Long propietario = inmueble.getIdPropietario();
+        // El inmueble se bloquea primero. Las dos agendas personales se bloquean por ID.
+        usuarios.buscarBloqueado(Math.min(visitante, propietario)).orElseThrow(ExcepcionOperacion::prohibido);
+        usuarios.buscarBloqueado(Math.max(visitante, propietario)).orElseThrow(ExcepcionOperacion::prohibido);
         int hijos = cantidad(datos.tieneHijos(), datos.cantidadHijosCita(), 8, "hijos");
         int mascotas = cantidad(datos.tieneMascotas(), datos.cantidadMascotasCita(), 5, "mascotas");
         if (hijos > inmueble.capacidadHijos() || mascotas > inmueble.capacidadMascotas()) {
             throw ExcepcionOperacion.datosInvalidos("La composición declarada no coincide con lo admitido en este anuncio.");
         }
         var existente = citas.findByIdInmuebleAndInicioVisitaAndEstadoCita(datos.idInmueble(), inicio, CitaVisita.CONFIRMADA);
+        if (existente.isPresent() && visitante.equals(existente.get().getIdInquilino())) {
+            return existente.get();
+        }
+        horarios.exigirTurno(inmueble.getIdInmueble(), inicio, CalendarioVisitas.ahora());
         if (existente.isPresent()) {
-            if (inquilino.getIdUsuario().equals(existente.get().getIdInquilino())) { return existente.get(); }
             throw ExcepcionOperacion.conflicto("Ese turno acaba de ser reservado. Elige otro horario.");
         }
-        if (citas.existsByIdInquilinoAndInicioVisitaAndEstadoCita(inquilino.getIdUsuario(), inicio, CitaVisita.CONFIRMADA)) {
-            throw ExcepcionOperacion.conflicto("Ya tienes una visita en ese horario. Elige otro turno.");
+        int minutos = CalendarioVisitas.MINUTOS_POR_VISITA;
+        if (!citas.ocupaciones(visitante, propietario, inicio.minusMinutes(minutos), inicio.plusMinutes(minutos)).isEmpty()) {
+            throw ExcepcionOperacion.conflicto("Ese turno acaba de ser reservado o coincide con otra visita. Elige otro horario.");
         }
         CitaVisita nueva = new CitaVisita();
         nueva.setIdInmueble(inmueble.getIdInmueble());
@@ -154,32 +162,26 @@ public class ServicioVisitas {
     }
 
     @Transactional(readOnly = true)
-    public Map<Long, List<TurnoDisponible>> disponibilidad(List<Inmueble> resultados, Long visitante, OffsetDateTime ahora) {
-        List<Long> identificadores = resultados.stream()
-                .filter(ServicioInmuebles::habilitadoParaVisitas)
-                .filter(inmueble -> !visitante.equals(inmueble.getIdPropietario()))
-                .map(Inmueble::getIdInmueble).toList();
-        if (identificadores.isEmpty()) { return Map.of(); }
-
-        List<OffsetDateTime> turnos = CalendarioVisitas.turnos(ahora);
-        OffsetDateTime hasta = turnos.getLast();
-        Set<Instant> agendaPersonal = citas.horariosOcupados(visitante, ahora, hasta).stream()
-                .map(OffsetDateTime::toInstant).collect(Collectors.toSet());
-        Map<Long, Set<Instant>> ocupados = new HashMap<>();
-        for (RepositorioCitas.Ocupacion ocupacion : citas.ocupaciones(identificadores, ahora, hasta)) {
-            ocupados.computeIfAbsent(ocupacion.getIdInmueble(), clave -> new HashSet<>())
-                    .add(ocupacion.getInicioVisita().toInstant());
+    public List<DiaDisponible> disponibilidad(Inmueble inmueble, Long visitante, OffsetDateTime ahora) {
+        if (!ServicioInmuebles.habilitadoParaVisitas(inmueble) || visitante.equals(inmueble.getIdPropietario())) {
+            return null;
         }
-
-        Map<Long, List<TurnoDisponible>> disponibles = new HashMap<>();
-        for (Long identificador : identificadores) {
-            Set<Instant> agendaInmueble = ocupados.getOrDefault(identificador, Set.of());
-            disponibles.put(identificador, turnos.stream()
-                    .filter(turno -> !agendaPersonal.contains(turno.toInstant()) && !agendaInmueble.contains(turno.toInstant()))
-                    .map(turno -> new TurnoDisponible(turno.toString(), CalendarioVisitas.etiqueta(turno)))
-                    .toList());
-        }
-        return disponibles;
+        OffsetDateTime inicioVentana = CalendarioVisitas.enLima(ahora);
+        OffsetDateTime finVentana = CalendarioVisitas.finVentana(ahora);
+        int minutos = CalendarioVisitas.MINUTOS_POR_VISITA;
+        var horario = horarios.cargar(inmueble.getIdInmueble());
+        var ocupados = new TreeSet<Instant>();
+        citas.ocupaciones(visitante, inmueble.getIdPropietario(),
+                inicioVentana.minusMinutes(minutos), finVentana.plusMinutes(minutos)).stream()
+                .map(OffsetDateTime::toInstant).forEach(ocupados::add);
+        return inicioVentana.toLocalDate().datesUntil(finVentana.toLocalDate().plusDays(1)).map(fecha -> {
+            var turnos = CalendarioVisitas.turnosDe(fecha, horario).stream()
+                    .filter(turno -> turno.isAfter(inicioVentana) && !turno.isAfter(finVentana))
+                    .filter(turno -> ocupados.subSet(turno.minusMinutes(minutos).toInstant(), false,
+                            turno.plusMinutes(minutos).toInstant(), false).isEmpty())
+                    .map(turno -> new TurnoDisponible(turno.toString(), CalendarioVisitas.horaVisible(turno))).toList();
+            return new DiaDisponible(fecha, CalendarioVisitas.diaVisible(fecha), turnos);
+        }).filter(dia -> !dia.turnos().isEmpty()).toList();
     }
 
     @Transactional(readOnly = true)

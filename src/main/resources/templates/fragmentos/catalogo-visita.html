@@ -12,7 +12,7 @@
                 <p class="fw-semibold" th:text="${inm.titulo}"></p>
                 <p th:if="${previa != null and errorVisita != null}" class="alert alert-danger" role="alert" th:text="${errorVisita}"></p>
                 <p th:if="${#lists.isEmpty(turnos)}" class="alert alert-info mb-0">
-                    No hay turnos disponibles para tu cuenta en las próximas cuatro semanas.
+                    No hay turnos disponibles para tu cuenta en los próximos 28 días.
                 </p>
                 <form th:unless="${#lists.isEmpty(turnos)}" method="post" th:action="@{/visitas/agendar}" class="row g-3"
                       data-confirmar="Reservar visita" th:data-confirmar-objeto="${inm.titulo}"
@@ -20,12 +20,24 @@
                     <input type="hidden" name="idInmueble" th:value="${inm.idInmueble}">
                     <input type="hidden" name="regreso" th:value="${urlBusqueda}">
                     <p class="small text-muted mb-0">Reserva a nombre de <strong th:text="${usuarioActual.nombreCompleto}"></strong>.</p>
-                    <div class="col-12">
-                        <label class="form-label" th:for="|visita-turno-${inm.idInmueble}|">Fecha y hora disponibles (Lima)</label>
-                        <select name="fechaHoraVisita" th:id="|visita-turno-${inm.idInmueble}|" class="form-select" data-confirmar-campo="Horario (Lima)" required>
-                            <option value="">Selecciona un turno</option>
-                            <option th:each="turno : ${turnos}" th:value="${turno.valor()}" th:text="${turno.etiqueta()}"
-                                    th:selected="${previa != null and previa.fechaHoraVisita() == turno.valor()}"></option>
+                    <div class="col-12 col-sm-6" data-dia-visita hidden>
+                        <label class="form-label" th:for="|visita-dia-${inm.idInmueble}|">Día (Lima)</label>
+                        <select th:id="|visita-dia-${inm.idInmueble}|" class="form-select" data-selector-dia
+                                data-confirmar-campo="Día (Lima)" disabled>
+                            <option value="">Selecciona un día</option>
+                            <option th:each="dia : ${turnos}" th:value="${dia.fecha()}" th:text="${dia.etiqueta()}"
+                                    th:selected="${dia.fecha() == diaVisitaPrevio}"></option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label class="form-label" th:for="|visita-turno-${inm.idInmueble}|" data-etiqueta-turno>Fecha y hora disponibles (Lima)</label>
+                        <select name="fechaHoraVisita" th:id="|visita-turno-${inm.idInmueble}|" class="form-select" data-selector-turno
+                                data-confirmar-campo="Horario (Lima)" required>
+                            <option value="">Selecciona una hora</option>
+                            <optgroup th:each="dia : ${turnos}" th:label="${dia.etiqueta()}" th:data-fecha="${dia.fecha()}">
+                                <option th:each="turno : ${dia.turnos()}" th:value="${turno.valor()}" th:text="${turno.etiqueta()}"
+                                        th:selected="${previa != null and previa.fechaHoraVisita() == turno.valor()}"></option>
+                            </optgroup>
                         </select>
                     </div>
                     <div class="col-12">
@@ -61,7 +73,7 @@
                            (inm.cantidadMaxHijos == 0 ? 'El anuncio no admite hijos.' : 'El anuncio no admite mascotas.')}"></p>
                     <div class="col-12 d-flex flex-wrap justify-content-end gap-2">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Volver</button>
-                        <button type="submit" class="btn btn-primary">Confirmar visita</button>
+                        <button type="submit" class="btn btn-primary">Revisar reserva</button>
                     </div>
                 </form>
             </div>

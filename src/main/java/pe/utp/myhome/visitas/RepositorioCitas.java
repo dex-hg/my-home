@@ -1,7 +1,6 @@
 package pe.utp.myhome.visitas;
 
 import java.time.OffsetDateTime;
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,14 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface RepositorioCitas extends JpaRepository<CitaVisita, Long> {
-    interface Ocupacion {
-        Long getIdInmueble();
-        OffsetDateTime getInicioVisita();
-    }
-
     Optional<CitaVisita> findByIdInmuebleAndInicioVisitaAndEstadoCita(Long inmueble, OffsetDateTime inicio, String estado);
-
-    boolean existsByIdInquilinoAndInicioVisitaAndEstadoCita(Long visitante, OffsetDateTime inicio, String estado);
 
     long countByIdInquilinoAndEstadoCitaAndInicioVisitaAfter(Long visitante, String estado, OffsetDateTime ahora);
 
@@ -26,19 +18,16 @@ public interface RepositorioCitas extends JpaRepository<CitaVisita, Long> {
     Optional<Long> buscarIdInmueble(@Param("cita") Long cita);
 
     @Query("""
-            select c.idInmueble as idInmueble, c.inicioVisita as inicioVisita from CitaVisita c
-            where c.idInmueble in :inmuebles and c.estadoCita = 'CONFIRMADA'
-              and c.inicioVisita between :desde and :hasta
+            select c.inicioVisita from CitaVisita c
+            where c.estadoCita = 'CONFIRMADA' and c.inicioVisita > :desde and c.inicioVisita < :hasta
+              and c.idInquilino in (:visitante, :propietario)
+            union all
+            select c.inicioVisita from CitaVisita c, Inmueble i
+            where c.idInmueble = i.idInmueble and i.idPropietario in (:visitante, :propietario)
+              and c.estadoCita = 'CONFIRMADA' and c.inicioVisita > :desde and c.inicioVisita < :hasta
             """)
-    List<Ocupacion> ocupaciones(@Param("inmuebles") Collection<Long> inmuebles,
-                               @Param("desde") OffsetDateTime desde, @Param("hasta") OffsetDateTime hasta);
-
-    @Query("""
-            select c.inicioVisita from CitaVisita c where c.idInquilino = :visitante
-              and c.estadoCita = 'CONFIRMADA' and c.inicioVisita between :desde and :hasta
-            """)
-    List<OffsetDateTime> horariosOcupados(@Param("visitante") Long visitante,
-                                        @Param("desde") OffsetDateTime desde, @Param("hasta") OffsetDateTime hasta);
+    List<OffsetDateTime> ocupaciones(@Param("visitante") Long visitante, @Param("propietario") Long propietario,
+                                     @Param("desde") OffsetDateTime desde, @Param("hasta") OffsetDateTime hasta);
 
     @Query("select c from CitaVisita c where c.idInquilino = :inquilino order by c.idCita desc")
     List<CitaVisita> listarDeInquilino(@Param("inquilino") Long inquilino);

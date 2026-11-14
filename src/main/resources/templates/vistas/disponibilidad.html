@@ -1,0 +1,115 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'disponibilidad'}" class="marco pagina disponibilidad"
+     th:with="editor=${editorDisponibilidad}, inmueble=${editor.inmueble()}, semana=${semanaPrevia?.modalidad() ?: (editor.horarioPropio() ? 'propio' : 'predeterminado')}">
+    <header class="encabezado-pagina">
+        <a class="enlace-icono mb-3" th:href="@{/(vista='agenda')}">Volver a la agenda</a>
+        <h1 class="titulo-editorial titulo-pagina">Disponibilidad de visitas</h1>
+        <p th:text="${inmueble.titulo}"></p>
+    </header>
+    <p class="alert alert-info">Las visitas duran 45 minutos. Las horas se muestran en Lima y los cambios aplican a nuevas reservas.</p>
+
+    <div class="disponibilidad-columnas">
+        <section class="superficie p-3 p-md-4" aria-labelledby="titulo-semana">
+            <h2 class="h5" id="titulo-semana">Horario semanal</h2>
+            <form method="post" th:action="@{/visitas/disponibilidad/semana}" class="d-grid gap-3"
+                  data-confirmar="Guardar horario semanal" th:data-confirmar-objeto="${inmueble.titulo}"
+                  data-confirmar-efecto="El horario se aplicará a las nuevas reservas. Las visitas confirmadas y las excepciones se conservan.">
+                <input type="hidden" name="idInmueble" th:value="${inmueble.idInmueble}">
+                <input type="hidden" name="version" th:value="${editor.version()}">
+                <div>
+                    <label for="modalidad-semana" class="form-label">Horario base</label>
+                    <select id="modalidad-semana" name="modalidad" class="form-select" data-seleccion-horario data-confirmar-campo="Horario">
+                        <option value="predeterminado" th:selected="${semana == 'predeterminado'}">Turnos de fin de semana</option>
+                        <option value="propio" th:selected="${semana == 'propio'}">Mi horario semanal</option>
+                    </select>
+                    <p class="form-text mb-0" data-horario-predeterminado>Sábados a las 10:30 y 15:30. Domingos a las 11:00 y 16:00.</p>
+                </div>
+                <div class="semana-personalizada" data-horario-personalizado>
+                    <p class="form-text mb-0">Deja un día sin franjas para cerrarlo. Usa 24:00 como hora final si termina a medianoche.</p>
+                    <th:block th:each="dia : ${editor.semana()}">
+                        <fieldset class="franjas-dia" th:with="filas=${dia.paraEditar(semanaPrevia)}">
+                            <legend th:text="${dia.nombre()}"></legend>
+                            <div th:replace="~{vistas/disponibilidad :: franjas(${dia.campo()}, ${dia.nombre()}, ${filas})}"></div>
+                        </fieldset>
+                    </th:block>
+                </div>
+                <div><button type="submit" class="btn btn-primary">Guardar horario semanal</button></div>
+            </form>
+        </section>
+
+        <section class="superficie p-3 p-md-4" id="excepciones" aria-labelledby="titulo-excepciones">
+            <h2 class="h5" id="titulo-excepciones">Excepciones por fecha</h2>
+            <p class="text-body-secondary small">Puedes cerrar un día o definir sus propias franjas. Una excepción reemplaza el horario de esa fecha.</p>
+            <div th:if="${!#lists.isEmpty(editor.excepciones())}" class="d-grid gap-2 mb-3">
+                <details th:each="excepcion : ${editor.excepciones()}" class="excepcion-visita">
+                    <summary th:text="|${excepcion.etiqueta()} · ${#lists.isEmpty(excepcion.franjas()) ? 'Sin atención' : 'Horario especial'}|"></summary>
+                    <div th:replace="~{vistas/disponibilidad :: formularioExcepcion(${excepcion.fecha()}, ${excepcion.etiqueta()}, ${#lists.isEmpty(excepcion.franjas()) ? 'cerrar' : 'horario'}, ${excepcion.franjas()}, ${editor})}"></div>
+                    <form method="post" th:action="@{/visitas/disponibilidad/excepcion}" class="mt-2"
+                          data-confirmar="Quitar excepción" data-confirmar-peligro th:data-confirmar-objeto="${inmueble.titulo}"
+                          th:data-confirmar-detalle="${excepcion.etiqueta()}" data-confirmar-efecto="La fecha volverá a usar el horario semanal para nuevas reservas.">
+                        <input type="hidden" name="idInmueble" th:value="${inmueble.idInmueble}">
+                        <input type="hidden" name="version" th:value="${editor.version()}">
+                        <input type="hidden" name="fecha" th:value="${excepcion.fecha()}">
+                        <input type="hidden" name="modalidad" value="eliminar">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Quitar excepción</button>
+                    </form>
+                </details>
+            </div>
+            <h3 class="h6">Añadir excepción</h3>
+            <div th:replace="~{vistas/disponibilidad :: formularioExcepcion(null, ${excepcionPrevia?.fecha()}, ${excepcionPrevia?.modalidad() ?: 'cerrar'}, ${franjasExcepcionPrevias}, ${editor})}"></div>
+        </section>
+    </div>
+</div>
+
+<form th:fragment="formularioExcepcion(fechaFija, etiqueta, modalidad, filas, editor)" method="post" class="d-grid gap-2 pt-2"
+      th:action="@{/visitas/disponibilidad/excepcion}" th:with="prefijo=${fechaFija == null ? 'excepcion-nueva' : 'excepcion-' + fechaFija}"
+      data-confirmar="Guardar excepción" th:data-confirmar-objeto="${editor.inmueble().titulo}"
+      th:data-confirmar-detalle="${fechaFija == null ? null : etiqueta}"
+      data-confirmar-efecto="Las nuevas reservas de esa fecha usarán esta disponibilidad. Las visitas confirmadas se conservan.">
+    <input type="hidden" name="idInmueble" th:value="${editor.inmueble().idInmueble}">
+    <input type="hidden" name="version" th:value="${editor.version()}">
+    <input th:if="${fechaFija != null}" type="hidden" name="fecha" th:value="${fechaFija}">
+    <div th:if="${fechaFija == null}">
+        <label for="fecha-excepcion" class="form-label">Fecha en Lima</label>
+        <input id="fecha-excepcion" name="fecha" type="date" class="form-control" required
+               th:min="${editor.hoy()}" th:value="${etiqueta}" data-confirmar-campo="Fecha">
+    </div>
+    <div>
+        <label th:for="|${prefijo}-modalidad|" class="form-label">Disponibilidad de la fecha</label>
+        <select th:id="|${prefijo}-modalidad|" name="modalidad" class="form-select" data-seleccion-horario data-confirmar-campo="Disponibilidad">
+            <option value="cerrar" th:selected="${modalidad == 'cerrar'}">Sin atención</option>
+            <option value="horario" th:selected="${modalidad == 'horario'}">Horario especial</option>
+        </select>
+    </div>
+    <div data-horario-personalizado>
+        <div th:replace="~{vistas/disponibilidad :: franjas('franjas', 'fecha de excepción', ${filas})}"></div>
+    </div>
+    <div><button type="submit" class="btn btn-outline-primary">Guardar excepción</button></div>
+</form>
+
+<div th:fragment="franjas(campo, contexto, filas)" data-editor-franjas
+     th:data-maximo-franjas="${maximoFranjas}">
+    <div data-lista-franjas class="d-grid gap-2">
+        <th:block th:each="fila : ${filas}">
+            <div th:replace="~{vistas/disponibilidad :: fila(${campo}, ${contexto}, ${fila.inicio()}, ${fila.fin()})}"></div>
+        </th:block>
+        <th:block th:if="${#lists.isEmpty(filas)}">
+            <div th:replace="~{vistas/disponibilidad :: fila(${campo}, ${contexto}, '', '')}"></div>
+        </th:block>
+    </div>
+    <button class="btn btn-sm btn-outline-secondary mt-2" type="button" data-agregar-franja hidden
+            th:aria-label="|Añadir franja para ${contexto}|">Añadir franja</button>
+    <template><div th:replace="~{vistas/disponibilidad :: fila(${campo}, ${contexto}, '', '')}"></div></template>
+</div>
+
+<div th:fragment="fila(campo, contexto, inicio, fin)" class="fila-franja" data-fila-franja>
+    <label class="form-label mb-0"><span class="small">Desde</span>
+        <input class="form-control" type="text" th:name="|${campo}.inicios|" th:value="${inicio}"
+               maxlength="5" placeholder="09:00" th:aria-label="|Inicio de franja para ${contexto}|">
+    </label>
+    <label class="form-label mb-0"><span class="small">Hasta</span>
+        <input class="form-control" type="text" th:name="|${campo}.fines|" th:value="${fin}"
+               maxlength="5" placeholder="10:30" th:aria-label="|Fin de franja para ${contexto}|">
+    </label>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-quitar-franja hidden
+            th:aria-label="|Quitar franja para ${contexto}|">Quitar</button>
+</div>
