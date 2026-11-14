@@ -16,6 +16,13 @@ public interface RepositorioAlquileres extends JpaRepository<PropuestaAlquiler, 
             """)
     Optional<PropuestaAlquiler> buscarVigente(@Param("inmueble") Long inmueble);
 
+    @Query("""
+            select p from PropuestaAlquiler p where p.estado = 'PENDIENTE'
+              and (p.idPropietario = :cuenta or p.idInquilino = :cuenta)
+            order by p.idPropuesta
+            """)
+    List<PropuestaAlquiler> listarPendientesDeCuenta(@Param("cuenta") Long cuenta);
+
     @Query("select p from PropuestaAlquiler p where p.idPropietario = :cuenta order by p.fechaPropuesta desc, p.idPropuesta desc")
     List<PropuestaAlquiler> listarEnviadas(@Param("cuenta") Long cuenta);
 

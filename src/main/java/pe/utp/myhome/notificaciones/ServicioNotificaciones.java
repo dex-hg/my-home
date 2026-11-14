@@ -47,8 +47,12 @@ public class ServicioNotificaciones {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void atenderPropuesta(Long referencia) {
-        notificaciones.marcarEventoLeido(sesiones.exigirUsuario().getIdUsuario(), TipoNotificacion.PROPUESTA_RECIBIDA,
-                referencia, CalendarioVisitas.ahora());
+        atenderPropuesta(sesiones.exigirUsuario().getIdUsuario(), referencia);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void atenderPropuesta(Long destinatario, Long referencia) {
+        notificaciones.marcarEventoLeido(destinatario, TipoNotificacion.PROPUESTA_RECIBIDA, referencia, CalendarioVisitas.ahora());
     }
 
     @Transactional(readOnly = true)

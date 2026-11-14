@@ -10,6 +10,7 @@ public class CitaVisita {
     public static final String CANCELADA = "CANCELADA";
     public static final String INMUEBLE_ALQUILADO = "INMUEBLE_ALQUILADO";
     static final String INMUEBLE_RECHAZADO = "INMUEBLE_RECHAZADO";
+    static final String VETO_CUENTA = "VETO_CUENTA";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -18,6 +19,7 @@ public class CitaVisita {
     private Long idInmueble;
     private Long idInquilino;
     private Long idCancelador;
+    private Long idVeto;
     private OffsetDateTime fechaCancelacion;
     @Column(length = 40)
     private String motivoCancelacion;
@@ -57,6 +59,7 @@ public class CitaVisita {
     public void setIdInquilino(Long idInquilino) { this.idInquilino = idInquilino; }
 
     public Long getIdCancelador() { return idCancelador; }
+    public Long getIdVeto() { return idVeto; }
     public void setIdCancelador(Long idCancelador) { this.idCancelador = idCancelador; }
     public OffsetDateTime getFechaCancelacion() { return fechaCancelacion; }
     public String getMotivoCancelacion() { return motivoCancelacion; }
@@ -118,6 +121,7 @@ public class CitaVisita {
     public String estadoVisible(OffsetDateTime ahora) {
         if (CANCELADA.equals(estadoCita)) {
             if (INMUEBLE_ALQUILADO.equals(motivoCancelacion)) { return "Cancelada por alquiler confirmado"; }
+            if (VETO_CUENTA.equals(motivoCancelacion)) { return "Cancelada por veto de cuenta"; }
             return INMUEBLE_RECHAZADO.equals(motivoCancelacion) ? "Cancelada por retiro del anuncio" : "Cancelada";
         }
         if (inicioVisita == null) { return "Histórica"; }
@@ -129,5 +133,10 @@ public class CitaVisita {
         idCancelador = identificadorActor;
         fechaCancelacion = fecha;
         motivoCancelacion = motivo;
+    }
+
+    void cancelarPorVeto(Long veto, Long responsable, OffsetDateTime ahora) {
+        cancelar(responsable, ahora, VETO_CUENTA);
+        idVeto = veto;
     }
 }

@@ -1,5 +1,7 @@
 package pe.utp.myhome.notificaciones;
 
+import pe.utp.myhome.cuenta.Usuario;
+
 public enum TipoNotificacion {
     PROPUESTA_RECIBIDA("Nueva propuesta de alquiler", "miscitas", "propuesta-", "Ver propuesta"),
     PROPUESTA_ACEPTADA("Alquiler confirmado", "agenda", "propuesta-", "Ver confirmación"),
@@ -11,7 +13,12 @@ public enum TipoNotificacion {
     VISITA_RESERVADA("Nueva visita reservada", "agenda", "visita-", "Ver visita"),
     VISITA_CANCELADA_AL_PROPIETARIO("Visita cancelada", "agenda", "visita-", "Ver visita"),
     VISITA_CANCELADA_AL_VISITANTE("Visita cancelada", "miscitas", "visita-", "Ver visita"),
-    VISITA_CANCELADA_POR_RECHAZO("Visita cancelada por retiro del anuncio", "miscitas", "visita-", "Ver visita");
+    VISITA_CANCELADA_POR_RECHAZO("Visita cancelada por retiro del anuncio", "miscitas", "visita-", "Ver visita"),
+    VISITA_VETO_AGENDA("Visita cancelada por veto de cuenta", "agenda", "visita-", "Ver visita"),
+    VISITA_VETO_VISITANTE("Visita cancelada por veto de cuenta", "miscitas", "visita-", "Ver visita"),
+    PROPUESTA_VETO_DUENO("Propuesta retirada por veto de cuenta", "agenda", "propuesta-", "Ver propuesta"),
+    PROPUESTA_VETO_INQUILINO("Propuesta retirada por veto de cuenta", "miscitas", "propuesta-", "Ver propuesta"),
+    CUENTA_VETADA("Veto temporal de tu cuenta", "cuenta", "", "Ir a Mi cuenta");
 
     private final String titulo;
     private final String vista;
@@ -31,11 +38,20 @@ public enum TipoNotificacion {
     public CategoriaAvisoCorreo categoriaCorreo() {
         return switch (this) {
             case ANUNCIO_APROBADO, ANUNCIO_RECHAZADO -> CategoriaAvisoCorreo.ANUNCIOS;
-            case PROPUESTA_RECIBIDA, PROPUESTA_ACEPTADA, PROPUESTA_RECHAZADA, PROPUESTA_RETIRADA -> CategoriaAvisoCorreo.ALQUILERES;
+            case PROPUESTA_RECIBIDA, PROPUESTA_ACEPTADA, PROPUESTA_RECHAZADA, PROPUESTA_RETIRADA,
+                 PROPUESTA_VETO_DUENO, PROPUESTA_VETO_INQUILINO -> CategoriaAvisoCorreo.ALQUILERES;
+            case CUENTA_VETADA -> null;
             default -> CategoriaAvisoCorreo.VISITAS;
         };
     }
+
+    boolean autorizaCorreo(Usuario cuenta) {
+        return cuenta.isCorreoVerificado() && (this == CUENTA_VETADA
+                || ("ACTIVO".equals(cuenta.getEstadoCuenta()) && categoriaCorreo().habilitada(cuenta)));
+    }
+
     public String destino(Long referencia, Long inmueble) {
+        if (this == CUENTA_VETADA) { return "/?vista=cuenta"; }
         return "/?vista=" + vista + (esRevisionDeAnuncio() ? "&inmueble=" + inmueble : "") + "#" + prefijo + referencia;
     }
 }

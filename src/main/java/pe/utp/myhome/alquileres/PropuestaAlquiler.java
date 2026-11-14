@@ -52,6 +52,7 @@ public class PropuestaAlquiler {
     @Column(nullable = false)
     private OffsetDateTime fechaPropuesta;
     private OffsetDateTime fechaRespuesta;
+    private Long idVeto;
     @Version
     private Long version;
 
@@ -73,6 +74,11 @@ public class PropuestaAlquiler {
     void resolver(String nuevoEstado, OffsetDateTime fecha) {
         estado = nuevoEstado;
         fechaRespuesta = fecha;
+    }
+
+    void retirarPorVeto(Long veto, OffsetDateTime ahora) {
+        resolver(RETIRADA, ahora);
+        idVeto = veto;
     }
 
     public Long getIdPropuesta() { return idPropuesta; }
@@ -98,7 +104,7 @@ public class PropuestaAlquiler {
             case PENDIENTE -> "Pendiente de respuesta del inquilino";
             case ACEPTADA -> "Alquiler confirmado por ambas partes";
             case RECHAZADA -> "Rechazada por el inquilino";
-            case RETIRADA -> "Retirada por el propietario";
+            case RETIRADA -> idVeto == null ? "Retirada por el propietario" : "Retirada por veto de cuenta";
             default -> "Estado no disponible";
         };
     }

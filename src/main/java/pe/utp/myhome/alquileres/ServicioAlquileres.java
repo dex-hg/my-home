@@ -1,12 +1,13 @@
 package pe.utp.myhome.alquileres;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
-import pe.utp.myhome.cuenta.RepositorioUsuarios;
 import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.RepositorioInmuebles;
@@ -24,18 +25,16 @@ public class ServicioAlquileres {
     private final RepositorioAlquileres propuestas;
     private final RepositorioInmuebles inmuebles;
     private final RepositorioCitas citas;
-    private final RepositorioUsuarios usuarios;
     private final ServicioSesion sesiones;
     private final ServicioVisitas visitas;
     private final ServicioNotificaciones notificaciones;
 
     public ServicioAlquileres(RepositorioAlquileres propuestas, RepositorioInmuebles inmuebles,
-                             RepositorioCitas citas, RepositorioUsuarios usuarios,
+                             RepositorioCitas citas,
                              ServicioSesion sesiones, ServicioVisitas visitas, ServicioNotificaciones notificaciones) {
         this.propuestas = propuestas;
         this.inmuebles = inmuebles;
         this.citas = citas;
-        this.usuarios = usuarios;
         this.sesiones = sesiones;
         this.visitas = visitas;
         this.notificaciones = notificaciones;
@@ -52,6 +51,13 @@ public class ServicioAlquileres {
         Inmueble inmueble = bloquearInmueble(idInmueble);
         if (!propietario.getIdUsuario().equals(inmueble.getIdPropietario())) { throw ExcepcionOperacion.prohibido(); }
         exigirDisponible(inmueble);
+        CitaVisita cita = exigirCitaElegible(idCita, inmueble);
+        if (propietario.getIdUsuario().equals(cita.getIdInquilino())) { throw ExcepcionOperacion.prohibido(); }
+        var cuentas = sesiones.bloquearCuentas(propietario.getIdUsuario(), cita.getIdInquilino());
+        sesiones.exigirSesionVigente(cuentas.primera());
+        var ahora = CalendarioVisitas.ahora();
+        Usuario inquilino = cuentas.segunda();
+        exigirCuentaActiva(inquilino, ahora);
         var vigente = propuestas.buscarVigente(idInmueble);
         if (vigente.isPresent()) {
             PropuestaAlquiler anterior = vigente.get();
@@ -61,13 +67,9 @@ public class ServicioAlquileres {
         if (!Objects.equals(versionInmueble, inmueble.getVersion())) {
             throw ExcepcionOperacion.conflicto("El anuncio cambió. Actualiza la agenda y revisa sus importes.");
         }
-        CitaVisita cita = exigirCitaElegible(idCita, inmueble);
-        var ahora = CalendarioVisitas.ahora();
         if (!cita.permiteProponer(ahora)) {
             throw ExcepcionOperacion.conflicto("Puedes enviar la propuesta desde el inicio de una visita con fecha registrada.");
         }
-        Usuario inquilino = exigirCuentaActiva(cita.getIdInquilino());
-        if (propietario.getIdUsuario().equals(inquilino.getIdUsuario())) { throw ExcepcionOperacion.prohibido(); }
         if (inmueble.getPrecioMensualSoles() == null || inmueble.getPrecioMensualSoles().signum() <= 0
                 || inmueble.getGarantiaSoles() == null || inmueble.getGarantiaSoles().signum() < 0) {
             throw ExcepcionOperacion.conflicto("El anuncio debe tener un precio y una garantía válidos antes de proponer el alquiler.");
@@ -84,6 +86,9 @@ public class ServicioAlquileres {
     public void aceptar(Long idPropuesta) {
         Usuario inquilino = sesiones.exigirUsuario();
         Inmueble inmueble = bloquearDePropuesta(idPropuesta);
+        Long titular = Objects.requireNonNullElse(inmueble.getIdPropietario(), inquilino.getIdUsuario());
+        var cuentas = sesiones.bloquearCuentas(inquilino.getIdUsuario(), titular);
+        sesiones.exigirSesionVigente(cuentas.primera());
         PropuestaAlquiler propuesta = exigirPropuesta(idPropuesta);
         if (!inquilino.getIdUsuario().equals(propuesta.getIdInquilino())) { throw ExcepcionOperacion.prohibido(); }
         if (propuesta.isAceptada()) { return; }
@@ -92,11 +97,13 @@ public class ServicioAlquileres {
         if (!Objects.equals(inmueble.getIdPropietario(), propuesta.getIdPropietario())) {
             throw ExcepcionOperacion.conflicto("El titular del inmueble cambió. El propietario actual debe enviar una nueva propuesta.");
         }
-        Usuario propietario = exigirCuentaActiva(propuesta.getIdPropietario());
+        Usuario propietario = cuentas.segunda();
+        var ahora = CalendarioVisitas.ahora();
+        exigirCuentaActiva(propietario, ahora);
         if (!"PROPIETARIO".equals(propietario.getRol())) { throw ExcepcionOperacion.prohibido(); }
         CitaVisita cita = exigirCitaElegible(propuesta.getIdCita(), inmueble);
         if (!propuesta.getIdInquilino().equals(cita.getIdInquilino())) { throw ExcepcionOperacion.prohibido(); }
-        propuesta.resolver(PropuestaAlquiler.ACEPTADA, CalendarioVisitas.ahora());
+        propuesta.resolver(PropuestaAlquiler.ACEPTADA, ahora);
         inmueble.marcarAlquilado();
         visitas.cancelarPorAlquiler(inmueble.getIdInmueble(), propuesta.getIdCita(), inquilino.getIdUsuario());
         propuestas.saveAndFlush(propuesta);
@@ -132,6 +139,19 @@ public class ServicioAlquileres {
                 propuesta.getNombrePropietario() + " retiró la propuesta para " + propuesta.getTituloInmueble() + ".");
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void retirarPorVeto(Long cuenta, Long veto, OffsetDateTime ahora) {
+        for (var propuesta : propuestas.listarPendientesDeCuenta(cuenta)) {
+            propuesta.retirarPorVeto(veto, ahora);
+            boolean vetoPropietario = cuenta.equals(propuesta.getIdPropietario());
+            Long contraparte = vetoPropietario ? propuesta.getIdInquilino() : propuesta.getIdPropietario();
+            notificaciones.atenderPropuesta(propuesta.getIdInquilino(), propuesta.getIdPropuesta());
+            notificaciones.registrar(contraparte, vetoPropietario ? TipoNotificacion.PROPUESTA_VETO_INQUILINO
+                            : TipoNotificacion.PROPUESTA_VETO_DUENO, propuesta.getIdPropuesta(),
+                    "Administración retiró la propuesta para «" + propuesta.getTituloInmueble() + "» por un veto de cuenta.");
+        }
+    }
+
     @Transactional(readOnly = true)
     public List<PropuestaAlquiler> listarEnviadas() {
         return propuestas.listarEnviadas(sesiones.exigirRol("PROPIETARIO").getIdUsuario());
@@ -165,9 +185,10 @@ public class ServicioAlquileres {
         return cita;
     }
 
-    private Usuario exigirCuentaActiva(Long idCuenta) {
-        return usuarios.findById(idCuenta).filter(cuenta -> "ACTIVO".equals(cuenta.getEstadoCuenta()))
-                .orElseThrow(() -> ExcepcionOperacion.conflicto("Una de las cuentas ya no está activa. No se puede confirmar el alquiler."));
+    private void exigirCuentaActiva(Usuario cuenta, OffsetDateTime ahora) {
+        if (!cuenta.accesoDisponible(ahora)) {
+            throw ExcepcionOperacion.conflicto("Una de las cuentas no está disponible para continuar con el alquiler.");
+        }
     }
 
     private void exigirDisponible(Inmueble inmueble) {

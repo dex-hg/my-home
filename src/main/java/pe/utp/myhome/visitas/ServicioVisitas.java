@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
-import pe.utp.myhome.cuenta.RepositorioUsuarios;
 import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.RepositorioInmuebles;
@@ -25,16 +24,14 @@ import pe.utp.myhome.notificaciones.TipoNotificacion;
 public class ServicioVisitas {
     private final RepositorioCitas citas;
     private final RepositorioInmuebles inmuebles;
-    private final RepositorioUsuarios usuarios;
     private final ServicioSesion sesiones;
     private final ServicioNotificaciones notificaciones;
     private final ServicioDisponibilidad horarios;
 
-    public ServicioVisitas(RepositorioCitas citas, RepositorioInmuebles inmuebles, RepositorioUsuarios usuarios,
+    public ServicioVisitas(RepositorioCitas citas, RepositorioInmuebles inmuebles,
                            ServicioSesion sesiones, ServicioNotificaciones notificaciones, ServicioDisponibilidad horarios) {
         this.citas = citas;
         this.inmuebles = inmuebles;
-        this.usuarios = usuarios;
         this.sesiones = sesiones;
         this.notificaciones = notificaciones;
         this.horarios = horarios;
@@ -59,8 +56,12 @@ public class ServicioVisitas {
         Long visitante = inquilino.getIdUsuario();
         Long propietario = inmueble.getIdPropietario();
         // El inmueble se bloquea primero. Las dos agendas personales se bloquean por ID.
-        usuarios.buscarBloqueado(Math.min(visitante, propietario)).orElseThrow(ExcepcionOperacion::prohibido);
-        usuarios.buscarBloqueado(Math.max(visitante, propietario)).orElseThrow(ExcepcionOperacion::prohibido);
+        var cuentas = sesiones.bloquearCuentas(visitante, propietario);
+        sesiones.exigirSesionVigente(cuentas.primera());
+        OffsetDateTime ahora = CalendarioVisitas.ahora();
+        if (cuentas.segunda().estaVetado(ahora)) {
+            throw ExcepcionOperacion.conflicto("El inmueble no está habilitado para recibir visitas.");
+        }
         int hijos = cantidad(datos.tieneHijos(), datos.cantidadHijosCita(), 8, "hijos");
         int mascotas = cantidad(datos.tieneMascotas(), datos.cantidadMascotasCita(), 5, "mascotas");
         if (hijos > inmueble.capacidadHijos() || mascotas > inmueble.capacidadMascotas()) {
@@ -70,7 +71,7 @@ public class ServicioVisitas {
         if (existente.isPresent() && visitante.equals(existente.get().getIdInquilino())) {
             return existente.get();
         }
-        horarios.exigirTurno(inmueble.getIdInmueble(), inicio, CalendarioVisitas.ahora());
+        horarios.exigirTurno(inmueble.getIdInmueble(), inicio, ahora);
         if (existente.isPresent()) {
             throw ExcepcionOperacion.conflicto("Ese turno acaba de ser reservado. Elige otro horario.");
         }
@@ -159,6 +160,20 @@ public class ServicioVisitas {
                                         + " fue cancelada porque se confirmó el alquiler. El registro y el motivo se conservan en Mis visitas.");
                     }
                 });
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void cancelarPorVeto(Long cuenta, Long veto, Long responsable, OffsetDateTime ahora) {
+        for (var afectada : citas.listarFuturasDeCuenta(cuenta, ahora)) {
+            CitaVisita cita = afectada.getCita();
+            cita.cancelarPorVeto(veto, responsable, ahora);
+            boolean vetoVisitante = cuenta.equals(cita.getIdInquilino());
+            Long contraparte = vetoVisitante ? afectada.getIdPropietario() : cita.getIdInquilino();
+            if (contraparte == null || cuenta.equals(contraparte)) { continue; }
+            TipoNotificacion tipo = vetoVisitante ? TipoNotificacion.VISITA_VETO_AGENDA : TipoNotificacion.VISITA_VETO_VISITANTE;
+            notificaciones.registrar(contraparte, tipo, cita.getIdCita(), "Administración canceló la visita a «"
+                    + cita.getTituloInmueble() + "» del " + cita.getHorarioVisible() + " por un veto de cuenta.");
+        }
     }
 
     @Transactional(readOnly = true)

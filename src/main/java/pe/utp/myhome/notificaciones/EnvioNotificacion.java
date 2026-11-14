@@ -43,8 +43,7 @@ class EnvioNotificacion {
     }
 
     boolean autorizado(Usuario cuenta, TipoNotificacion tipo) {
-        return "ACTIVO".equals(cuenta.getEstadoCuenta()) && cuenta.isCorreoVerificado() && destino.equals(cuenta.getCorreo())
-                && tipo.categoriaCorreo().habilitada(cuenta);
+        return destino.equals(cuenta.getCorreo()) && tipo.autorizaCorreo(cuenta);
     }
 
     boolean vencio(OffsetDateTime ahora) { return !venceEn.isAfter(ahora); }

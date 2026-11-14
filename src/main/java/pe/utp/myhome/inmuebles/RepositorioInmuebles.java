@@ -20,6 +20,9 @@ public interface RepositorioInmuebles extends JpaRepository<Inmueble, Long> {
             select i from Inmueble i
             where i.estadoDisponibilidad = 'DISPONIBLE'
               and i.selloVerificacion in ('APROBADO', 'PROPIETARIO VERIFICADO', 'REPRESENTANTE AUTORIZADO', 'PENDIENTE DE VALIDACIÓN')
+              and not exists (
+                  select 1 from Usuario u where u.idUsuario = i.idPropietario and u.vetadoHasta > current_timestamp
+              )
             order by i.idInmueble desc
             """)
     List<Inmueble> listarPublicos();

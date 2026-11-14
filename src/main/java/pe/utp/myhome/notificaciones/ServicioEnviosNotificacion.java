@@ -8,7 +8,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.correo.CorreoTransaccional;
 import pe.utp.myhome.cuenta.RepositorioUsuarios;
-import pe.utp.myhome.cuenta.Usuario;
 import static pe.utp.myhome.notificaciones.EnvioNotificacion.Estado.*;
 
 @Service
@@ -18,7 +17,7 @@ class ServicioEnviosNotificacion {
     private final RepositorioUsuarios usuarios;
     private final Clock reloj;
 
-    record Tarea(Long id, int intento, String clave, String destino, String asunto) { }
+    record Tarea(Long id, int intento, String clave, String destino, String asunto, String detalleVeto) { }
 
     ServicioEnviosNotificacion(RepositorioEnviosNotificacion envios, RepositorioNotificaciones avisos,
                                RepositorioUsuarios usuarios, @Qualifier("relojCorreo") Clock reloj) {
@@ -30,8 +29,7 @@ class ServicioEnviosNotificacion {
 
     @Transactional(propagation = Propagation.MANDATORY)
     void registrar(Notificacion aviso) {
-        usuarios.findById(aviso.getIdDestinatario()).filter(Usuario::isCorreoVerificado)
-                .filter(cuenta -> "ACTIVO".equals(cuenta.getEstadoCuenta()) && aviso.getTipo().categoriaCorreo().habilitada(cuenta))
+        usuarios.findById(aviso.getIdDestinatario()).filter(aviso.getTipo()::autorizaCorreo)
                 .ifPresent(cuenta -> envios.save(new EnvioNotificacion(aviso, cuenta)));
     }
 
@@ -50,7 +48,8 @@ class ServicioEnviosNotificacion {
             return null;
         }
         envio.tomar(ahora);
-        return new Tarea(envio.id(), envio.intentos(), envio.clave(), envio.destino(), aviso.getTitulo());
+        String detalleVeto = aviso.getTipo() == TipoNotificacion.CUENTA_VETADA ? aviso.getContenido() : null;
+        return new Tarea(envio.id(), envio.intentos(), envio.clave(), envio.destino(), aviso.getTitulo(), detalleVeto);
     }
 
     @Transactional

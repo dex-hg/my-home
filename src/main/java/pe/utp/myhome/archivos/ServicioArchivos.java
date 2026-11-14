@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
+import pe.utp.myhome.cuenta.RepositorioUsuarios;
 import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.RepositorioInmuebles;
 import pe.utp.myhome.inmuebles.ServicioInmuebles;
@@ -25,13 +26,15 @@ public class ServicioArchivos {
     private final RepositorioFotos fotos;
     private final RepositorioSustentos sustentos;
     private final RepositorioInmuebles inmuebles;
+    private final RepositorioUsuarios usuarios;
     private final ServicioSesion sesiones;
 
     public ServicioArchivos(RepositorioFotos fotos, RepositorioSustentos sustentos,
-                            RepositorioInmuebles inmuebles, ServicioSesion sesiones) {
+                            RepositorioInmuebles inmuebles, RepositorioUsuarios usuarios, ServicioSesion sesiones) {
         this.fotos = fotos;
         this.sustentos = sustentos;
         this.inmuebles = inmuebles;
+        this.usuarios = usuarios;
         this.sesiones = sesiones;
     }
 
@@ -113,7 +116,7 @@ public class ServicioArchivos {
 
     @Transactional(readOnly = true)
     public List<FotoAnuncio.Resumen> consultarFotos(Inmueble inmueble) {
-        if (!ServicioInmuebles.habilitadoParaVisitas(inmueble) && !accesoPrivado(inmueble)) { return List.of(); }
+        if (!puedeVerFotos(inmueble)) { return List.of(); }
         return fotos.resumir(inmueble.getIdInmueble()).stream()
                 .sorted(Comparator.comparing(foto -> !foto.getIdFoto().equals(inmueble.getIdFotoPortada())))
                 .toList();
@@ -135,7 +138,7 @@ public class ServicioArchivos {
     public byte[] descargarFoto(Long idInmueble, Long idFoto, boolean miniatura) {
         Validaciones.identificador(idFoto);
         Inmueble inmueble = buscar(idInmueble);
-        if (!ServicioInmuebles.habilitadoParaVisitas(inmueble) && !accesoPrivado(inmueble)) {
+        if (!puedeVerFotos(inmueble)) {
             throw ExcepcionOperacion.noEncontrado();
         }
         return (miniatura ? fotos.miniatura(idInmueble, idFoto) : fotos.contenido(idInmueble, idFoto))
@@ -154,6 +157,11 @@ public class ServicioArchivos {
     private Inmueble buscar(Long identificador) {
         Validaciones.identificador(identificador);
         return inmuebles.findById(identificador).orElseThrow(ExcepcionOperacion::noEncontrado);
+    }
+
+    private boolean puedeVerFotos(Inmueble inmueble) {
+        return (ServicioInmuebles.habilitadoParaVisitas(inmueble) && !usuarios.estaVetada(inmueble.getIdPropietario()))
+                || accesoPrivado(inmueble);
     }
 
     private boolean accesoPrivado(Inmueble inmueble) {

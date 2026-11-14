@@ -15,7 +15,6 @@ import pe.utp.myhome.archivos.ArchivosPreparados;
 import pe.utp.myhome.archivos.ServicioArchivos;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
-import pe.utp.myhome.cuenta.RepositorioUsuarios;
 import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.seguridad.ServicioSesion;
 import pe.utp.myhome.notificaciones.ServicioNotificaciones;
@@ -30,7 +29,6 @@ public class ServicioInmuebles {
     private static final Set<String> ZONAS = Set.of("Bayóvar", "Campoy", "Zárate", "Canto Grande",
             "Las Flores", "Caja de Agua", "Mangomarca", "San Carlos");
     private final RepositorioInmuebles inmuebles;
-    private final RepositorioUsuarios usuarios;
     private final ServicioSesion sesiones;
     private final ServicioVisitas visitas;
     private final RepositorioHistorialAnuncios movimientos;
@@ -39,12 +37,11 @@ public class ServicioInmuebles {
     private final ServicioArchivos archivos;
     private final RepositorioAlquileres alquileres;
 
-    public ServicioInmuebles(RepositorioInmuebles inmuebles, RepositorioUsuarios usuarios, ServicioSesion sesiones,
+    public ServicioInmuebles(RepositorioInmuebles inmuebles, ServicioSesion sesiones,
                             ServicioVisitas visitas, RepositorioHistorialAnuncios movimientos,
                             ServicioNotificaciones notificaciones, TerritorioSjl territorio,
                             ServicioArchivos archivos, RepositorioAlquileres alquileres) {
         this.inmuebles = inmuebles;
-        this.usuarios = usuarios;
         this.sesiones = sesiones;
         this.visitas = visitas;
         this.movimientos = movimientos;
@@ -281,8 +278,8 @@ public class ServicioInmuebles {
         Validaciones.identificador(idPropietario);
         Inmueble inmueble = inmuebles.buscarBloqueado(identificador).orElseThrow(ExcepcionOperacion::noEncontrado);
         exigirVersion(inmueble, version);
-        Usuario propietario = usuarios.findById(idPropietario).orElseThrow(ExcepcionOperacion::noEncontrado);
-        if (!"PROPIETARIO".equals(propietario.getRol()) || !"ACTIVO".equals(propietario.getEstadoCuenta())
+        Usuario propietario = sesiones.bloquearCuenta(idPropietario);
+        if (!"PROPIETARIO".equals(propietario.getRol()) || !propietario.accesoDisponible(OffsetDateTime.now())
                 || inmueble.getIdPropietario() != null) { throw ExcepcionOperacion.conflicto("No puede asignarse este propietario."); }
         inmueble.setIdPropietario(idPropietario);
         inmueble.setPropietarioNombre(propietario.getNombreCompleto());

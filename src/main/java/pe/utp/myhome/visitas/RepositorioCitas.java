@@ -14,6 +14,20 @@ public interface RepositorioCitas extends JpaRepository<CitaVisita, Long> {
 
     List<CitaVisita> findByIdInmuebleAndEstadoCitaAndInicioVisitaAfter(Long inmueble, String estado, OffsetDateTime ahora);
 
+    interface VisitaAfectada {
+        CitaVisita getCita();
+        Long getIdPropietario();
+    }
+
+    @Query("""
+            select c as cita, i.idPropietario as idPropietario from CitaVisita c
+            left join Inmueble i on i.idInmueble = c.idInmueble
+            where c.estadoCita = 'CONFIRMADA' and c.inicioVisita > :ahora
+              and (c.idInquilino = :cuenta or i.idPropietario = :cuenta)
+            order by c.idCita
+            """)
+    List<VisitaAfectada> listarFuturasDeCuenta(@Param("cuenta") Long cuenta, @Param("ahora") OffsetDateTime ahora);
+
     @Query("select c.idInmueble from CitaVisita c where c.idCita = :cita")
     Optional<Long> buscarIdInmueble(@Param("cita") Long cita);
 
