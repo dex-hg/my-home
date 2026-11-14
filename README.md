@@ -60,6 +60,23 @@ El registro público, la activación por invitación y la acción de mantenimien
 
 El correo y la contraseña sirven para iniciar sesión. El registro público también pide elegir entre inquilino y propietario.
 
+## Correo, acceso y avisos
+
+En **Mi cuenta → Seguridad**, confirma tu buzón y, si lo deseas, activa **Verificación en dos pasos por correo**. Los códigos duran hasta diez minutos y admiten cinco intentos. Cada reenvío invalida el código anterior y mantiene los intentos restantes. Si cambias el correo con los dos pasos activos, se verifica primero la dirección anterior y después la nueva. El procedimiento para recuperar el acceso por pérdida del buzón queda por definir.
+
+En **Mi cuenta → Avisos por correo**, elige visitas, anuncios o alquileres. Cada aviso incluye un enlace privado al detalle. Las invitaciones administrativas usan una comprobación adicional por correo cuando la cuenta administradora tiene activados los dos pasos.
+
+Configura estas propiedades en `config/application-local.properties` o mediante las variables de entorno de ejemplo. Para el envío real, registra un remitente de un dominio verificado y configura el origen público HTTPS de My Home. [API de envío de Resend](https://resend.com/docs/api-reference/emails/send-email) · [Dominios verificados](https://resend.com/docs/dashboard/domains/introduction)
+
+| Propiedad | Variable de entorno | Valor |
+| --- | --- | --- |
+| `myhome.resend.api.key` | `MYHOME_RESEND_API_KEY` | Clave privada de Resend con permiso de envío. |
+| `myhome.resend.remitente` | `MYHOME_RESEND_REMITENTE` | Remitente del dominio verificado. |
+| `myhome.correo.url-publica` | `MYHOME_CORREO_URL_PUBLICA` | Origen público HTTPS, por ejemplo `https://alquileres.example.invalid`. |
+| `myhome.correo.clave-codigos` | `MYHOME_CORREO_CLAVE_CODIGOS` | Clave privada de al menos 32 bytes aleatorios, codificados en Base64. |
+
+Para una prueba local, `myhome.correo.captura-url` apunta a un servidor HTTP de captura en `127.0.0.1` que acepta `POST /emails` y devuelve un identificador JSON. Configura `myhome.correo.url-publica` con el origen local de la aplicación y usa direcciones ficticias. La captura recibe el mismo formato de mensaje que Resend y opera sin la clave del proveedor.
+
 ## Crear el administrador o restablecer una cuenta
 
 Para la entrega al cliente, usa **Mesa de validación > Administradores > Invitar administrador**.
