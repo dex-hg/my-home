@@ -63,6 +63,90 @@ function prepararDialogoRechazo() {
     }
 }
 
+function detallesConfirmacion(formulario) {
+    const detalles = [formulario.dataset.confirmarDetalle];
+    for (const campo of formulario.querySelectorAll('[data-confirmar-campo]')) {
+        const valor = campo instanceof HTMLSelectElement ? campo.selectedOptions[0]?.textContent : campo.value;
+        if (valor?.trim()) detalles.push(campo.dataset.confirmarCampo + ': ' + valor.trim());
+    }
+    const retiros = [...formulario.querySelectorAll('[data-confirmar-foto]:checked')]
+        .map(foto => foto.dataset.confirmarFoto);
+    if (retiros.length) {
+        detalles.push(retiros.length === 1 ? `Foto que se retirará: ${retiros[0]}` : `Fotos que se retirarán: ${retiros.join(', ')}`);
+    }
+    return detalles.filter(Boolean).join('\n');
+}
+
+function prepararConfirmaciones() {
+    const dialogo = document.getElementById('confirmarAccion');
+    if (!dialogo?.showModal) return;
+
+    const contenedor = dialogo.parentElement;
+    const entradaClave = dialogo.querySelector('#confirmacionClave');
+    const credencial = dialogo.querySelector('[data-confirmacion-credencial]');
+    const cancelar = dialogo.querySelector('[data-cancelar-confirmacion]');
+    const confirmar = dialogo.querySelector('[type="submit"]');
+    const titulo = dialogo.querySelector('#tituloConfirmacion');
+    const objeto = dialogo.querySelector('#objetoConfirmacion');
+    const detalle = dialogo.querySelector('#detalleConfirmacion');
+    const efecto = dialogo.querySelector('#efectoConfirmacion');
+    let pendiente;
+    let formularioConfirmado;
+
+    document.addEventListener('submit', evento => {
+        const formulario = evento.target;
+        if (evento.defaultPrevented || formulario === formularioConfirmado || !formulario.matches('[data-confirmar]')) return;
+        evento.preventDefault();
+        if (dialogo.open) return;
+
+        const datos = formulario.dataset;
+        pendiente = { formulario, boton: evento.submitter, origen: evento.submitter ?? document.activeElement };
+        confirmar.textContent = titulo.textContent = datos.confirmar;
+        confirmar.classList.toggle('btn-danger', 'confirmarPeligro' in datos);
+        confirmar.classList.toggle('btn-primary', !('confirmarPeligro' in datos));
+        objeto.textContent = datos.confirmarObjeto ?? '';
+        objeto.hidden = !objeto.textContent;
+        detalle.textContent = detallesConfirmacion(formulario);
+        detalle.hidden = !detalle.textContent;
+        efecto.textContent = datos.confirmarEfecto;
+        credencial.hidden = entradaClave.disabled = !('confirmarContrasena' in datos);
+        entradaClave.required = !entradaClave.disabled;
+
+        // Mantiene el foco dentro del modal de Bootstrap si el formulario ya está en uno.
+        (formulario.closest('.modal') ?? contenedor).append(dialogo);
+        dialogo.showModal();
+        (entradaClave.disabled ? cancelar : entradaClave).focus();
+    });
+
+    cancelar.addEventListener('click', () => dialogo.close());
+    dialogo.addEventListener('keydown', evento => {
+        if (evento.key === 'Escape') evento.stopPropagation();
+    });
+    dialogo.addEventListener('close', () => {
+        if (dialogo.open) return;
+        entradaClave.value = '';
+        pendiente?.origen?.focus({ preventScroll: true });
+        pendiente = null;
+    });
+
+    dialogo.querySelector('form').addEventListener('submit', evento => {
+        evento.preventDefault();
+        const { formulario, boton } = pendiente;
+        const enviarClave = eventoDatos => eventoDatos.formData.set('contrasenaActual', entradaClave.value);
+        if (!entradaClave.disabled) formulario.addEventListener('formdata', enviarClave, { once: true });
+        pendiente = null;
+        dialogo.close();
+        formularioConfirmado = formulario;
+        try {
+            formulario.requestSubmit(boton ?? undefined);
+        } finally {
+            formulario.removeEventListener('formdata', enviarClave);
+            entradaClave.value = '';
+            formularioConfirmado = null;
+        }
+    });
+}
+
 document.addEventListener('error', evento => {
     if (evento.target instanceof HTMLImageElement && evento.target.classList.contains('imagen-inmueble')) {
         mostrarFotoAusente(evento.target);
@@ -74,6 +158,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     prepararEnlaceInvitacion();
     prepararDialogoRechazo();
+    prepararConfirmaciones();
     ajustarPerfilPublicacion();
     abrirModalPendiente();
 });

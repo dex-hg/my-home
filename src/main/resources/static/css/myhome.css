@@ -169,6 +169,18 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
     border: 1px solid var(--borde);
     border-radius: var(--radio);
 }
+.confirmacion-accion {
+    inline-size: min(30rem, calc(100% - 2rem));
+    max-block-size: calc(100% - 2rem);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radio);
+    background: var(--blanco);
+    color: var(--tinta);
+}
+.confirmacion-accion::backdrop { background: rgb(16 24 20 / 62%); }
+.confirmacion-detalle { white-space: pre-line; }
 .modal-header { align-items: flex-start; }
 .modal-header .btn-close { flex-shrink: 0; }
 .panel-gestion .card, .panel-gestion .shadow-sm { box-shadow: none !important; border: 1px solid var(--borde) !important; }

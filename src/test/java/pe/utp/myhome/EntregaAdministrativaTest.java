@@ -3,17 +3,25 @@ package pe.utp.myhome;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.cuenta.*;
 import pe.utp.myhome.seguridad.ServicioSesion;
 import static org.assertj.core.api.Assertions.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class EntregaAdministrativaTest extends PruebasBackendBase {
+    private static final AtomicInteger DIRECCIONES = new AtomicInteger();
+    private final String direccionPrueba = "2001:db8:1::" + Integer.toHexString(DIRECCIONES.incrementAndGet());
     @Autowired ServicioInvitaciones servicio;
     @Autowired RepositorioInvitaciones invitaciones;
     @Autowired ServicioPerfil perfiles;
@@ -33,6 +41,32 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
     }
 
     @Test
+    void emitirYRevocarExigenLaContrasenaActualParaCadaAccion() throws Exception {
+        var administrador = cuenta("Administrador", "ADMIN");
+        String correo = "cliente@example.invalid";
+        navegador.perform(post("/admin/invitaciones").with(como(administrador)).header("Origin", "http://localhost")
+                        .param("correo", correo))
+                .andExpect(flash().attributeExists("mensajeError"));
+        assertThat(invitaciones.count()).isZero();
+        navegador.perform(post("/admin/invitaciones").with(como(administrador)).header("Origin", "http://localhost")
+                        .param("correo", correo).param("contrasenaActual", CLAVE))
+                .andExpect(flash().attributeExists("invitacionCreada"));
+        var invitacion = invitaciones.findAll().getFirst();
+        String id = invitacion.getIdInvitacion().toString();
+        navegador.perform(post("/admin/invitaciones/revocar").with(como(administrador)).header("Origin", "http://localhost")
+                        .param("idInvitacion", id).param("contrasenaActual", "Clave incorrecta"))
+                .andExpect(flash().attribute("mensajeError", "La contraseña actual no es correcta."));
+        assertThat(invitaciones.findById(invitacion.getIdInvitacion()).orElseThrow().getRevocadaEn()).isNull();
+        navegador.perform(post("/admin/invitaciones/revocar").with(como(administrador))
+                        .param("idInvitacion", id).param("contrasenaActual", CLAVE))
+                .andExpect(status().isForbidden());
+        navegador.perform(post("/admin/invitaciones/revocar").with(como(administrador)).header("Origin", "http://localhost")
+                        .param("idInvitacion", id).param("contrasenaActual", CLAVE))
+                .andExpect(flash().attribute("mensajeExito", "Invitación revocada."));
+        assertThat(invitaciones.findById(invitacion.getIdInvitacion()).orElseThrow().getRevocadaEn()).isNotNull();
+    }
+
+    @Test
     void elClienteActivaSuCuentaYEntraConSuPropiaClave() throws Exception {
         var invitacion = invitar("cliente@example.invalid");
         var almacenada = invitaciones.findAll().getFirst();
@@ -41,17 +75,17 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
         String pagina = navegador.perform(get("/activar-acceso").param("token", invitacion.token()))
                 .andExpect(status().isOk()).andExpect(header().string("Referrer-Policy", "no-referrer"))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(pagina).contains("cliente@example.invalid", "Configura tu acceso");
-        navegador.perform(post("/activar-acceso").header("Origin", "http://localhost").accept(MediaType.TEXT_HTML)
-                        .param("token", invitacion.token()).param("nombreCompleto", "Cliente de pruebas")
-                        .param("dni", "71999111").param("contrasena", CLAVE).param("confirmacion", CLAVE))
+        assertThat(pagina).contains("cliente@example.invalid", "Configura tu acceso").doesNotContain("name=\"nombreCompleto\"");
+        simularDniEncontrado("71999111");
+        navegador.perform(datosActivacion(invitacion, "71999111", CLAVE))
                 .andExpect(redirectedUrl("/?vista=login"));
         var cliente = usuarios.buscarPorCorreo("cliente@example.invalid").orElseThrow();
         assertThat(cliente.getRol()).isEqualTo("ADMIN");
+        assertThat(cliente.getNombreCompleto()).isEqualTo("Nombre de prueba Ficticio");
         assertThat(codificador.matches(CLAVE, cliente.getContrasenaHash())).isTrue();
         navegador.perform(post("/login").header("Origin", "http://localhost").param("correo", cliente.getCorreo())
                         .param("password", CLAVE)).andExpect(redirectedUrl("/?vista=admin"));
-        assertThatThrownBy(() -> servicio.activar(invitacion.token(), "Otra persona", "71999112", CLAVE, CLAVE))
+        assertThatThrownBy(() -> servicio.activar(invitacion.token(), "71999112", CLAVE, CLAVE))
                 .isInstanceOf(ExcepcionOperacion.class);
         assertThat(usuarios.count()).isEqualTo(2);
     }
@@ -59,12 +93,12 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
     @Test
     void renovarRevocarOVencerUnEnlaceImpideSuUso() {
         var primera = invitar("cliente@example.invalid");
-        var segunda = servicio.crear("cliente@example.invalid");
+        var segunda = servicio.crear("cliente@example.invalid", CLAVE);
         assertThatThrownBy(() -> servicio.consultar(primera.token())).isInstanceOf(ExcepcionOperacion.class);
         var pendiente = invitaciones.findAll().stream().filter(fila -> fila.getRevocadaEn() == null).findFirst().orElseThrow();
-        servicio.revocar(pendiente.getIdInvitacion());
+        servicio.revocar(pendiente.getIdInvitacion(), CLAVE);
         assertThatThrownBy(() -> servicio.consultar(segunda.token())).isInstanceOf(ExcepcionOperacion.class);
-        var tercera = servicio.crear("cliente@example.invalid");
+        var tercera = servicio.crear("cliente@example.invalid", CLAVE);
         var caducada = invitaciones.findAll().stream().filter(fila -> fila.getRevocadaEn() == null).findFirst().orElseThrow();
         caducada.setCreadaEn(OffsetDateTime.now().minusDays(3));
         caducada.setVenceEn(OffsetDateTime.now().minusDays(1));
@@ -75,9 +109,7 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
     @Test
     void unErrorDeActivacionNoConsumeElEnlaceNiGuardaLaContrasena() throws Exception {
         var invitacion = invitar("cliente@example.invalid");
-        var respuesta = navegador.perform(post("/activar-acceso").header("Origin", "http://localhost")
-                        .param("token", invitacion.token()).param("nombreCompleto", "Cliente")
-                        .param("dni", "71999111").param("contrasena", CLAVE).param("confirmacion", "Diferente"))
+        var respuesta = navegador.perform(datosActivacion(invitacion, "71999111", "Diferente"))
                 .andExpect(status().is3xxRedirection()).andReturn();
         assertThat(respuesta.getFlashMap().toString()).doesNotContain(CLAVE, "Diferente");
         assertThat(invitaciones.findAll().getFirst().getUsadaEn()).isNull();
@@ -86,14 +118,56 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
     }
 
     @Test
+    void activacionNoConsultaCuandoElNombreFueEnviadoOElDniNoEsUtilizable() throws Exception {
+        var invitacion = invitar("cliente@example.invalid");
+        var otraCuenta = cuenta("Nombre anterior", "INQUILINO");
+        navegador.perform(datosActivacion(invitacion, "71999111", CLAVE).param("nombreCompleto", "Nombre manual"))
+                .andExpect(status().isBadRequest());
+        navegador.perform(datosActivacion(invitacion, "1234567", CLAVE))
+                .andExpect(flash().attribute("mensajeError", "El DNI debe contener ocho dígitos."));
+        navegador.perform(datosActivacion(invitacion, otraCuenta.getDni(), CLAVE))
+                .andExpect(flash().attributeExists("mensajeError"));
+        assertThat(invitaciones.findAll().getFirst().getUsadaEn()).isNull();
+        assertThat(usuarios.count()).isEqualTo(2);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"success\":false,\"message\":\"No se encontraron resultados.\"}",
+            "{\"dni\":\"71999111\"}", "{\"dni\":\"71999112\",\"nombres\":\"Ana\",\"apellidoPaterno\":\"Prueba\"}"})
+    void activacionRechazaUnDniInexistenteIncompletoODistinto(String datos) throws Exception {
+        var invitacion = invitar("cliente@example.invalid");
+        simularConsultaDni("71999111", withSuccess(datos, MediaType.APPLICATION_JSON));
+        navegador.perform(datosActivacion(invitacion, "71999111", CLAVE))
+                .andExpect(redirectedUrlPattern("/activar-acceso?token=*"))
+                .andExpect(flash().attributeExists("mensajeError"));
+        assertThat(invitaciones.findAll().getFirst().getUsadaEn()).isNull();
+        assertThat(usuarios.count()).isEqualTo(1);
+    }
+
+    @Test
+    void activacionReintentaLaMismaInvitacionDespuesDeUnaCaida() throws Exception {
+        var invitacion = invitar("cliente@example.invalid");
+        simularConsultaDni("71999111", withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+        simularDniEncontrado("71999111");
+        var respuesta = navegador.perform(datosActivacion(invitacion, "71999111", CLAVE))
+                .andExpect(redirectedUrlPattern("/activar-acceso?token=*"))
+                .andExpect(flash().attribute("dniActivacionPrevio", "71999111"))
+                .andReturn();
+        assertThat(respuesta.getFlashMap().toString()).doesNotContain(CLAVE);
+        assertThat(invitaciones.findAll().getFirst().getUsadaEn()).isNull();
+        navegador.perform(datosActivacion(invitacion, "71999111", CLAVE)).andExpect(redirectedUrl("/?vista=login"));
+    }
+
+    @Test
     void dosActivacionesSimultaneasSoloCreanUnaCuenta() throws Exception {
         var invitacion = invitar("cliente@example.invalid");
+        simularDniEncontrado("71999111");
         var salida = new CountDownLatch(1);
         try (var ejecutor = Executors.newFixedThreadPool(2)) {
             Callable<Boolean> activar = () -> {
                 salida.await(5, TimeUnit.SECONDS);
                 try {
-                    servicio.activar(invitacion.token(), "Cliente de pruebas", "71999111", CLAVE, CLAVE);
+                    servicio.activar(invitacion.token(), "71999111", CLAVE, CLAVE);
                     return true;
                 } catch (ExcepcionOperacion excepcion) {
                     return false;
@@ -153,6 +227,16 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
 
     private ServicioInvitaciones.InvitacionCreada invitar(String correo) {
         actuarComo(cuenta("Administrador", "ADMIN"));
-        return servicio.crear(correo);
+        return servicio.crear(correo, CLAVE);
+    }
+
+    private MockHttpServletRequestBuilder datosActivacion(ServicioInvitaciones.InvitacionCreada invitacion, String dni,
+                                                            String confirmacion) {
+        return post("/activar-acceso").header("Origin", "http://localhost").accept(MediaType.TEXT_HTML)
+                .param("token", invitacion.token()).param("dni", dni).param("contrasena", CLAVE).param("confirmacion", confirmacion)
+                .with(solicitud -> {
+                    solicitud.setRemoteAddr(direccionPrueba);
+                    return solicitud;
+                });
     }
 }

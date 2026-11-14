@@ -34,7 +34,10 @@
             <li th:each="invitacion : ${invitaciones}" class="fila-cuenta">
                 <div><strong th:text="${invitacion.correo}"></strong><p th:text="|Vence: ${invitacion.vencimientoVisible} (Lima)|"></p></div>
                 <span th:text="${invitacion.estado(ahora)}"></span>
-                <form th:if="${invitacion.vigente(ahora)}" method="post" th:action="@{/admin/invitaciones/revocar}">
+                <form th:if="${invitacion.vigente(ahora)}" method="post" th:action="@{/admin/invitaciones/revocar}"
+                      data-confirmar="Revocar enlace" data-confirmar-peligro data-confirmar-contrasena
+                      th:data-confirmar-objeto="${invitacion.correo}"
+                      data-confirmar-efecto="El enlace perderá su validez y ya no podrá usarse para activar la cuenta.">
                     <input type="hidden" name="idInvitacion" th:value="${invitacion.idInvitacion}">
                     <button type="submit" class="btn btn-sm btn-outline-danger">Revocar enlace</button>
                 </form>
@@ -43,7 +46,9 @@
     </section>
     <div class="modal fade" id="invitarAdministrador" tabindex="-1" aria-labelledby="tituloInvitarAdministrador" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <form class="modal-content" method="post" th:action="@{/admin/invitaciones}">
+            <form class="modal-content" method="post" th:action="@{/admin/invitaciones}"
+                  data-confirmar="Generar invitación" data-confirmar-contrasena
+                  data-confirmar-efecto="El enlace permite crear una cuenta de administrador durante 48 horas. Si hay un enlace anterior para ese correo, quedará revocado.">
                 <div class="modal-header">
                     <h2 id="tituloInvitarAdministrador" class="modal-title fs-5">Invitar administrador</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
@@ -51,7 +56,7 @@
                 <div class="modal-body">
                     <p class="text-body-secondary">La persona invitada tendrá acceso a la revisión de anuncios, contratos y administración de cuentas.</p>
                     <label for="correoInvitacion" class="form-label">Correo de la persona invitada</label>
-                    <input type="email" class="form-control" id="correoInvitacion" name="correo" maxlength="120" autocomplete="off" required>
+                    <input type="email" class="form-control" id="correoInvitacion" name="correo" data-confirmar-campo="Correo" maxlength="120" autocomplete="off" required>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
