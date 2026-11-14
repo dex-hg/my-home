@@ -148,6 +148,7 @@ class UbicacionesInmueblesTest extends PruebasBackendBase {
         actuarComo(visitante);
         var turno = CalendarioVisitas.ahora().with(TemporalAdjusters.next(DayOfWeek.SATURDAY)).withHour(10).withMinute(30).withSecond(0).withNano(0);
         var cita = visitas.reservar(new DatosReserva(inmueble.getIdInmueble(), "912345678", turno.toString(), "No", "No", 0, "No", 0));
+        iniciarVisita(cita);
         actuarComo(propietario);
         var propuesta = alquileres.proponer(cita.getIdCita(), actual().getVersion());
         assertThatThrownBy(() -> ubicaciones.actualizar(inmueble.getIdInmueble(), actual().getVersion(), new DatosUbicacion(-11.986, -76.995, true)))

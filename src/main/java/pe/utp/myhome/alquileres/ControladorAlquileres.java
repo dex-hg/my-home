@@ -39,7 +39,7 @@ public class ControladorAlquileres {
     @PostMapping("/alquileres/retirar")
     public String retirar(@RequestParam Long idPropuesta, HttpServletRequest solicitud, RedirectAttributes redireccion) {
         return ejecutar(() -> alquileres.retirar(idPropuesta), "agenda", solicitud, redireccion,
-                "Propuesta retirada. Puedes enviar otra desde una visita no cancelada.");
+                "Propuesta retirada. Puedes enviar otra desde el inicio de una visita confirmada.");
     }
 
     private String ejecutar(Runnable accion, String vista, HttpServletRequest solicitud,

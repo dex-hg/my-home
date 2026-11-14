@@ -39,7 +39,7 @@ class NotificacionesAlquilerTest extends PruebasBackendBase {
         otro = cuenta("Otro visitante", "INQUILINO");
         inmueble = propiedad(propietario);
         actuarComo(inquilino);
-        elegida = visitas.reservar(datos(0));
+        elegida = iniciarVisita(visitas.reservar(datos(0)));
         notificaciones.deleteAll(); // Esta clase aísla los avisos de las propuestas de alquiler.
     }
 

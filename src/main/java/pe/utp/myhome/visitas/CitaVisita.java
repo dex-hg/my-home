@@ -101,6 +101,14 @@ public class CitaVisita {
         return CONFIRMADA.equals(estadoCita) && inicioVisita != null && inicioVisita.isAfter(ahora);
     }
 
+    public boolean tieneVisitanteConfirmado() {
+        return CONFIRMADA.equals(estadoCita) && idInquilino != null;
+    }
+
+    public boolean permiteProponer(OffsetDateTime ahora) {
+        return tieneVisitanteConfirmado() && inicioVisita != null && !inicioVisita.isAfter(ahora);
+    }
+
     public String getHorarioVisible() {
         if (inicioVisita != null) { return CalendarioVisitas.etiqueta(inicioVisita); }
         return fechaHoraVisita == null || fechaHoraVisita.isBlank()

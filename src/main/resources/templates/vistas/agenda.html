@@ -8,6 +8,15 @@
         <a href="/?vista=publicar" class="btn btn-outline-primary">Mis publicaciones</a>
     </header>
 
+    <details th:unless="${#lists.isEmpty(inmueblesParaHorarios)}" class="superficie p-3 mb-3">
+        <summary class="fw-semibold">Configurar disponibilidad por inmueble</summary>
+        <ul class="list-unstyled d-grid gap-2 mt-3 mb-0">
+            <li th:each="inmueble : ${inmueblesParaHorarios}">
+                <a th:href="@{/(vista='disponibilidad',inmueble=${inmueble.idInmueble})}" th:text="${inmueble.titulo}"></a>
+            </li>
+        </ul>
+    </details>
+
     <th:block th:replace="~{fragmentos/alquileres :: propuestas(true)}"></th:block>
 
     <section class="mt-3">
@@ -61,9 +70,11 @@
                         <input type="hidden" name="origen" value="agenda">
                         <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar visita</button>
                     </form>
-                    <th:block th:if="${c.estadoCita == 'CONFIRMADA' and c.idInquilino != null and inmueblesParaAlquiler.containsKey(c.idInmueble)}">
+                    <th:block th:if="${c.permiteProponer(ahora) and inmueblesParaAlquiler.containsKey(c.idInmueble)}">
                         <th:block th:replace="~{fragmentos/alquileres :: proponer(${c}, ${inmueblesParaAlquiler.get(c.idInmueble)})}"></th:block>
                     </th:block>
+                    <p th:if="${permiteCancelar and c.tieneVisitanteConfirmado() and inmueblesParaAlquiler.containsKey(c.idInmueble)}"
+                       class="small text-body-secondary mt-2 mb-0">Podrás proponer el alquiler desde el inicio de la visita.</p>
                 </td>
             </tr>
         </tbody>

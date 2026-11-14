@@ -35,7 +35,7 @@ class AlquileresProtegidosTest extends PruebasBackendBase {
         inquilino = cuenta("Inquilino elegido", "INQUILINO");
         otroInquilino = cuenta("Otro interesado", "INQUILINO");
         inmueble = propiedad(propietario);
-        elegida = reservar(inquilino, inmueble, 0);
+        elegida = iniciarVisita(reservar(inquilino, inmueble, 0));
     }
 
     @Test
@@ -55,7 +55,7 @@ class AlquileresProtegidosTest extends PruebasBackendBase {
     void aceptarCierraElAlquilerYConservaLasOtrasVisitasConMotivo() {
         CitaVisita futura = reservar(otroInquilino, inmueble, 1);
         CitaVisita pasada = reservar(otroInquilino, inmueble, 2);
-        pasada.setInicioVisita(CalendarioVisitas.ahora().minusDays(1));
+        pasada.setInicioVisita(CalendarioVisitas.ahora().minusDays(2));
         citas.saveAndFlush(pasada);
         Inmueble otroInmueble = propiedad(propietario);
         CitaVisita ajena = reservar(otroInquilino, otroInmueble, 0);
@@ -131,7 +131,7 @@ class AlquileresProtegidosTest extends PruebasBackendBase {
 
     @Test
     void visitaCanceladaNoPuedeGenerarNiConfirmarPropuestas() {
-        PropuestaAlquiler propuesta = proponer();
+        PropuestaAlquiler propuesta = propuestaAnteriorALaRegla();
         actuarComo(inquilino);
         visitas.cancelar(elegida.getIdCita());
         assertThatThrownBy(() -> alquileres.aceptar(propuesta.getIdPropuesta())).isInstanceOf(ExcepcionOperacion.class);
@@ -142,13 +142,20 @@ class AlquileresProtegidosTest extends PruebasBackendBase {
     }
 
     @Test
-    void unaVisitaPasadaNoCanceladaTambienPermiteConcretarElAlquiler() {
-        elegida.setInicioVisita(CalendarioVisitas.ahora().minusDays(1));
-        citas.saveAndFlush(elegida);
-        PropuestaAlquiler propuesta = proponer();
+    void unaPropuestaEmitidaAntesDelCambioSigueSiendoAceptableAntesDeLaVisita() {
+        PropuestaAlquiler propuesta = propuestaAnteriorALaRegla();
         actuarComo(inquilino);
         alquileres.aceptar(propuesta.getIdPropuesta());
         assertThat(propuestas.findById(propuesta.getIdPropuesta()).orElseThrow().isAceptada()).isTrue();
+    }
+
+    @Test
+    void unaVisitaSinFechaRegistradaQuedaFueraDeLasPropuestasNuevas() {
+        elegida.setInicioVisita(null);
+        elegida.setFechaHoraVisita("Sábado por la tarde");
+        citas.saveAndFlush(elegida);
+        assertThatThrownBy(this::proponer).isInstanceOf(ExcepcionOperacion.class).hasMessageContaining("fecha registrada");
+        assertThat(propuestas.count()).isZero();
     }
 
     @Test
@@ -193,6 +200,13 @@ class AlquileresProtegidosTest extends PruebasBackendBase {
     private PropuestaAlquiler proponer() {
         actuarComo(propietario);
         return alquileres.proponer(elegida.getIdCita(), inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getVersion());
+    }
+
+    private PropuestaAlquiler propuestaAnteriorALaRegla() {
+        var propuesta = proponer();
+        elegida.setInicioVisita(CalendarioVisitas.ahora().plusDays(1));
+        elegida = citas.saveAndFlush(elegida);
+        return propuesta;
     }
 
     private CitaVisita reservar(Usuario persona, Inmueble propiedad, int semana) {

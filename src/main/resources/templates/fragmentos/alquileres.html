@@ -1,7 +1,7 @@
 <section th:fragment="propuestas(enviadas)" id="propuestas-alquiler" class="mt-4 mb-4" aria-labelledby="titulo-propuestas">
     <h2 id="titulo-propuestas" class="h5" th:text="${enviadas ? 'Propuestas y alquileres confirmados' : 'Tus propuestas de alquiler'}"></h2>
     <p class="text-body-secondary" th:text="${enviadas ?
-       'Envía una propuesta desde una visita no cancelada. El alquiler se concreta cuando el inquilino acepta los importes.' :
+       'Puedes enviar una propuesta desde la hora de inicio de una visita confirmada. El alquiler se concreta cuando el inquilino acepta los importes.' :
        'Revisa el precio y la garantía que propone el propietario. Tu respuesta queda guardada para ambas partes.'}"></p>
     <p th:if="${#lists.isEmpty(propuestasAlquiler)}" class="estado-vacio"
        th:text="${enviadas ? 'Todavía no has enviado propuestas de alquiler.' : 'Todavía no has recibido propuestas de alquiler.'}"></p>

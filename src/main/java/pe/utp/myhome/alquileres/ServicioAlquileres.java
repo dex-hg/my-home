@@ -62,6 +62,10 @@ public class ServicioAlquileres {
             throw ExcepcionOperacion.conflicto("El anuncio cambió. Actualiza la agenda y revisa sus importes.");
         }
         CitaVisita cita = exigirCitaElegible(idCita, inmueble);
+        var ahora = CalendarioVisitas.ahora();
+        if (!cita.permiteProponer(ahora)) {
+            throw ExcepcionOperacion.conflicto("Puedes enviar la propuesta desde el inicio de una visita con fecha registrada.");
+        }
         Usuario inquilino = exigirCuentaActiva(cita.getIdInquilino());
         if (propietario.getIdUsuario().equals(inquilino.getIdUsuario())) { throw ExcepcionOperacion.prohibido(); }
         if (inmueble.getPrecioMensualSoles() == null || inmueble.getPrecioMensualSoles().signum() <= 0
@@ -69,7 +73,7 @@ public class ServicioAlquileres {
             throw ExcepcionOperacion.conflicto("El anuncio debe tener un precio y una garantía válidos antes de proponer el alquiler.");
         }
         PropuestaAlquiler propuesta = propuestas.saveAndFlush(
-                new PropuestaAlquiler(inmueble, idCita, propietario, inquilino, CalendarioVisitas.ahora()));
+                new PropuestaAlquiler(inmueble, idCita, propietario, inquilino, ahora));
         notificaciones.registrar(inquilino.getIdUsuario(), TipoNotificacion.PROPUESTA_RECIBIDA, propuesta.getIdPropuesta(),
                 propietario.getNombreCompleto() + " te ha propuesto el alquiler de " + propuesta.getTituloInmueble()
                         + ". Revisa los importes y responde.");
@@ -155,8 +159,7 @@ public class ServicioAlquileres {
 
     private CitaVisita exigirCitaElegible(Long idCita, Inmueble inmueble) {
         CitaVisita cita = citas.findById(idCita).orElseThrow(ExcepcionOperacion::noEncontrado);
-        if (!inmueble.getIdInmueble().equals(cita.getIdInmueble()) || cita.getIdInquilino() == null
-                || !CitaVisita.CONFIRMADA.equals(cita.getEstadoCita())) {
+        if (!inmueble.getIdInmueble().equals(cita.getIdInmueble()) || !cita.tieneVisitanteConfirmado()) {
             throw ExcepcionOperacion.conflicto("La propuesta necesita una visita registrada y no cancelada de ese inquilino.");
         }
         return cita;

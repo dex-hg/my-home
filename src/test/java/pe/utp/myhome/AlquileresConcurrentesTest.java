@@ -36,14 +36,14 @@ class AlquileresConcurrentesTest extends PruebasBackendBase {
         inquilino = cuenta("Inquilino", "INQUILINO");
         inmueble = propiedad(propietario);
         actuarComo(inquilino);
-        elegida = visitas.reservar(datos(0));
+        elegida = iniciarVisita(visitas.reservar(datos(0)));
     }
 
     @Test
     void propuestasSimultaneasDejanUnaSolaPendiente() throws Exception {
         Usuario otro = cuenta("Otro inquilino", "INQUILINO");
         actuarComo(otro);
-        CitaVisita segunda = visitas.reservar(datos(1));
+        CitaVisita segunda = iniciarVisita(visitas.reservar(datos(1)));
         List<Boolean> resultados = competir(
                 comoCuenta(propietario, () -> alquileres.proponer(elegida.getIdCita(), inmueble.getVersion())),
                 comoCuenta(propietario, () -> alquileres.proponer(segunda.getIdCita(), inmueble.getVersion())));

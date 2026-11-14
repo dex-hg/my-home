@@ -36,7 +36,7 @@ class NotificacionesWebTest extends PruebasBackendBase {
         ajeno = cuenta("Usuario ajeno", "INQUILINO");
         inmueble = propiedad(propietario);
         actuarComo(inquilino);
-        var cita = visitas.reservar(datos(0));
+        var cita = iniciarVisita(visitas.reservar(datos(0)));
         notificaciones.deleteAll(); // El aviso inicial de reserva se verifica en AvisosActividadWebTest.
         actuarComo(propietario);
         propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion());

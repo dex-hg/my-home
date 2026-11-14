@@ -35,7 +35,26 @@ class AlquileresWebTest extends PruebasBackendBase {
         actuarComo(inquilino);
         String turno = CalendarioVisitas.ahora().with(TemporalAdjusters.next(DayOfWeek.SATURDAY))
                 .withHour(10).withMinute(30).withSecond(0).withNano(0).toString();
-        cita = visitas.reservar(new DatosReserva(inmueble.getIdInmueble(), "999111222", turno, "No", "No", 0, "No", 0));
+        cita = iniciarVisita(visitas.reservar(new DatosReserva(inmueble.getIdInmueble(), "999111222", turno, "No", "No", 0, "No", 0)));
+    }
+
+    @Test
+    void laAgendaYElServidorEsperanHastaElInicioDeLaVisita() throws Exception {
+        var inicio = CalendarioVisitas.ahora().with(TemporalAdjusters.next(DayOfWeek.SATURDAY))
+                .withHour(15).withMinute(30).withSecond(0).withNano(0);
+        cita.setInicioVisita(inicio);
+        cita = citas.saveAndFlush(cita);
+        assertThat(cita.permiteProponer(inicio.minusNanos(1))).isFalse();
+        assertThat(cita.permiteProponer(inicio.withOffsetSameInstant(java.time.ZoneOffset.UTC))).isTrue();
+        assertThat(cita.permiteProponer(inicio.plusNanos(1))).isTrue();
+        assertThat(pagina("agenda", propietario)).contains("Podrás proponer el alquiler desde el inicio", "15:30")
+                .doesNotContain("Enviar propuesta al inquilino");
+        navegador.perform(post("/alquileres/proponer").with(como(propietario)).header("Origin", "http://localhost")
+                        .param("idCita", cita.getIdCita().toString()).param("versionInmueble", inmueble.getVersion().toString()))
+                .andExpect(status().isConflict());
+        assertThat(propuestas.count()).isZero();
+        iniciarVisita(cita);
+        assertThat(pagina("agenda", propietario)).contains("Enviar propuesta al inquilino");
     }
 
     @Test
