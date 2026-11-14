@@ -15,6 +15,7 @@
                 <a href="#contacto">Contacto</a>
                 <a href="#apariencia">Apariencia</a>
                 <a href="#seguridad">Seguridad</a>
+                <a href="#avisos-correo">Avisos por correo</a>
             </nav>
         </aside>
         <div class="cuenta-secciones">
@@ -59,8 +60,11 @@
                 </div>
             </section>
             <section id="seguridad" class="cuenta-seccion superficie" aria-labelledby="titulo-clave">
-                <header><h2 id="titulo-clave">Seguridad</h2><p>Cambia tu contraseña usando la actual. Al guardarla tendrás que iniciar sesión de nuevo.</p></header>
-                <form class="formulario-vertical" method="post" th:action="@{/cuenta/contrasena}">
+                <header><h2 id="titulo-clave">Seguridad</h2></header>
+                <th:block th:replace="~{fragmentos/seguridad-correo :: contenido}"></th:block>
+                <details class="cuenta-opcion-seguridad">
+                    <summary>Cambiar contraseña</summary>
+                <form class="formulario-vertical mt-3" method="post" th:action="@{/cuenta/contrasena}">
                     <div class="cuenta-campo">
                         <label for="claveActual" class="form-label">Contraseña actual</label>
                         <input type="password" class="form-control" id="claveActual" name="actual" required autocomplete="current-password" maxlength="72">
@@ -79,7 +83,9 @@
                     <p class="cuenta-aviso">Las sesiones anteriores dejarán de tener acceso después del cambio.</p>
                     <div><button type="submit" class="btn btn-primary">Actualizar contraseña</button></div>
                 </form>
+                </details>
             </section>
+            <th:block th:replace="~{fragmentos/avisos-correo :: contenido}"></th:block>
         </div>
     </div>
 </div>

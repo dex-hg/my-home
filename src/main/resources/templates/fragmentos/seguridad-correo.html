@@ -1,0 +1,37 @@
+<div th:fragment="contenido" class="d-grid gap-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="fw-semibold text-break" th:text="${usuarioActual.correo}"></span>
+        <span class="badge" th:classappend="${usuarioActual.correoVerificado ? 'text-bg-success' : 'text-bg-secondary'}"
+              th:text="${usuarioActual.correoVerificado ? 'Correo confirmado' : 'Correo por confirmar'}"></span>
+    </div>
+    <details th:unless="${usuarioActual.correoVerificado}" class="cuenta-opcion-seguridad">
+        <summary>Confirmar correo</summary>
+        <div th:replace="~{fragmentos/seguridad-correo :: formulario('verificar','Enviar código')}"></div>
+    </details>
+    <div>
+        <h3 class="h6 mb-1">Verificación en dos pasos por correo</h3>
+        <p class="cuenta-aviso" th:text="${usuarioActual.dosPasos ? 'Activada. Al iniciar sesión también necesitarás un código de tu correo.' : 'Desactivada. Puedes activarla después de confirmar tu correo.'}"></p>
+    </div>
+    <details th:if="${usuarioActual.correoVerificado}" class="cuenta-opcion-seguridad">
+        <summary th:text="${usuarioActual.dosPasos ? 'Desactivar los dos pasos' : 'Activar los dos pasos'}"></summary>
+        <div th:replace="~{fragmentos/seguridad-correo :: formulario(${usuarioActual.dosPasos ? 'desactivar' : 'activar'}, 'Enviar código')}"></div>
+    </details>
+    <details class="cuenta-opcion-seguridad">
+        <summary>Cambiar correo</summary>
+        <div th:replace="~{fragmentos/seguridad-correo :: formulario('cambiar','Iniciar cambio')}"></div>
+    </details>
+</div>
+
+<form th:fragment="formulario(accion, boton)" class="formulario-vertical mt-3" method="post" th:action="@{/cuenta/seguridad/codigo/iniciar}">
+    <input type="hidden" name="accion" th:value="${accion}">
+    <div th:if="${accion == 'cambiar'}" class="cuenta-campo">
+        <label for="nuevoCorreoCuenta" class="form-label">Nuevo correo</label>
+        <input id="nuevoCorreoCuenta" name="nuevoCorreo" type="email" class="form-control" autocomplete="email" maxlength="120" required>
+        <p class="form-text mb-0" th:text="${usuarioActual.dosPasos ? 'Confirma primero el correo actual y luego la nueva dirección.' : 'Confirma la nueva dirección antes de usarla para ingresar.'}"></p>
+    </div>
+    <div class="cuenta-campo">
+        <label th:for="|actual-${accion}|" class="form-label">Contraseña actual</label>
+        <input th:id="|actual-${accion}|" name="actual" type="password" class="form-control" autocomplete="current-password" maxlength="72" required>
+    </div>
+    <div><button type="submit" class="btn btn-outline-primary" th:text="${boton}"></button></div>
+</form>

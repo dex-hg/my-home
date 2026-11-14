@@ -45,8 +45,9 @@ public class ConfiguracionSeguridad {
                 .authorizeHttpRequests(permisos -> permisos
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/sesion/csrf", "/css/**", "/js/**",
-                                "/images/**", "/webjars/**", "/datos/limite-sjl.geojson", "/favicon.ico", "/activar-acceso").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/registro", "/login", "/activar-acceso").permitAll()
+                                "/images/**", "/webjars/**", "/datos/limite-sjl.geojson", "/favicon.ico", "/activar-acceso",
+                                "/login/codigo", "/notificaciones/enlace").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/registro", "/login", "/activar-acceso", "/login/codigo", "/login/codigo/reenviar").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/inmuebles/*/fotos/*").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/inmuebles/*/fotos/*").permitAll()
@@ -60,7 +61,8 @@ public class ConfiguracionSeguridad {
                         .requestMatchers(HttpMethod.POST, "/alquileres/aceptar", "/alquileres/rechazar").authenticated()
                         .requestMatchers(HttpMethod.POST, "/notificaciones/abrir", "/notificaciones/leer", "/notificaciones/leer-todas").authenticated()
                         .requestMatchers(HttpMethod.POST, "/visitas/agendar", "/visitas/cancelar", "/resenas/publicar").authenticated()
-                        .requestMatchers("/logout", "/cuenta/contrasena", "/cuenta/contacto").authenticated()
+                        .requestMatchers("/logout", "/cuenta/contrasena", "/cuenta/contacto", "/cuenta/seguridad/codigo",
+                                "/cuenta/seguridad/codigo/iniciar", "/cuenta/seguridad/codigo/reenviar", "/cuenta/avisos-correo").authenticated()
                         .anyRequest().denyAll())
                 .addFilterAfter(cargas, AuthorizationFilter.class)
                 .exceptionHandling(configuracion -> configuracion

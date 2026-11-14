@@ -33,11 +33,14 @@
 .cuenta-acciones { display: flex; flex-wrap: wrap; gap: .5rem; }
 .cuenta-claves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .cuenta-aviso { color: var(--texto-secundario); font-size: .85rem; margin: 0; }
+.cuenta-opcion-seguridad { border-block-start: 1px solid var(--borde); padding-block: .75rem; }
+.cuenta-opcion-seguridad:last-child { margin-block-start: .25rem; }
+.cuenta-opcion-seguridad summary { color: var(--verde); font-weight: 600; cursor: pointer; }
 @media (max-width: 767.98px) {
     .cuenta-disposicion { grid-template-columns: minmax(0, 1fr); }
     .cuenta-lateral { position: static; }
     .cuenta-identidad { display: none; }
-    .cuenta-menu { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; padding: 0 0 1rem; border-bottom: 1px solid var(--borde); }
+    .cuenta-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; padding: 0 0 1rem; border-bottom: 1px solid var(--borde); }
     .cuenta-menu a { padding: .5rem .25rem; font-size: .8rem; text-align: center; }
 }
 @media (max-width: 479.98px) {

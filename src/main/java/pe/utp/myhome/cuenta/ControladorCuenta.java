@@ -11,10 +11,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
-import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindException;
@@ -27,22 +24,29 @@ import pe.utp.myhome.compartido.FormulariosWeb;
 import pe.utp.myhome.compartido.Validaciones;
 import pe.utp.myhome.seguridad.LimiteAcceso;
 import pe.utp.myhome.seguridad.ServicioSesion;
+import static pe.utp.myhome.cuenta.ControladorIngresoCorreo.*;
+import static pe.utp.myhome.cuenta.EntregaCodigoCorreo.ERROR_ENVIO;
 
 @Controller
 public class ControladorCuenta {
     private final ServicioCuenta cuentas;
     private final AuthenticationManager autenticador;
-    private final SecurityContextRepository contexto;
+    private final AccesoWeb acceso;
+    private final ServicioIngresoCorreo ingreso;
+    private final EntregaCodigoCorreo correoTransaccional;
     private final ServicioSesion sesiones;
     private final LimiteAcceso limite;
 
     public ControladorCuenta(ServicioCuenta cuentas, AuthenticationManager autenticador,
-                            SecurityContextRepository contexto, ServicioSesion sesiones, LimiteAcceso limite) {
+                            AccesoWeb acceso, ServicioSesion sesiones, LimiteAcceso limite,
+                            ServicioIngresoCorreo ingreso, EntregaCodigoCorreo correoTransaccional) {
         this.cuentas = cuentas;
         this.autenticador = autenticador;
-        this.contexto = contexto;
+        this.acceso = acceso;
         this.sesiones = sesiones;
         this.limite = limite;
+        this.ingreso = ingreso;
+        this.correoTransaccional = correoTransaccional;
     }
 
     @PostMapping("/registro")
@@ -75,25 +79,25 @@ public class ControladorCuenta {
             if (!pagina) { throw excepcion; }
             return devolverRegistro(datos, regreso, redireccion, "El correo o DNI ya se encuentra registrado.");
         }
-        autenticar(datos.correo(), datos.contrasena(), solicitud, respuesta);
-        return destino(regreso);
+        return continuar(autenticar(datos.correo(), datos.contrasena()), regreso, null, solicitud, respuesta, redireccion);
     }
 
     @PostMapping("/login")
     public String ingresar(@RequestParam String correo, @RequestParam("password") String contrasena,
-                           @RequestParam(required = false) String regreso, HttpServletRequest solicitud,
+                           @RequestParam(required = false) String regreso, @RequestParam(required = false) Long aviso,
+                           HttpServletRequest solicitud,
                            HttpServletResponse respuesta, RedirectAttributes redireccion) {
         boolean pagina = FormulariosWeb.solicitaPagina(solicitud);
         try {
             limite.comprobar(solicitud.getRemoteAddr());
             Validaciones.contrasena(contrasena);
-            autenticar(correo, contrasena, solicitud, respuesta);
-            return destino(regreso);
+            var identidad = autenticar(correo, contrasena);
+            return continuar(identidad, regreso, aviso, solicitud, respuesta, redireccion);
         } catch (AuthenticationException excepcion) {
-            return devolverAcceso(pagina ? correo : null, regreso, redireccion, "Credenciales incorrectas.");
+            return devolverAcceso(pagina ? correo : null, regreso, aviso, redireccion, "Credenciales incorrectas.");
         } catch (ExcepcionOperacion excepcion) {
             if (!pagina) { throw excepcion; }
-            return devolverAcceso(correo, regreso, redireccion, excepcion.getMessage());
+            return devolverAcceso(correo, regreso, aviso, redireccion, excepcion.getMessage());
         }
     }
 
@@ -109,17 +113,26 @@ public class ControladorCuenta {
         return "redirect:/?vista=inicio";
     }
 
-    private void autenticar(String correo, String contrasena, HttpServletRequest solicitud,
-                            HttpServletResponse respuesta) {
-        Authentication identidad = autenticador.authenticate(
+    private Authentication autenticar(String correo, String contrasena) {
+        return autenticador.authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated(Validaciones.correo(correo), contrasena));
-        new ChangeSessionIdAuthenticationStrategy().onAuthentication(identidad, solicitud, respuesta);
-        var nuevoContexto = SecurityContextHolder.createEmptyContext();
-        nuevoContexto.setAuthentication(identidad);
-        SecurityContextHolder.setContext(nuevoContexto);
-        solicitud.getSession().removeAttribute("usuarioActual");
-        solicitud.getSession().removeAttribute("idsCitasSesion");
-        contexto.saveContext(nuevoContexto, solicitud, respuesta);
+    }
+
+    private String continuar(Authentication identidad, String regreso, Long aviso, HttpServletRequest solicitud,
+                             HttpServletResponse respuesta, RedirectAttributes redireccion) {
+        String destino = aviso != null && aviso > 0 ? "/notificaciones/enlace?id=" + aviso : RutasCatalogo.validarRegreso(regreso);
+        var anterior = pendiente(solicitud);
+        var inicio = ingreso.iniciar(identidad, anterior == null ? null : anterior.id());
+        if (!inicio.requiereCodigo()) {
+            acceso.abrir(identidad, solicitud, respuesta);
+            return "redirect:" + (destino == null ? sesiones.destinoInicial() : destino);
+        }
+        var emision = inicio.emision();
+        if (emision == null) { return PANTALLA; }
+        new SecurityContextLogoutHandler().logout(solicitud, respuesta, identidad);
+        solicitud.getSession().setAttribute(INGRESO, new Pendiente(emision.id(), destino));
+        if (!correoTransaccional.entregar(emision)) { redireccion.addFlashAttribute("mensajeError", ERROR_ENVIO); }
+        return PANTALLA;
     }
 
     private String devolverRegistro(DatosRegistro datos, String regreso, RedirectAttributes redireccion, String mensaje) {
@@ -134,9 +147,10 @@ public class ControladorCuenta {
         return "redirect:/?vista=registro";
     }
 
-    private String devolverAcceso(String correo, String regreso, RedirectAttributes redireccion, String mensaje) {
+    private String devolverAcceso(String correo, String regreso, Long aviso, RedirectAttributes redireccion, String mensaje) {
         redireccion.addAttribute("err", mensaje);
         conservarRegreso(regreso, redireccion);
+        if (aviso != null && aviso > 0) { redireccion.addAttribute("aviso", aviso); }
         if (correo != null && correo.length() <= 120) {
             redireccion.addFlashAttribute("correoPrevio", correo);
         }
@@ -148,9 +162,4 @@ public class ControladorCuenta {
         if (seguro != null) { redireccion.addAttribute("regreso", seguro); }
     }
 
-    private String destino(String regreso) {
-        String seguro = RutasCatalogo.validarRegreso(regreso);
-        if (seguro != null) { return "redirect:" + seguro; }
-        return "redirect:" + sesiones.destinoInicial();
-    }
 }
