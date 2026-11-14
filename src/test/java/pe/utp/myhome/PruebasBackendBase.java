@@ -42,6 +42,8 @@ import pe.utp.myhome.inmuebles.RepositorioHistorialAnuncios;
 import pe.utp.myhome.resenas.RepositorioAcreditaciones;
 import pe.utp.myhome.resenas.RepositorioResenas;
 import pe.utp.myhome.seguridad.UsuarioAutenticado;
+import pe.utp.myhome.visitas.CalendarioVisitas;
+import pe.utp.myhome.visitas.CitaVisita;
 import pe.utp.myhome.visitas.RepositorioCitas;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
@@ -112,6 +114,8 @@ public abstract class PruebasBackendBase {
         consultas.update("DELETE FROM invitaciones_administrativas");
         resenas.deleteAll();
         citas.deleteAll();
+        consultas.update("DELETE FROM franjas_visita");
+        consultas.update("DELETE FROM disponibilidad_visitas");
         inmuebles.deleteAll();
         consultas.update("DELETE FROM fotos_inmueble");
         consultas.update("DELETE FROM sustentos_inmueble");
@@ -152,6 +156,11 @@ public abstract class PruebasBackendBase {
         usuario.setIdRol(roles.buscarIdentificador(rol));
         usuario.setContrasenaHash(codificador.encode(CLAVE));
         return usuarios.saveAndFlush(usuario);
+    }
+
+    protected CitaVisita iniciarVisita(CitaVisita cita) {
+        cita.setInicioVisita(CalendarioVisitas.ahora().minusDays(1));
+        return citas.saveAndFlush(cita);
     }
 
     protected Inmueble propiedad(Usuario propietario) {

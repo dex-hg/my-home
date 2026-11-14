@@ -1,6 +1,8 @@
 package pe.utp.myhome;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.util.UUID;
@@ -29,8 +31,10 @@ class MigracionesPostgresqlTest {
         var validacion = Flyway.configure().dataSource(url, "auditor_pruebas", "")
                 .target(MigrationVersion.fromVersion("4")).load();
         assertThat(validacion.migrate().migrationsExecuted).isEqualTo(1);
+        var antesDeDisponibilidad = Flyway.configure().dataSource(url, "auditor_pruebas", "")
+                .target(MigrationVersion.fromVersion("11")).load();
+        assertThat(antesDeDisponibilidad.migrate().migrationsExecuted).isEqualTo(7);
         Flyway migrador = migrador(url);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(7);
         try (Connection conexion = conexion(url)) {
             assertThat(numero(conexion, "SELECT count(*) FROM usuarios")).isEqualTo(4);
             assertThat(numero(conexion, "SELECT count(*) FROM inmuebles")).isEqualTo(1);
@@ -69,6 +73,7 @@ class MigracionesPostgresqlTest {
                     .isEqualTo("bigint");
             assertThat(numero(conexion, "SELECT nextval(pg_get_serial_sequence('usuarios','id_usuario'))")).isGreaterThan(104);
             String huella = huella(conexion);
+            ensayarDisponibilidad(conexion, migrador);
             migrador.validate();
             assertThat(migrador.migrate().migrationsExecuted).isZero();
             assertThat(huella(conexion)).isEqualTo(huella);
@@ -110,7 +115,7 @@ class MigracionesPostgresqlTest {
                     """);
         }
         Flyway migrador = migrador(url);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(5);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(6);
         try (Connection conexion = conexion(url)) {
             assertThat(numero(conexion, "SELECT count(*) FROM notificaciones")).isEqualTo(1);
             assertThat(numero(conexion, "SELECT id_destinatario FROM notificaciones")).isEqualTo(101);
@@ -122,6 +127,46 @@ class MigracionesPostgresqlTest {
             assertThat(migrador.migrate().migrationsExecuted).isZero();
             assertThat(numero(conexion, "SELECT count(*) FROM notificaciones")).isEqualTo(1);
         }
+    }
+
+    private void ensayarDisponibilidad(Connection conexion, Flyway migrador) throws Exception {
+        try (var sentencia = conexion.createStatement()) {
+            sentencia.execute("""
+                    INSERT INTO inmuebles(id_inmueble,id_propietario,titulo,zona_sjl,direccion_referencia,precio_mensual_soles,
+                        garantia_soles,area_m2,habitaciones,propietario_nombre,tipo_acreditacion,codigo_documento,sello_verificacion,
+                        perfil_familiar,cantidad_max_hijos,especie_permitida,cantidad_max_mascotas,regla_areas_comunes)
+                    SELECT 202,id_propietario,'Otro inmueble del propietario',zona_sjl,direccion_referencia,precio_mensual_soles,
+                        garantia_soles,area_m2,habitaciones,propietario_nombre,tipo_acreditacion,codigo_documento,sello_verificacion,
+                        perfil_familiar,cantidad_max_hijos,especie_permitida,cantidad_max_mascotas,regla_areas_comunes
+                    FROM inmuebles WHERE id_inmueble=201
+                    """);
+            sentencia.execute("""
+                    INSERT INTO citas_visita(id_cita,id_inmueble,id_inquilino,estado_cita,inicio_visita,titulo_inmueble,
+                        nombre_inquilino,dni_inquilino,telefono_inquilino,detalle_mascota_inquilino)
+                    SELECT fila.cita,fila.inmueble,fila.visitante,fila.estado,fila.inicio,i.titulo,
+                        u.nombre_completo,u.dni,u.telefono,'Sin mascotas'
+                    FROM (VALUES (302,201,101,'CONFIRMADA',CURRENT_DATE + INTERVAL '20 days 10 hours'),
+                           (303,202,104,'CONFIRMADA',CURRENT_DATE + INTERVAL '20 days 10 hours 30 minutes'),
+                           (304,202,104,'CONFIRMADA',CURRENT_DATE + INTERVAL '20 days 11 hours 15 minutes'),
+                           (305,201,101,'CANCELADA',CURRENT_DATE + INTERVAL '20 days 10 hours 15 minutes'))
+                        AS fila(cita,inmueble,visitante,estado,inicio)
+                    JOIN usuarios u ON u.id_usuario=fila.visitante JOIN inmuebles i ON i.id_inmueble=fila.inmueble
+                    """);
+            try (var hallazgos = sentencia.executeQuery(Files.readString(Path.of("db/auditar_solapamientos_visitas.sql")))) {
+                assertThat(hallazgos.next()).isTrue();
+                assertThat(hallazgos.getLong("id_primera")).isEqualTo(302);
+                assertThat(hallazgos.getLong("id_segunda")).isEqualTo(303);
+                assertThat(hallazgos.getBoolean("mismo_propietario")).isTrue();
+                assertThat(hallazgos.getBoolean("hay_visita_futura")).isTrue();
+                assertThat(hallazgos.next()).isFalse();
+            }
+        }
+        String citasAntes = texto(conexion, "SELECT md5(string_agg(row_to_json(c)::text, '' ORDER BY id_cita)) FROM citas_visita c");
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(numero(conexion, "SELECT count(*) FROM disponibilidad_visitas")).isZero();
+        assertThat(numero(conexion, "SELECT count(*) FROM franjas_visita")).isZero();
+        assertThat(texto(conexion, "SELECT md5(string_agg(row_to_json(c)::text, '' ORDER BY id_cita)) FROM citas_visita c"))
+                .isEqualTo(citasAntes);
     }
 
     private Flyway migrador(String url) {
