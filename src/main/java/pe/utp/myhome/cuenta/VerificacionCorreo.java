@@ -17,7 +17,11 @@ class VerificacionCorreo {
         INGRESO("Completa tu inicio de sesión"), VERIFICAR_CORREO("Confirma tu correo"), ACTIVAR("Activa la verificación en dos pasos"),
         DESACTIVAR("Confirma la desactivación de los dos pasos"), AUTORIZAR_CAMBIO("Autoriza el cambio de correo"),
         CAMBIAR_CORREO("Confirma tu nuevo correo"), INVITAR("Confirma la invitación administrativa"),
-        REVOCAR("Confirma la revocación de una invitación");
+        REVOCAR("Confirma la revocación de una invitación"),
+        CONCEDER_ADMIN("Confirma la concesión de acceso administrativo"),
+        DESINVITAR("Confirma el retiro de acceso administrativo"),
+        VETAR_CUENTA("Confirma el veto de la cuenta"),
+        LEVANTAR_VETO("Confirma el levantamiento del veto");
 
         private final String asunto;
         Finalidad(String asunto) { this.asunto = asunto; }
@@ -75,7 +79,7 @@ class VerificacionCorreo {
     int descontarIntento() { return --intentos; }
     boolean correspondeA(Usuario usuario, Finalidad accion) {
         return idUsuario.equals(usuario.getIdUsuario()) && versionAcceso == usuario.getVersionAcceso()
-                && finalidad == accion && "ACTIVO".equals(usuario.getEstadoCuenta())
+                && finalidad == accion && usuario.accesoDisponible(OffsetDateTime.now())
                 && (accion == Finalidad.CAMBIAR_CORREO || Objects.equals(destino, usuario.getCorreo()));
     }
 

@@ -12,9 +12,15 @@
                 <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#escudo"></use></svg>
                 <span>Contratos y reseñas<small>Acreditación y moderación</small></span>
             </a>
-            <a href="/?vista=admin&amp;seccion=accesos" th:attr="aria-current=${seccionAdmin == 'accesos' ? 'page' : null}">
+            <a th:if="${usuarioActual.administradorPrincipal}" href="/?vista=admin&amp;seccion=accesos"
+               th:attr="aria-current=${seccionAdmin == 'accesos' ? 'page' : null}">
                 <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#persona"></use></svg>
                 <span>Administradores<small>Equipo y accesos</small></span>
+            </a>
+            <a th:if="${usuarioActual.administradorPrincipal}" href="/?vista=admin&amp;seccion=cuentas"
+               th:attr="aria-current=${seccionAdmin == 'cuentas' ? 'page' : null}">
+                <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#escudo"></use></svg>
+                <span>Cuentas y vetos<small>Permisos e historial</small></span>
             </a>
         </nav>
         <div class="administracion-ayuda">
@@ -26,9 +32,15 @@
         <header class="encabezado-pagina administracion-encabezado">
             <div>
                 <h1 class="titulo-editorial titulo-pagina">Panel de administración</h1>
-                <p th:text="${seccionAdmin == 'anuncios' ? 'Gestiona los anuncios y atiende las publicaciones pendientes.' : (seccionAdmin == 'contratos' ? 'Acredita contratos y revisa las opiniones publicadas.' : 'Administra los accesos del equipo de My Home.')}"></p>
+                <th:block th:switch="${seccionAdmin}">
+                    <p th:case="'anuncios'">Gestiona los anuncios y atiende las publicaciones pendientes.</p>
+                    <p th:case="'contratos'">Acredita contratos y revisa las opiniones publicadas.</p>
+                </th:block>
             </div>
-            <span class="administracion-identidad"><svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#escudo"></use></svg> Acceso administrativo</span>
+            <span class="administracion-identidad">
+                <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#escudo"></use></svg>
+                <span th:text="${usuarioActual.administradorPrincipal ? 'Nivel principal' : 'Nivel operativo'}"></span>
+            </span>
         </header>
         <section th:if="${seccionAdmin == 'anuncios'}" class="administracion-indicadores" aria-label="Resumen de anuncios">
             <a href="/?vista=admin&amp;estado=pendientes"><span>Por revisar</span><strong th:text="${totalPendientes}"></strong><small>Abrir pendientes <span aria-hidden="true">→</span></small></a>
@@ -44,6 +56,9 @@
             </th:block>
             <th:block th:if="${seccionAdmin == 'accesos'}">
                 <section th:replace="~{fragmentos/admin-accesos :: contenido}"></section>
+            </th:block>
+            <th:block th:if="${seccionAdmin == 'cuentas'}">
+                <section th:replace="~{fragmentos/admin-cuentas :: contenido}"></section>
             </th:block>
         </div>
     </div>

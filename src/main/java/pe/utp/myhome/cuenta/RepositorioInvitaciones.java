@@ -19,6 +19,9 @@ public interface RepositorioInvitaciones extends JpaRepository<InvitacionAdminis
     @Query("select i from InvitacionAdministrativa i where i.hashToken = :hash")
     Optional<InvitacionAdministrativa> buscarBloqueada(@Param("hash") String hash);
 
+    @Query("select i.idCreador from InvitacionAdministrativa i where i.hashToken = :hash")
+    Optional<Long> buscarCreadorPorHuella(@Param("hash") String hash);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select i from InvitacionAdministrativa i where i.idInvitacion = :id")
     Optional<InvitacionAdministrativa> buscarBloqueadaPorId(@Param("id") Long identificador);
@@ -29,6 +32,13 @@ public interface RepositorioInvitaciones extends JpaRepository<InvitacionAdminis
              where i.correo = :correo and i.usadaEn is null and i.revocadaEn is null
             """)
     int revocarPendientes(@Param("correo") String correo, @Param("ahora") OffsetDateTime ahora);
+
+    @Modifying
+    @Query("""
+            update InvitacionAdministrativa i set i.revocadaEn = :ahora
+             where i.idCreador = :cuenta and i.usadaEn is null and i.revocadaEn is null and i.venceEn > :ahora
+            """)
+    void revocarDelCreador(@Param("cuenta") Long cuenta, @Param("ahora") OffsetDateTime ahora);
 
     @Query("select i from InvitacionAdministrativa i where i.hashToken = :hash")
     Optional<InvitacionAdministrativa> buscarPorHuella(@Param("hash") String hashToken);

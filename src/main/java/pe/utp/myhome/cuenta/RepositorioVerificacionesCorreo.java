@@ -22,4 +22,7 @@ interface RepositorioVerificacionesCorreo extends JpaRepository<VerificacionCorr
     @Query("delete from VerificacionCorreo v where v.idUsuario = :cuenta and v.limiteEn <= :ahora")
     void borrarVencidas(@Param("cuenta") Long cuenta, @Param("ahora") OffsetDateTime ahora);
 
+    @Modifying
+    @Query("delete from VerificacionCorreo v where v.idUsuario = :cuenta")
+    void invalidarDeCuenta(@Param("cuenta") Long cuenta);
 }

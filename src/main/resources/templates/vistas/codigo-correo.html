@@ -1,6 +1,7 @@
-<div th:fragment="contenido" th:if="${vistaActiva == 'codigo-ingreso' or vistaActiva == 'codigo-seguridad' or vistaActiva == 'codigo-invitacion'}"
+<div th:fragment="contenido" th:if="${vistaActiva == 'codigo-ingreso' or vistaActiva == 'codigo-seguridad' or vistaActiva == 'codigo-invitacion' or vistaActiva == 'codigo-cuentas'}"
      class="marco pagina" th:with="ingreso=${vistaActiva == 'codigo-ingreso'}, invitacion=${vistaActiva == 'codigo-invitacion'},
-         ruta=${ingreso ? '/login/codigo' : (invitacion ? '/admin/invitaciones/codigo' : '/cuenta/seguridad/codigo')}">
+         gestion=${vistaActiva == 'codigo-cuentas'},
+         ruta=${ingreso ? '/login/codigo' : (invitacion ? '/admin/invitaciones/codigo' : (gestion ? '/admin/cuentas/codigo' : '/cuenta/seguridad/codigo'))}">
     <div class="activacion superficie">
         <h1 class="titulo-editorial" th:text="${ingreso ? 'Verificación en dos pasos por correo' : codigoPendiente.asunto()}"></h1>
         <p th:if="${ingreso}" class="text-body-secondary">Escribe el código que enviamos al correo de tu cuenta.</p>
@@ -9,6 +10,7 @@
             <span th:if="${codigoPendiente.objetivo() != null}">Solicitud para <strong th:text="${codigoPendiente.objetivo()}"></strong>.</span>
         </p>
         <form class="formulario-vertical mb-3" method="post" th:action="@{${ruta}}">
+            <input th:if="${gestion}" type="hidden" name="intento" th:value="${intentoCuenta}">
             <div>
                 <label for="codigoCorreo" class="form-label">Código de seis dígitos</label>
                 <input id="codigoCorreo" name="codigo" class="form-control" type="text" inputmode="numeric"
@@ -19,9 +21,13 @@
         </form>
         <div class="d-flex flex-wrap gap-2">
             <form method="post" th:action="@{${ruta + '/reenviar'}}">
+                <input th:if="${gestion}" type="hidden" name="intento" th:value="${intentoCuenta}">
                 <button type="submit" class="btn btn-outline-primary">Reenviar código</button>
             </form>
-            <a class="btn btn-outline-secondary" th:href="${ingreso ? '/?vista=login' : (invitacion ? '/?vista=admin&seccion=accesos' : '/?vista=cuenta#seguridad')}">Volver</a>
+            <a th:if="${gestion}" class="btn btn-outline-secondary"
+               th:href="@{/(vista='admin',seccion='cuentas',cuenta=${cuentaConfirmacion})}">Volver</a>
+            <a th:unless="${gestion}" class="btn btn-outline-secondary"
+               th:href="${ingreso ? '/?vista=login' : (invitacion ? '/?vista=admin&seccion=accesos' : '/?vista=cuenta#seguridad')}">Volver</a>
         </div>
     </div>
 </div>

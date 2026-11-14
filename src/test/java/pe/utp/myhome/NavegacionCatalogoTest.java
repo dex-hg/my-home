@@ -26,15 +26,15 @@ class NavegacionCatalogoTest extends PruebasBackendBase {
     }
 
     @Test
-    void unaSesionActivaRetomaLaBusquedaYElAdministradorSaleDeAvisos() throws Exception {
+    void unaSesionActivaRetomaLaBusquedaYElAdministradorPuedeConsultarSusAvisos() throws Exception {
         var usuario = cuenta("Visitante", "INQUILINO");
         String regreso = "/?vista=buscar&zona=Campoy&modo=mapa";
         navegador.perform(get("/?vista=login").param("regreso", regreso).with(como(usuario)))
                 .andExpect(redirectedUrl(regreso));
         navegador.perform(get("/?vista=registro").param("regreso", "https://otro.example/").with(como(usuario)))
                 .andExpect(redirectedUrl("/?vista=buscar"));
-        navegador.perform(get("/?vista=notificaciones").with(como(cuenta("Administrador", "ADMIN"))))
-                .andExpect(redirectedUrl("/?vista=admin"));
+        assertThat(pagina(get("/?vista=notificaciones").with(como(cuenta("Administrador", "ADMIN")))))
+                .contains("Mis avisos", "Notificaciones");
     }
 
     @Test

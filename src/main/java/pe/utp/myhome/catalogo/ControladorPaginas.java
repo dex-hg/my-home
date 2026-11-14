@@ -82,6 +82,7 @@ public class ControladorPaginas {
                          @RequestParam(name = "inmueble", required = false) Long inmuebleObjetivo,
                          @RequestParam(required = false) Long editar,
                          @RequestParam(required = false) String accion,
+                         @RequestParam(name = "cuenta", required = false) Long cuentaAdministrada,
                          @RequestParam(defaultValue = "1") int pagina,
                          @RequestParam(defaultValue = "false") boolean soloNoLeidas,
                          @RequestParam(required = false) String msg,
@@ -95,9 +96,6 @@ public class ControladorPaginas {
             if ("login".equals(vista) && aviso != null && aviso > 0) { return "redirect:/notificaciones/enlace?id=" + aviso; }
             String destinoPendiente = "inicio".equals(vista) ? null : RutasCatalogo.validarRegreso(regreso);
             return "redirect:" + (destinoPendiente == null ? sesiones.destinoInicial() : destinoPendiente);
-        }
-        if (usuario != null && "ADMIN".equals(usuario.getRol()) && "notificaciones".equals(vista)) {
-            return "redirect:" + sesiones.destinoInicial();
         }
         if (Set.of("publicar", "agenda", "miscitas", "admin", "cuenta", "notificaciones", "historial-anuncio",
                 "ubicacion", "archivos", "disponibilidad").contains(vista) && usuario == null) {
@@ -172,7 +170,7 @@ public class ControladorPaginas {
             modelo.addAttribute("soloNoLeidas", soloNoLeidas);
         } else if ("admin".equals(vista)) {
             mesa.preparar(solicitud.getParameter("seccion"), solicitud.getParameter("estado"),
-                    solicitud.getParameter("consulta"), ahora, modelo);
+                    solicitud.getParameter("consulta"), cuentaAdministrada, pagina, modelo);
         } else if ("publicar".equals(vista)) {
             if (editar != null) {
                 Inmueble correccion = inmuebles.cargarParaCorregir(editar);

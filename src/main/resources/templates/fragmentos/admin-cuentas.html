@@ -1,0 +1,112 @@
+<section th:fragment="contenido" aria-labelledby="titulo-cuentas" th:with="cuenta=${gestionCuentas.cuenta()}">
+    <header class="accion-seccion">
+        <div>
+            <h2 id="titulo-cuentas" th:text="${cuenta == null ? 'Cuentas y vetos' : cuenta.nombreCompleto}"></h2>
+            <p th:if="${cuenta != null}" class="text-break" th:text="${cuenta.correo}"></p>
+        </div>
+        <a th:if="${cuenta != null}" class="btn btn-sm btn-outline-secondary"
+           th:href="@{/(vista='admin',seccion='cuentas',consulta=${consultaAdmin})}">Volver a cuentas</a>
+    </header>
+
+    <th:block th:if="${cuenta == null}" th:with="resultados=${gestionCuentas.cuentas()}">
+        <form method="get" th:action="@{/}" class="mb-3" role="search">
+            <input type="hidden" name="vista" value="admin">
+            <input type="hidden" name="seccion" value="cuentas">
+            <label for="consultaCuenta" class="form-label">Nombre o correo</label>
+            <div class="d-flex gap-2">
+                <input id="consultaCuenta" name="consulta" type="search" class="form-control" maxlength="120"
+                       th:value="${consultaAdmin}">
+                <button type="submit" class="btn btn-primary">Buscar</button>
+            </div>
+        </form>
+        <p th:if="${resultados.empty}" class="estado-vacio">No se encontraron cuentas en esta página.</p>
+        <ul th:unless="${resultados.empty}" class="list-unstyled superficie lista-cuentas">
+            <li th:each="resultado : ${resultados.content}" class="fila-cuenta">
+                <div><strong th:text="${resultado.nombreCompleto}"></strong><p th:text="${resultado.correo}"></p></div>
+                <span th:text="${resultado.administradorPrincipal ? 'Admin. principal' :
+                    (resultado.rol == 'ADMIN' ? 'Admin. operativo' : #strings.capitalize(#strings.toLowerCase(resultado.rol)))}"></span>
+                <span th:text="${resultado.estaVetado(ahora) ? 'Vetada' : (resultado.estadoCuenta == 'ACTIVO' ? 'Activa' : 'Inactiva')}"></span>
+                <a class="btn btn-sm btn-outline-primary"
+                   th:href="@{/(vista='admin',seccion='cuentas',cuenta=${resultado.idUsuario},consulta=${consultaAdmin})}"
+                   th:aria-label="|Gestionar la cuenta de ${resultado.nombreCompleto}|">Gestionar cuenta</a>
+            </li>
+        </ul>
+        <nav th:replace="~{fragmentos/admin-cuentas :: paginas(${resultados}, ${null}, 'Páginas de cuentas')}"></nav>
+    </th:block>
+
+    <th:block th:if="${cuenta != null}" th:with="historial=${gestionCuentas.historial()}, vetada=${cuenta.estaVetado(ahora)}">
+        <p class="fw-semibold" th:text="${cuenta.administradorPrincipal ? 'Administrador principal' :
+            (cuenta.rol == 'ADMIN' ? 'Administrador operativo' : #strings.capitalize(#strings.toLowerCase(cuenta.rol)))}"></p>
+        <p th:if="${cuenta.administradorPrincipal}" class="estado-vacio">La cuenta del administrador principal está protegida.</p>
+        <div th:unless="${cuenta.administradorPrincipal}" class="superficie p-3 p-md-4">
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <form th:if="${cuenta.rol == 'ADMIN'}" method="post" th:action="@{/admin/cuentas/accion}"
+                      data-confirmar="Desinvitar" data-confirmar-peligro data-confirmar-contrasena
+                      th:data-confirmar-objeto="${cuenta.correo}"
+                      th:data-confirmar-efecto="|Se cerrarán sus sesiones y recuperará el rol de ${cuenta.rolAnterior == null ? 'inquilino' : #strings.toLowerCase(cuenta.rolAnterior)}. La cuenta y su historial se conservarán.|">
+                    <input type="hidden" name="cuenta" th:value="${cuenta.idUsuario}">
+                    <input type="hidden" name="operacion" value="DESINVITAR">
+                    <button type="submit" class="btn btn-outline-danger">Desinvitar</button>
+                </form>
+                <form th:if="${cuenta.rol != 'ADMIN' and cuenta.accesoDisponible(ahora)}" method="post" th:action="@{/admin/cuentas/accion}"
+                      data-confirmar="Conceder acceso" data-confirmar-contrasena th:data-confirmar-objeto="${cuenta.correo}"
+                      data-confirmar-efecto="La cuenta obtendrá acceso operativo a la Mesa de Validación al iniciar sesión de nuevo.">
+                    <input type="hidden" name="cuenta" th:value="${cuenta.idUsuario}">
+                    <input type="hidden" name="operacion" value="CONCEDER">
+                    <button type="submit" class="btn btn-outline-primary">Conceder acceso operativo</button>
+                </form>
+                <form th:if="${vetada}" method="post" th:action="@{/admin/cuentas/accion}"
+                      data-confirmar="Levantar veto" data-confirmar-contrasena th:data-confirmar-objeto="${cuenta.correo}"
+                      data-confirmar-efecto="Se volverá a evaluar el acceso y la publicación de los anuncios. Las visitas y propuestas afectadas quedarán en el historial.">
+                    <input type="hidden" name="cuenta" th:value="${cuenta.idUsuario}">
+                    <input type="hidden" name="operacion" value="LEVANTAR">
+                    <button type="submit" class="btn btn-outline-primary">Levantar veto</button>
+                </form>
+            </div>
+            <form th:unless="${vetada}" method="post" th:action="@{/admin/cuentas/accion}" class="formulario-vertical"
+                  data-confirmar="Aplicar veto" data-confirmar-peligro data-confirmar-contrasena th:data-confirmar-objeto="${cuenta.correo}"
+                  data-confirmar-efecto="Se cerrarán sus sesiones, se ocultarán sus anuncios y se cancelarán sus visitas futuras y propuestas pendientes.">
+                <input type="hidden" name="cuenta" th:value="${cuenta.idUsuario}">
+                <input type="hidden" name="operacion" value="VETAR">
+                <div>
+                    <label for="venceVeto" class="form-label">Vencimiento en hora de Lima</label>
+                    <input id="venceVeto" type="datetime-local" name="vencimiento" class="form-control"
+                           max="9999-12-31T23:59" required data-confirmar-campo="Vencimiento (Lima)">
+                </div>
+                <div>
+                    <label for="motivoVeto" class="form-label">Motivo del veto</label>
+                    <textarea id="motivoVeto" name="motivo" class="form-control" minlength="3" maxlength="350" rows="3"
+                              required aria-describedby="destinatarioMotivo" data-confirmar-campo="Motivo"></textarea>
+                    <p id="destinatarioMotivo" class="form-text mb-0">La persona afectada recibirá este motivo.</p>
+                </div>
+                <div><button type="submit" class="btn btn-outline-danger">Aplicar veto</button></div>
+            </form>
+        </div>
+        <section class="historial-invitaciones" aria-labelledby="titulo-vetos-cuenta">
+            <h3 id="titulo-vetos-cuenta">Historial de vetos</h3>
+            <p th:if="${historial.empty}" class="estado-vacio">No hay vetos en esta página.</p>
+            <ol th:unless="${historial.empty}" class="list-unstyled superficie lista-cuentas">
+                <li th:each="decision : ${historial.content}" class="fila-cuenta" th:with="veto=${decision.veto()}">
+                    <div>
+                        <strong th:text="${veto.motivo}"></strong>
+                        <p th:text="|Aplicado por ${decision.responsable()} el ${veto.inicioVisible}.|"></p>
+                        <p th:text="|Vencimiento el ${veto.vencimientoVisible} (Lima).|"></p>
+                        <p th:if="${decision.levanto() != null}"
+                           th:text="|Levantado por ${decision.levanto()} el ${veto.levantamientoVisible}.|"></p>
+                    </div>
+                    <span th:text="${veto.estado(ahora)}"></span>
+                </li>
+            </ol>
+            <nav th:replace="~{fragmentos/admin-cuentas :: paginas(${historial}, ${cuenta.idUsuario}, 'Páginas del historial')}"></nav>
+        </section>
+    </th:block>
+</section>
+
+<nav th:fragment="paginas(pagina, cuenta, etiqueta)" th:if="${pagina.hasNext() or pagina.hasPrevious()}"
+     th:aria-label="${etiqueta}" class="d-flex flex-wrap align-items-center gap-2 mt-3">
+    <a th:if="${pagina.hasPrevious()}" class="btn btn-sm btn-outline-secondary"
+       th:href="@{/(vista='admin',seccion='cuentas',cuenta=${cuenta},consulta=${consultaAdmin},pagina=${pagina.number})}">Anterior</a>
+    <span class="small" th:text="|Página ${pagina.number + 1}|"></span>
+    <a th:if="${pagina.hasNext()}" class="btn btn-sm btn-outline-secondary"
+       th:href="@{/(vista='admin',seccion='cuentas',cuenta=${cuenta},consulta=${consultaAdmin},pagina=${pagina.number + 2})}">Siguiente</a>
+</nav>

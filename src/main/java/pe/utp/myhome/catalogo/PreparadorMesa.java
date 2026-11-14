@@ -1,6 +1,5 @@
 package pe.utp.myhome.catalogo;
 
-import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -10,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
 import pe.utp.myhome.archivos.ServicioArchivos;
 import pe.utp.myhome.cuenta.RepositorioUsuarios;
+import pe.utp.myhome.cuenta.ServicioGestionCuentas;
 import pe.utp.myhome.cuenta.ServicioInvitaciones;
 import pe.utp.myhome.inmuebles.DatosInmuebleVista;
 import pe.utp.myhome.inmuebles.ServicioInmuebles;
@@ -24,25 +24,35 @@ public class PreparadorMesa {
     private final RepositorioUsuarios usuarios;
     private final ServicioSesion sesiones;
     private final ServicioArchivos archivos;
+    private final ServicioGestionCuentas cuentas;
 
     public PreparadorMesa(ServicioInmuebles inmuebles, ServicioResenas resenas, ServicioInvitaciones invitaciones,
-                          RepositorioUsuarios usuarios, ServicioSesion sesiones, ServicioArchivos archivos) {
+                          RepositorioUsuarios usuarios, ServicioSesion sesiones, ServicioArchivos archivos,
+                          ServicioGestionCuentas cuentas) {
         this.inmuebles = inmuebles;
         this.resenas = resenas;
         this.invitaciones = invitaciones;
         this.usuarios = usuarios;
         this.sesiones = sesiones;
         this.archivos = archivos;
+        this.cuentas = cuentas;
     }
 
-    public void preparar(String seccion, String estado, String consulta, OffsetDateTime ahora, Model modelo) {
+    public void preparar(String seccion, String estado, String consulta, Long cuenta, int pagina, Model modelo) {
         sesiones.exigirRol("ADMIN");
-        String activa = seccion != null && Set.of("anuncios", "contratos", "accesos").contains(seccion) ? seccion : "anuncios";
+        String activa = seccion != null && Set.of("anuncios", "contratos", "accesos", "cuentas").contains(seccion) ? seccion : "anuncios";
         if (modelo.containsAttribute("errorAcreditacion") || modelo.containsAttribute("resultadoAcreditacion")) { activa = "contratos"; }
         modelo.addAttribute("seccionAdmin", activa);
+        String busqueda = consulta == null ? "" : consulta.strip();
+        if (busqueda.length() > 120) { busqueda = busqueda.substring(0, 120); }
+        modelo.addAttribute("consultaAdmin", busqueda);
         if ("accesos".equals(activa)) {
-            modelo.addAttribute("administradores", usuarios.listarAdministradores());
             modelo.addAttribute("invitaciones", invitaciones.listar());
+            modelo.addAttribute("administradores", usuarios.listarAdministradores());
+            return;
+        }
+        if ("cuentas".equals(activa)) {
+            modelo.addAttribute("gestionCuentas", cuentas.consultar(cuenta, busqueda, pagina));
             return;
         }
         var anuncios = inmuebles.listarParaCuenta().stream().map(DatosInmuebleVista::new).toList();
@@ -53,11 +63,8 @@ public class PreparadorMesa {
         }
         String filtro = estado != null && Set.of("pendientes", "aprobados", "rechazados", "todos").contains(estado) ? estado : "pendientes";
         if (modelo.containsAttribute("rechazoPrevio")) { filtro = "todos"; }
-        String busqueda = consulta == null ? "" : consulta.strip();
-        if (busqueda.length() > 120) { busqueda = busqueda.substring(0, 120); }
         String normalizada = busqueda.toLowerCase(Locale.ROOT);
         modelo.addAttribute("estadoAdmin", filtro);
-        modelo.addAttribute("consultaAdmin", busqueda);
         modelo.addAttribute("totalAnuncios", anuncios.size());
         modelo.addAttribute("totalPendientes", anuncios.stream().filter(item -> !item.isVerificado() && !item.isRechazado()).count());
         modelo.addAttribute("totalAprobados", anuncios.stream().filter(DatosInmuebleVista::isVerificado).count());

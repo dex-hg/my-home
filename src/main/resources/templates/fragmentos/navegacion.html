@@ -72,6 +72,7 @@
                 <div class="dropdown-menu dropdown-menu-end">
                     <p class="dropdown-header" th:text="${#strings.capitalize(#strings.toLowerCase(rol))}"></p>
                     <a class="dropdown-item" href="/?vista=cuenta">Mi cuenta y configuración</a>
+                    <a th:if="${rol == 'ADMIN'}" class="dropdown-item" href="/?vista=notificaciones">Mis avisos</a>
                     <form method="post" th:action="@{/logout}">
                         <button type="submit" class="dropdown-item">Cerrar sesión</button>
                     </form>
