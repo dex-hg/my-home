@@ -46,26 +46,26 @@ Copia [el ejemplo](config/application-local.example.properties) a `config/applic
 | `MYHOME_DIRECCION` | Dirección de escucha; predeterminada 127.0.0.1. |
 | `MYHOME_ORIGEN_PUBLICO` | Origen HTTPS exacto si se utiliza proxy; sin ruta ni barra final. |
 | `MYHOME_HTTPS` | `true` para enviar la cookie de sesión exclusivamente por HTTPS. |
-| `APISPERU_TOKEN` | Token privado para verificar el DNI al registrar una cuenta. |
+| `APISPERU_TOKEN` | Token privado para verificar el DNI en todas las altas de cuentas. |
 
 Los argumentos de arranque tienen prioridad sobre el archivo local y la configuración predeterminada. Para operar, usar una cuenta con permisos limitados; la aplicación no necesita ser superusuario. La cuenta utilizada al migrar sí requiere permisos para crear y modificar los objetos de su esquema.
 
 La aplicación escucha en `127.0.0.1` de forma predeterminada. Si cambias el puerto o la dirección, consulta el puerto que muestra Spring en el arranque.
 
-## Verificar el DNI en el registro
+## Verificar el DNI al crear una cuenta
 
 Copia tu token a la variable de entorno `APISPERU_TOKEN` o a la propiedad `myhome.apisperu.token` en `config/application-local.properties`. Reinicia My Home para cargar el valor. El archivo local está excluido de Git. [Panel de APIs Perú](https://apisperu.com/admin/dniruc)
 
-Al enviar el formulario, el servidor comprueba el formato y descarta los duplicados antes de consultar el DNI. Crea la cuenta si APIs Perú devuelve el mismo número. Si falta el token o falla la consulta, el formulario permite reintentar con los datos ingresados y pide escribir de nuevo la contraseña. [Documentación de la consulta DNI](https://dniruc.apisperu.com/doc)
+El registro público, la activación por invitación y la acción de mantenimiento `crear-admin` comprueban el formato y los duplicados antes de consultar el DNI. My Home crea la cuenta cuando APIs Perú devuelve el mismo número, nombres y al menos un apellido utilizables. Si falla la verificación, corrige el número o vuelve a intentar el alta cuando el servicio esté disponible. Los formularios conservan el DNI y piden volver a escribir la contraseña. [Documentación de la consulta DNI](https://dniruc.apisperu.com/doc)
 
-El nombre completo es opcional. Si dejas el campo vacío, My Home reúne los nombres y apellidos que devuelve APIs Perú. Si el servicio encuentra el DNI y los datos del nombre están incompletos, puedes escribirlo en el formulario. El correo, la contraseña y el tipo de cuenta se eligen en el mismo paso.
+El correo y la contraseña sirven para iniciar sesión. El registro público también pide elegir entre inquilino y propietario.
 
 ## Crear el administrador o restablecer una cuenta
 
-Para la entrega al cliente, usa **Panel de administración > Administradores > Invitar administrador**.
-El panel genera un enlace válido durante 48 horas. Compártelo con la persona indicada, que elegirá su
-propia contraseña y entrará por el inicio de sesión habitual. El enlace es de un solo uso y se puede
-revocar. Una nueva invitación al mismo correo invalida la anterior. No se envían correos automáticamente.
+Para la entrega al cliente, usa **Mesa de validación > Administradores > Invitar administrador**.
+Confirma con tu contraseña actual al generar o revocar un enlace. Compártelo con la persona indicada,
+que completará el DNI y elegirá su contraseña. El enlace es de un solo uso y vence a las 48 horas.
+Una nueva invitación al mismo correo invalida la anterior.
 
 Las cuentas están en PostgreSQL y no dependen del usuario de Windows que las creó. El archivo cifrado
 de recuperación local es una ayuda para recuperar credenciales; no es necesario para que el cliente
@@ -83,7 +83,6 @@ Ejemplo PowerShell para crear el primer administrador; introducir valores propio
 ```powershell
 $env:MYHOME_CUENTA_ACCION = 'crear-admin'
 $env:MYHOME_CUENTA_CORREO = Read-Host 'Correo del administrador'
-$env:MYHOME_CUENTA_NOMBRE = Read-Host 'Nombre completo'
 $env:MYHOME_CUENTA_DNI = Read-Host 'DNI de ocho digitos'
 $claveCuenta = Read-Host 'Nueva contraseña' -AsSecureString
 $env:MYHOME_CUENTA_CLAVE = [System.Net.NetworkCredential]::new('', $claveCuenta).Password
@@ -95,7 +94,7 @@ try {
 }
 ```
 
-Para una cuenta existente, usar `MYHOME_CUENTA_ACCION=restablecer`, su correo y una nueva contraseña; nombre y DNI no son necesarios. La herramienta conserva su rol, actualiza el hash y activa la cuenta. No escribir la contraseña en un argumento de consola, en un ejemplo versionado o en un registro.
+Para una cuenta existente, usa `MYHOME_CUENTA_ACCION=restablecer`, su correo y una nueva contraseña. La herramienta conserva su rol, actualiza el hash y activa la cuenta. Introduce la contraseña con el campo seguro del ejemplo.
 
 Las claves nuevas necesitan al menos ocho caracteres y hasta 72 bytes UTF-8. Se utiliza bcrypt con coste 12 y sal aleatoria. Las cuentas públicas solo pueden registrarse como inquilino o propietario. El rol REPRESENTANTE conserva sus datos existentes, pero su recorrido específico sigue pendiente de definición.
 
