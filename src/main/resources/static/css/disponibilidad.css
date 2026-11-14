@@ -1,0 +1,13 @@
+.disponibilidad-columnas { display: grid; gap: 1rem; align-items: start; }
+.disponibilidad-columnas > section { min-inline-size: 0; }
+.semana-personalizada:not([hidden]) { display: grid; gap: 1rem; }
+.franjas-dia { min-inline-size: 0; padding-block-start: .65rem; border-block-start: 1px solid var(--borde); }
+.franjas-dia legend { float: none; width: auto; margin: 0; font-size: 1rem; font-weight: 600; }
+.fila-franja { display: grid; grid-template-columns: repeat(2, minmax(0, 7rem)) auto; align-items: end; gap: .5rem; }
+.fila-franja .form-control { padding-inline: .5rem; }
+.fila-franja .btn { justify-self: start; min-height: 2.25rem; }
+.excepcion-visita { padding: .75rem; border: 1px solid var(--borde); border-radius: .5rem; }
+.excepcion-visita summary { color: var(--verde); cursor: pointer; overflow-wrap: anywhere; }
+@media (min-width: 850px) {
+    .disponibilidad-columnas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
