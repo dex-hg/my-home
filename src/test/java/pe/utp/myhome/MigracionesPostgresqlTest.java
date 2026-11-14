@@ -114,8 +114,10 @@ class MigracionesPostgresqlTest {
                         'RECHAZADA',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
                     """);
         }
+        var hastaAgenda = Flyway.configure().dataSource(url, "auditor_pruebas", "").target(MigrationVersion.fromVersion("12")).load();
+        assertThat(hastaAgenda.migrate().migrationsExecuted).isEqualTo(6);
         Flyway migrador = migrador(url);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(6);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(2);
         try (Connection conexion = conexion(url)) {
             assertThat(numero(conexion, "SELECT count(*) FROM notificaciones")).isEqualTo(1);
             assertThat(numero(conexion, "SELECT id_destinatario FROM notificaciones")).isEqualTo(101);
@@ -124,6 +126,8 @@ class MigracionesPostgresqlTest {
             assertThat(numero(conexion, "SELECT count(*) FROM notificaciones WHERE fecha_lectura IS NULL")).isEqualTo(1);
             assertThat(numero(conexion, "SELECT count(*) FROM propuestas_alquiler")).isEqualTo(2);
             assertThat(texto(conexion, "SELECT estado FROM propuestas_alquiler WHERE id_propuesta=501")).isEqualTo("PENDIENTE");
+            assertThat(numero(conexion, "SELECT count(*) FROM envios_notificacion")).isZero();
+            assertThat(numero(conexion, "SELECT count(*) FROM usuarios WHERE dos_pasos OR correo_verificado_en IS NOT NULL OR avisos_correo <> 0")).isZero();
             assertThat(migrador.migrate().migrationsExecuted).isZero();
             assertThat(numero(conexion, "SELECT count(*) FROM notificaciones")).isEqualTo(1);
         }
@@ -162,7 +166,7 @@ class MigracionesPostgresqlTest {
             }
         }
         String citasAntes = texto(conexion, "SELECT md5(string_agg(row_to_json(c)::text, '' ORDER BY id_cita)) FROM citas_visita c");
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(3);
         assertThat(numero(conexion, "SELECT count(*) FROM disponibilidad_visitas")).isZero();
         assertThat(numero(conexion, "SELECT count(*) FROM franjas_visita")).isZero();
         assertThat(texto(conexion, "SELECT md5(string_agg(row_to_json(c)::text, '' ORDER BY id_cita)) FROM citas_visita c"))
@@ -231,6 +235,9 @@ class MigracionesPostgresqlTest {
     }
 
     private String huella(Connection conexion) throws Exception {
-        return texto(conexion, "SELECT md5(string_agg(row_to_json(u)::text, '' ORDER BY id_usuario)) FROM usuarios u");
+        return texto(conexion, """
+                SELECT md5(string_agg((to_jsonb(u) - ARRAY['correo_verificado_en', 'dos_pasos', 'version_acceso', 'avisos_correo'])::text,
+                    '' ORDER BY id_usuario)) FROM usuarios u
+                """);
     }
 }
