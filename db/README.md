@@ -79,13 +79,3 @@ Si Flyway detecta correos normalizados repetidos o turnos activos duplicados, la
 ## Recuperar un administrador heredado
 
 Para recuperar una cuenta administrativa marcada como `REQUIERE_RESTABLECIMIENTO`, usa `MYHOME_CUENTA_ACCION=recuperar-admin` con el correo de la cuenta existente y una nueva contraseña. Puedes seguir el ejemplo de [mantenimiento local](../README.md#crear-el-administrador-o-restablecer-una-cuenta) y omitir las variables de nombre y DNI. La operación comprueba el rol y el estado antes de actualizar la contraseña y activar la cuenta.
-
-## Invitaciones administrativas (V5)
-
-V5 crea `invitaciones_administrativas` para el alta controlada de administradores desde la web.
-Guarda la huella del token y las fechas de creación, vencimiento, consumo o revocación.
-Un índice único parcial evita dos invitaciones pendientes para el mismo correo.
-La activación bloquea la fila dentro de una transacción para impedir consumos simultáneos.
-Esta migración conserva los usuarios y sus contraseñas.
-
-Consulta `docs/ENTREGA-ADMINISTRATIVA.md` para preparar el acceso del cliente.
