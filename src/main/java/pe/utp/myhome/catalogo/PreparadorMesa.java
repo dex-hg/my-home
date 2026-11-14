@@ -72,6 +72,9 @@ public class PreparadorMesa {
                 .toLowerCase(Locale.ROOT).contains(normalizada))
                 .sorted(Comparator.comparing(DatosInmuebleVista::getIdInmueble).reversed()).toList();
         modelo.addAttribute("anunciosRevision", visibles);
+        if (visibles.stream().anyMatch(DatosInmuebleVista::isSinPropietario)) {
+            modelo.addAttribute("propietariosAsignables", usuarios.listarPropietariosActivos());
+        }
         modelo.addAttribute("sustentosRevision", archivos.resumirSustentos(visibles.stream()
                 .map(DatosInmuebleVista::getIdSustentoActual).filter(Objects::nonNull).toList()));
     }

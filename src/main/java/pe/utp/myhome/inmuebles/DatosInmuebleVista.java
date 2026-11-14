@@ -45,6 +45,7 @@ public final class DatosInmuebleVista {
     }
     @JsonIgnore public String getMotivoRechazo() { return inmueble.getMotivoRechazo(); }
     @JsonIgnore public boolean esPropio(Long cuenta) { return cuenta != null && cuenta.equals(inmueble.getIdPropietario()); }
+    @JsonIgnore public boolean isSinPropietario() { return inmueble.getIdPropietario() == null; }
     @JsonIgnore public String getDireccionReferencia() { return inmueble.getDireccionReferencia(); }
     @JsonIgnore public BigDecimal getGarantiaSoles() { return inmueble.getGarantiaSoles(); }
     @JsonIgnore public Integer getAreaM2() { return inmueble.getAreaM2(); }

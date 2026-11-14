@@ -19,7 +19,9 @@
             </div>
             <p class="text-body-secondary">Autor: <span th:text="${r.nombreAutor}"></span> · Contrato: <code th:text="${r.codigoContratoCerrado}"></code></p>
             <p th:text="${r.comentario}"></p>
-            <form method="post" th:action="@{/admin/resenas/eliminar}">
+            <form method="post" th:action="@{/admin/resenas/eliminar}" data-confirmar="Retirar reseña" data-confirmar-peligro
+                  th:data-confirmar-objeto="${r.tituloInmueble}" th:data-confirmar-detalle="|Reseña de ${r.nombreAutor}|"
+                  data-confirmar-efecto="La reseña dejará de aparecer en el catálogo y se actualizará la puntuación del inmueble.">
                 <input type="hidden" name="idResena" th:value="${r.idResena}">
                 <button type="submit" class="btn btn-sm btn-outline-danger">Retirar reseña</button>
             </form>
@@ -27,7 +29,8 @@
     </section>
     <div class="modal fade" id="modalAcreditacion" tabindex="-1" aria-labelledby="tituloAcreditacion" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-            <form class="modal-content" method="post" th:action="@{/admin/resenas/acreditar-formulario}" id="acreditar-resena">
+            <form class="modal-content" method="post" th:action="@{/admin/resenas/acreditar-formulario}" id="acreditar-resena"
+                  data-confirmar="Acreditar contrato" data-confirmar-efecto="El inquilino podrá calificar el inmueble con el código del contrato.">
                 <div class="modal-header">
                     <h2 id="tituloAcreditacion" class="modal-title fs-5">Acreditar un contrato</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
@@ -37,7 +40,7 @@
                     <p th:if="${errorAcreditacion != null}" class="alert alert-danger" role="alert" th:text="${errorAcreditacion}"></p>
                     <div>
                         <label class="form-label" for="acreditarInmueble">Inmueble aprobado</label>
-                        <select class="form-select" name="idInmueble" id="acreditarInmueble" required>
+                        <select class="form-select" name="idInmueble" id="acreditarInmueble" data-confirmar-campo="Inmueble" required>
                             <option value="">Selecciona un inmueble</option>
                             <option th:each="item : ${inmueblesAcreditables}" th:value="${item.idInmueble}"
                                     th:text="|${item.titulo} · ${item.zonaSjl}|"
@@ -47,11 +50,12 @@
                     <div>
                         <label class="form-label" for="acreditarCorreo">Correo del inquilino</label>
                         <input class="form-control" type="email" id="acreditarCorreo" name="correoInquilino"
-                               th:value="${acreditacionPrevia?.get('correo')}" maxlength="120" required>
+                               th:value="${acreditacionPrevia?.get('correo')}" data-confirmar-campo="Inquilino" maxlength="120" required>
                     </div>
                     <div>
                         <label class="form-label" for="acreditarCodigo">Código del contrato</label>
-                        <input class="form-control" type="text" id="acreditarCodigo" name="codigoContrato" minlength="4" maxlength="40" required>
+                        <input class="form-control" type="text" id="acreditarCodigo" name="codigoContrato" data-confirmar-campo="Código del contrato"
+                               minlength="4" maxlength="40" required>
                     </div>
                     <div>
                         <label class="form-label" for="acreditarObservacion">Comprobación realizada</label>

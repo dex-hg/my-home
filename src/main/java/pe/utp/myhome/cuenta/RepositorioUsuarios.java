@@ -12,6 +12,13 @@ import org.springframework.data.repository.query.Param;
 public interface RepositorioUsuarios extends JpaRepository<Usuario, Long> {
     @Query("select u from Usuario u where u.rol = 'ADMIN' order by u.nombreCompleto")
     List<Usuario> listarAdministradores();
+
+    @Query("""
+            select u from Usuario u where u.rol = 'PROPIETARIO' and u.estadoCuenta = 'ACTIVO'
+            order by u.nombreCompleto, u.correo
+            """)
+    List<Usuario> listarPropietariosActivos();
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from Usuario u where u.idUsuario = :identificador")
     Optional<Usuario> buscarBloqueado(@Param("identificador") Long identificador);

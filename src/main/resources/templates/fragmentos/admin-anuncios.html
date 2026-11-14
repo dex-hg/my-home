@@ -47,7 +47,9 @@
                    th:text="${item.ubicacionConfirmada ? 'Revisar ubicación' : 'Ubicación por confirmar'}"></a>
                 <a th:if="${item.idFotoPortada != null}" class="btn btn-outline-secondary"
                    th:href="@{/(vista='archivos',inmueble=${item.idInmueble})}">Revisar fotografías</a>
-                <form th:unless="${item.verificado}" method="post" th:action="@{/admin/aprobar}">
+                <form th:if="${!item.verificado and !item.sinPropietario}" method="post" th:action="@{/admin/aprobar}"
+                      data-confirmar="Aprobar anuncio" th:data-confirmar-objeto="${item.titulo}"
+                      data-confirmar-efecto="El propietario recibirá un aviso. Si el inmueble está disponible, el anuncio podrá recibir visitas.">
                     <input type="hidden" name="idInmueble" th:value="${item.idInmueble}">
                     <input type="hidden" name="versionInmueble" th:value="${item.version}">
                     <button type="submit" class="btn btn-primary text-nowrap">Aprobar anuncio</button>
@@ -57,6 +59,25 @@
                         th:attr="data-id-inmueble=${item.idInmueble},data-version-inmueble=${item.version},data-titulo-anuncio=${item.titulo}">Rechazar anuncio</button>
                 <a class="btn btn-outline-secondary" th:href="@{/(vista='historial-anuncio',inmueble=${item.idInmueble})}">Ver historial</a>
             </div>
+            <details th:if="${item.sinPropietario}" class="revision-detalles">
+                <summary>Asignar propietario</summary>
+                <p th:if="${#lists.isEmpty(propietariosAsignables)}" class="mt-2 mb-0">Se necesita una cuenta de propietario activa para asignar este anuncio.</p>
+                <form th:unless="${#lists.isEmpty(propietariosAsignables)}" class="mt-2 d-grid gap-2"
+                      method="post" th:action="@{/admin/inmuebles/asignar}"
+                      data-confirmar="Asignar propietario" th:data-confirmar-objeto="${item.titulo}"
+                      data-confirmar-efecto="La cuenta seleccionada podrá gestionar este anuncio, que quedará pendiente de revisión.">
+                    <input type="hidden" name="idInmueble" th:value="${item.idInmueble}">
+                    <input type="hidden" name="versionInmueble" th:value="${item.version}">
+                    <label class="form-label mb-0" th:for="|asignar-propietario-${item.idInmueble}|">Cuenta del propietario</label>
+                    <select class="form-select" name="idPropietario" th:id="|asignar-propietario-${item.idInmueble}|"
+                            data-confirmar-campo="Propietario" required>
+                        <option value="">Selecciona un propietario</option>
+                        <option th:each="propietario : ${propietariosAsignables}" th:value="${propietario.idUsuario}"
+                                th:text="|${propietario.nombreCompleto} (${propietario.correo})|"></option>
+                    </select>
+                    <div><button type="submit" class="btn btn-outline-primary">Asignar propietario</button></div>
+                </form>
+            </details>
             <details class="revision-detalles">
                 <summary>Ver datos del anuncio</summary>
                 <dl class="datos-revision">

@@ -128,8 +128,15 @@ public class ControladorInmuebles {
     }
 
     @PostMapping("/admin/inmuebles/asignar")
-    public String asignar(@RequestParam Long idInmueble, @RequestParam Long idPropietario) {
-        inmuebles.asignarPropietario(idInmueble, idPropietario);
+    public String asignar(@RequestParam Long idInmueble, @RequestParam Long idPropietario,
+                          @RequestParam Long versionInmueble, HttpServletRequest solicitud, RedirectAttributes redireccion) {
+        try {
+            inmuebles.asignarPropietario(idInmueble, idPropietario, versionInmueble);
+            redireccion.addFlashAttribute("mensajeExito", "Propietario asignado. El anuncio quedó pendiente de revisión.");
+        } catch (ExcepcionOperacion excepcion) {
+            if (!FormulariosWeb.solicitaPagina(solicitud)) { throw excepcion; }
+            redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
+        }
         return "redirect:/?vista=admin";
     }
 }

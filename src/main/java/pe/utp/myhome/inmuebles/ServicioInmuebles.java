@@ -275,11 +275,12 @@ public class ServicioInmuebles {
     }
 
     @Transactional
-    public void asignarPropietario(Long identificador, Long idPropietario) {
+    public void asignarPropietario(Long identificador, Long idPropietario, Long version) {
         sesiones.exigirRol("ADMIN");
         Validaciones.identificador(identificador);
         Validaciones.identificador(idPropietario);
         Inmueble inmueble = inmuebles.buscarBloqueado(identificador).orElseThrow(ExcepcionOperacion::noEncontrado);
+        exigirVersion(inmueble, version);
         Usuario propietario = usuarios.findById(idPropietario).orElseThrow(ExcepcionOperacion::noEncontrado);
         if (!"PROPIETARIO".equals(propietario.getRol()) || !"ACTIVO".equals(propietario.getEstadoCuenta())
                 || inmueble.getIdPropietario() != null) { throw ExcepcionOperacion.conflicto("No puede asignarse este propietario."); }

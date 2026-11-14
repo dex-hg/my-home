@@ -238,8 +238,19 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         var inmueble = propiedad(propietario);
         inmueble.setIdPropietario(null);
         inmuebles.saveAndFlush(inmueble);
+        var anuncio = inmuebles.findById(inmueble.getIdInmueble()).orElseThrow();
+        String identificador = anuncio.getIdInmueble().toString();
+        String cuenta = propietario.getIdUsuario().toString();
+        String pagina = navegador.perform(get("/?vista=admin&estado=todos").with(como(administrador)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(pagina).contains("data-confirmar=\"Asignar propietario\"", propietario.getCorreo());
         navegador.perform(post("/admin/inmuebles/asignar").with(como(administrador)).header("Origin", "http://localhost")
-                .param("idInmueble", inmueble.getIdInmueble().toString()).param("idPropietario", propietario.getIdUsuario().toString()))
+                .param("idInmueble", identificador).param("idPropietario", cuenta)
+                .param("versionInmueble", Long.toString(anuncio.getVersion() + 1)))
+                .andExpect(status().isConflict());
+        assertThat(inmuebles.findById(anuncio.getIdInmueble()).orElseThrow().getIdPropietario()).isNull();
+        navegador.perform(post("/admin/inmuebles/asignar").with(como(administrador)).header("Origin", "http://localhost")
+                .param("idInmueble", identificador).param("idPropietario", cuenta).param("versionInmueble", anuncio.getVersion().toString()))
                 .andExpect(status().is3xxRedirection());
         var conciliado = inmuebles.findById(inmueble.getIdInmueble()).orElseThrow();
         assertThat(conciliado.getIdPropietario()).isEqualTo(propietario.getIdUsuario());
