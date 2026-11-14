@@ -4,6 +4,7 @@ import java.io.Serial;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.security.core.CredentialsContainer;
@@ -50,7 +51,8 @@ public final class UsuarioAutenticado implements UserDetails, CredentialsContain
     }
 
     boolean sesionVigentePara(Usuario usuario) {
-        return correspondeA(usuario) && (!usuario.isDosPasos() || codigoComprobado);
+        return correspondeA(usuario) && !usuario.estaVetado(OffsetDateTime.now())
+                && (!usuario.isDosPasos() || codigoComprobado);
     }
 
     private static byte[] huella(String hash) {

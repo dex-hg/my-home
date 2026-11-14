@@ -64,6 +64,7 @@ public class ConfiguracionSeguridad {
                         .requestMatchers("/logout", "/cuenta/contrasena", "/cuenta/contacto", "/cuenta/seguridad/codigo",
                                 "/cuenta/seguridad/codigo/iniciar", "/cuenta/seguridad/codigo/reenviar", "/cuenta/avisos-correo").authenticated()
                         .anyRequest().denyAll())
+                .addFilterBefore(new FiltroSesionVigente(sesiones), AuthorizationFilter.class)
                 .addFilterAfter(cargas, AuthorizationFilter.class)
                 .exceptionHandling(configuracion -> configuracion
                         .authenticationEntryPoint((solicitud, respuesta, excepcion) ->

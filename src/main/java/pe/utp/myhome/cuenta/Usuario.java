@@ -35,6 +35,11 @@ public class Usuario {
     private long versionAcceso;
     @Column(nullable = false)
     private int avisosCorreo;
+    @Column(nullable = false)
+    private boolean administradorPrincipal;
+    @Column(length = 40)
+    private String rolAnterior;
+    private OffsetDateTime vetadoHasta;
 
     public Long getIdUsuario() { return idUsuario; }
     public void setIdUsuario(Long idUsuario) { this.idUsuario = idUsuario; }
@@ -78,4 +83,39 @@ public class Usuario {
     public void renovarAcceso() { versionAcceso++; }
     @JsonIgnore public int getAvisosCorreo() { return avisosCorreo; }
     public void configurarAvisosCorreo(int preferencias) { avisosCorreo = preferencias; }
+    @JsonIgnore public boolean isAdministradorPrincipal() { return administradorPrincipal; }
+    @JsonIgnore public String getRolAnterior() { return rolAnterior; }
+    @JsonIgnore public OffsetDateTime getVetadoHasta() { return vetadoHasta; }
+    public boolean estaVetado(OffsetDateTime ahora) { return vetadoHasta != null && vetadoHasta.isAfter(ahora); }
+    public boolean accesoDisponible(OffsetDateTime ahora) { return "ACTIVO".equals(estadoCuenta) && !estaVetado(ahora); }
+
+    void designarPrincipal() {
+        administradorPrincipal = true;
+        vetadoHasta = null;
+        renovarAcceso();
+    }
+
+    void concederAdministracion(int identificador) {
+        rolAnterior = rol;
+        rol = "ADMIN";
+        idRol = identificador;
+        renovarAcceso();
+    }
+
+    void retirarAdministracion(String ordinario, int identificador) {
+        rol = ordinario;
+        idRol = identificador;
+        rolAnterior = null;
+        renovarAcceso();
+    }
+
+    void vetarHasta(OffsetDateTime fecha) {
+        vetadoHasta = fecha;
+        renovarAcceso();
+    }
+
+    void levantarVeto() {
+        vetadoHasta = null;
+        renovarAcceso();
+    }
 }

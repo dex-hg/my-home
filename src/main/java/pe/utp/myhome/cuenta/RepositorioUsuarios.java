@@ -1,23 +1,41 @@
 package pe.utp.myhome.cuenta;
 
 import jakarta.persistence.LockModeType;
+import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
 
 public interface RepositorioUsuarios extends JpaRepository<Usuario, Long> {
     @Query("select u from Usuario u where u.rol = 'ADMIN' order by u.nombreCompleto")
     List<Usuario> listarAdministradores();
 
+    boolean existsByAdministradorPrincipalTrue();
+
+    @Query("""
+            select u from Usuario u where locate(:consulta, lower(u.correo)) > 0
+                or locate(:consulta, lower(u.nombreCompleto)) > 0
+            order by u.nombreCompleto, u.idUsuario
+            """)
+    Page<Usuario> buscarParaAdministrar(@Param("consulta") String consulta, Pageable pagina);
+
     @Query("""
             select u from Usuario u where u.rol = 'PROPIETARIO' and u.estadoCuenta = 'ACTIVO'
+                and (u.vetadoHasta is null or u.vetadoHasta <= current_timestamp)
             order by u.nombreCompleto, u.correo
             """)
     List<Usuario> listarPropietariosActivos();
+
+    @Query("""
+            select count(u) > 0 from Usuario u where u.idUsuario = :cuenta and u.vetadoHasta > current_timestamp
+            """)
+    boolean estaVetada(@Param("cuenta") Long cuenta);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from Usuario u where u.idUsuario = :identificador")

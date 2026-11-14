@@ -1,5 +1,6 @@
 package pe.utp.myhome.seguridad;
 
+import jakarta.persistence.EntityManager;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -16,11 +17,14 @@ public class ServicioSesion {
     private final RepositorioUsuarios usuarios;
     private final PasswordEncoder codificador;
     private final LimiteAcceso limite;
+    private final EntityManager entidades;
 
-    public ServicioSesion(RepositorioUsuarios usuarios, PasswordEncoder codificador, LimiteAcceso limite) {
+    public ServicioSesion(RepositorioUsuarios usuarios, PasswordEncoder codificador, LimiteAcceso limite,
+                          EntityManager entidades) {
         this.usuarios = usuarios;
         this.codificador = codificador;
         this.limite = limite;
+        this.entidades = entidades;
     }
 
     public Usuario actual() {
@@ -53,10 +57,16 @@ public class ServicioSesion {
         return usuario;
     }
 
+    public Usuario exigirPrincipal() {
+        Usuario administrador = exigirRol("ADMIN");
+        if (!administrador.isAdministradorPrincipal()) { throw ExcepcionOperacion.prohibido(); }
+        return administrador;
+    }
+
     @Transactional(propagation = Propagation.MANDATORY)
-    public Usuario confirmarAdministrador(String contrasena) {
+    public Usuario confirmarPrincipal(String contrasena) {
         Usuario administrador = bloquearUsuario();
-        if (!"ADMIN".equals(administrador.getRol())) { throw ExcepcionOperacion.prohibido(); }
+        if (!administrador.isAdministradorPrincipal()) { throw ExcepcionOperacion.prohibido(); }
         comprobarContrasena(administrador, contrasena);
         return administrador;
     }
@@ -65,8 +75,42 @@ public class ServicioSesion {
     public Usuario bloquearUsuario() {
         UsuarioAutenticado principal = principalActual();
         if (principal == null) { throw ExcepcionOperacion.prohibido(); }
-        return usuarios.buscarBloqueado(principal.getIdentificador()).filter(principal::sesionVigentePara)
-                .orElseThrow(ExcepcionOperacion::prohibido);
+        Usuario usuario = bloquearCuenta(principal.getIdentificador());
+        exigirSesionVigente(usuario);
+        return usuario;
+    }
+
+    public void exigirSesionVigente(Usuario usuario) {
+        UsuarioAutenticado principal = principalActual();
+        if (principal == null || !usuario.getIdUsuario().equals(principal.getIdentificador())
+                || !principal.sesionVigentePara(usuario)) {
+            throw ExcepcionOperacion.prohibido();
+        }
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Usuario bloquearCuenta(Long identificador) {
+        Usuario usuario = usuarios.buscarBloqueado(identificador).orElseThrow(ExcepcionOperacion::noEncontrado);
+        // La cuenta puede haberse cargado antes de obtener el bloqueo.
+        entidades.refresh(usuario);
+        return usuario;
+    }
+
+    public record CuentasBloqueadas(Usuario primera, Usuario segunda) { }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public CuentasBloqueadas bloquearCuentas(Long primera, Long segunda) {
+        if (primera.equals(segunda)) {
+            Usuario usuario = bloquearCuenta(primera);
+            return new CuentasBloqueadas(usuario, usuario);
+        }
+        if (primera < segunda) { return new CuentasBloqueadas(bloquearCuenta(primera), bloquearCuenta(segunda)); }
+        Usuario menor = bloquearCuenta(segunda);
+        return new CuentasBloqueadas(bloquearCuenta(primera), menor);
+    }
+
+    boolean tieneSesionInvalidada() {
+        return principalActual() != null && actual() == null;
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

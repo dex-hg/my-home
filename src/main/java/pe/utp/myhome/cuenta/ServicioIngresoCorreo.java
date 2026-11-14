@@ -1,6 +1,8 @@
 package pe.utp.myhome.cuenta;
 
+import java.time.OffsetDateTime;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -15,12 +17,19 @@ import static pe.utp.myhome.cuenta.VerificacionCorreo.Finalidad.INGRESO;
 class ServicioIngresoCorreo {
     private final RepositorioUsuarios usuarios;
     private final ServicioVerificacionesCorreo verificaciones;
+    private final RepositorioVetosCuenta vetos;
 
     record Inicio(boolean requiereCodigo, Emision emision) { }
 
-    ServicioIngresoCorreo(RepositorioUsuarios usuarios, ServicioVerificacionesCorreo verificaciones) {
+    static final class AccesoVetado extends ExcepcionOperacion {
+        AccesoVetado(String mensaje) { super(HttpStatus.FORBIDDEN, mensaje); }
+    }
+
+    ServicioIngresoCorreo(RepositorioUsuarios usuarios, ServicioVerificacionesCorreo verificaciones,
+                          RepositorioVetosCuenta vetos) {
         this.usuarios = usuarios;
         this.verificaciones = verificaciones;
+        this.vetos = vetos;
     }
 
     @Transactional
@@ -28,6 +37,13 @@ class ServicioIngresoCorreo {
         if (!(autenticacion.getPrincipal() instanceof UsuarioAutenticado principal)) { throw ExcepcionOperacion.prohibido(); }
         var usuario = usuarios.buscarBloqueado(principal.getIdentificador()).filter(principal::correspondeA)
                 .orElseThrow(ExcepcionOperacion::prohibido);
+        OffsetDateTime ahora = OffsetDateTime.now();
+        if (usuario.estaVetado(ahora)) {
+            String mensaje = vetos.findFirstByIdCuentaAndLevantadoEnIsNullAndVenceEnAfterOrderByIdVetoDesc(usuario.getIdUsuario(), ahora)
+                    .map(VetoCuenta::mensaje).orElseGet(() -> "Tu cuenta tiene un veto hasta el "
+                            + VetoCuenta.fechaVisible(usuario.getVetadoHasta()) + " (hora de Lima).");
+            throw new AccesoVetado(mensaje);
+        }
         if (!usuario.isDosPasos()) { return new Inicio(false, null); }
         if (!usuario.isCorreoVerificado()) { throw ExcepcionOperacion.prohibido(); }
         return new Inicio(true, verificaciones.iniciarIngreso(usuario, anterior));
@@ -49,7 +65,7 @@ class ServicioIngresoCorreo {
     boolean pendiente(UUID id) {
         if (id == null) { return false; }
         try {
-            return usuarios.findById(verificaciones.cuenta(id)).filter(Usuario::isDosPasos)
+            return usuarios.findById(verificaciones.cuenta(id)).filter(this::puedeCompletarIngreso)
                     .map(usuario -> verificaciones.consultar(id, usuario)).filter(intento -> intento.finalidad() == INGRESO).isPresent();
         } catch (CodigoInvalido excepcion) {
             return false;
@@ -57,7 +73,11 @@ class ServicioIngresoCorreo {
     }
 
     private Usuario bloquearCuenta(UUID intento) {
-        return usuarios.buscarBloqueado(verificaciones.cuenta(intento)).filter(Usuario::isDosPasos)
+        return usuarios.buscarBloqueado(verificaciones.cuenta(intento)).filter(this::puedeCompletarIngreso)
                 .orElseThrow(verificaciones::sinIntento);
+    }
+
+    private boolean puedeCompletarIngreso(Usuario usuario) {
+        return usuario.isDosPasos() && usuario.accesoDisponible(OffsetDateTime.now());
     }
 }

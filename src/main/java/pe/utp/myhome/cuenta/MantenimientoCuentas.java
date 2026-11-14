@@ -1,5 +1,6 @@
 package pe.utp.myhome.cuenta;
 
+import java.time.OffsetDateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,6 +31,7 @@ public class MantenimientoCuentas implements ApplicationRunner {
     @Value("${MYHOME_CUENTA_CORREO:}") private String correo;
     @Value("${MYHOME_CUENTA_CLAVE:}") private String contrasena;
     @Value("${MYHOME_CUENTA_DNI:}") private String dni;
+    @Value("${MYHOME_CUENTA_ID:0}") private Long idCuenta;
 
     public MantenimientoCuentas(RepositorioUsuarios usuarios, RepositorioRoles roles,
                                PasswordEncoder codificador, ServicioCuenta cuentas, ConfigurableApplicationContext contexto) {
@@ -49,6 +51,8 @@ public class MantenimientoCuentas implements ApplicationRunner {
         try {
             if ("crear-admin".equals(accion)) {
                 cuentas.crearCuenta(correo, dni, contrasena, "ADMIN");
+            } else if ("designar-principal".equals(accion)) {
+                designarPrincipal();
             } else {
                 actualizarCuentaExistente();
             }
@@ -56,6 +60,17 @@ public class MantenimientoCuentas implements ApplicationRunner {
             contrasena = null;
         }
         REGISTRO.info("Operación de cuenta completada sin publicar credenciales.");
+    }
+
+    private void designarPrincipal() {
+        Validaciones.identificador(idCuenta);
+        var usuario = usuarios.buscarBloqueado(idCuenta).orElseThrow(ExcepcionOperacion::noEncontrado);
+        if (usuario.isAdministradorPrincipal()) { return; }
+        if (!"ADMIN".equals(usuario.getRol()) || !usuario.accesoDisponible(OffsetDateTime.now())
+                || usuarios.existsByAdministradorPrincipalTrue()) {
+            throw ExcepcionOperacion.conflicto("Se necesita una cuenta administrativa activa y una instalación sin administrador principal.");
+        }
+        usuario.designarPrincipal();
     }
 
     private void actualizarCuentaExistente() {

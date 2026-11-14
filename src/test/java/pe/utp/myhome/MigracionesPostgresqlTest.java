@@ -116,9 +116,30 @@ class MigracionesPostgresqlTest {
         }
         var hastaAgenda = Flyway.configure().dataSource(url, "auditor_pruebas", "").target(MigrationVersion.fromVersion("12")).load();
         assertThat(hastaAgenda.migrate().migrationsExecuted).isEqualTo(6);
+        var antesDeJerarquia = Flyway.configure().dataSource(url, "auditor_pruebas", "")
+                .target(MigrationVersion.fromVersion("14")).load();
+        assertThat(antesDeJerarquia.migrate().migrationsExecuted).isEqualTo(2);
         Flyway migrador = migrador(url);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(2);
         try (Connection conexion = conexion(url)) {
+            try (var sentencia = conexion.createStatement()) {
+                sentencia.execute("UPDATE usuarios SET correo='admin@demo.myhome.invalid' WHERE id_usuario=103");
+                sentencia.execute("UPDATE usuarios SET rol='ADMIN', id_rol=31 WHERE id_usuario=104");
+            }
+            String antes = huella(conexion);
+            assertThat(migrador.migrate().migrationsExecuted).isEqualTo(2);
+            assertThat(huella(conexion)).isEqualTo(antes);
+            assertThat(numero(conexion, "SELECT id_usuario FROM usuarios WHERE administrador_principal")).isEqualTo(103);
+            assertThat(numero(conexion, "SELECT version_acceso FROM usuarios WHERE administrador_principal")).isEqualTo(1);
+            assertThat(numero(conexion, "SELECT count(*) FROM vetos_cuenta")).isZero();
+            try (var sentencia = conexion.createStatement()) {
+                assertThatThrownBy(() -> sentencia.execute("UPDATE usuarios SET administrador_principal=TRUE WHERE id_usuario=104"))
+                        .isInstanceOf(java.sql.SQLException.class).hasMessageContaining("uq_myhome_administrador_principal");
+                assertThatThrownBy(() -> sentencia.execute("UPDATE usuarios SET vetado_hasta=CURRENT_TIMESTAMP WHERE id_usuario=103"))
+                        .isInstanceOf(java.sql.SQLException.class).hasMessageContaining("ck_myhome_principal_sin_veto");
+                sentencia.execute("UPDATE usuarios SET correo='principal@example.invalid' WHERE id_usuario=103");
+                sentencia.execute("UPDATE usuarios SET correo='admin@demo.myhome.invalid' WHERE id_usuario=104");
+            }
+            assertThat(numero(conexion, "SELECT id_usuario FROM usuarios WHERE administrador_principal")).isEqualTo(103);
             assertThat(numero(conexion, "SELECT count(*) FROM notificaciones")).isEqualTo(1);
             assertThat(numero(conexion, "SELECT id_destinatario FROM notificaciones")).isEqualTo(101);
             assertThat(numero(conexion, "SELECT id_referencia FROM notificaciones")).isEqualTo(501);
@@ -165,12 +186,12 @@ class MigracionesPostgresqlTest {
                 assertThat(hallazgos.next()).isFalse();
             }
         }
-        String citasAntes = texto(conexion, "SELECT md5(string_agg(row_to_json(c)::text, '' ORDER BY id_cita)) FROM citas_visita c");
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(3);
+        String consultaCitas = "SELECT md5(string_agg((to_jsonb(c) - 'id_veto')::text, '' ORDER BY id_cita)) FROM citas_visita c";
+        String citasAntes = texto(conexion, consultaCitas);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(5);
         assertThat(numero(conexion, "SELECT count(*) FROM disponibilidad_visitas")).isZero();
         assertThat(numero(conexion, "SELECT count(*) FROM franjas_visita")).isZero();
-        assertThat(texto(conexion, "SELECT md5(string_agg(row_to_json(c)::text, '' ORDER BY id_cita)) FROM citas_visita c"))
-                .isEqualTo(citasAntes);
+        assertThat(texto(conexion, consultaCitas)).isEqualTo(citasAntes);
     }
 
     private Flyway migrador(String url) {
@@ -236,7 +257,8 @@ class MigracionesPostgresqlTest {
 
     private String huella(Connection conexion) throws Exception {
         return texto(conexion, """
-                SELECT md5(string_agg((to_jsonb(u) - ARRAY['correo_verificado_en', 'dos_pasos', 'version_acceso', 'avisos_correo'])::text,
+                SELECT md5(string_agg((to_jsonb(u) - ARRAY['correo_verificado_en', 'dos_pasos', 'version_acceso', 'avisos_correo',
+                    'administrador_principal', 'rol_anterior', 'vetado_hasta'])::text,
                     '' ORDER BY id_usuario)) FROM usuarios u
                 """);
     }
