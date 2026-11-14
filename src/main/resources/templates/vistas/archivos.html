@@ -9,6 +9,8 @@
     </header>
     <form th:unless="${soloConsultaArchivos}" class="superficie p-3 p-md-4 d-grid gap-3"
           method="post" enctype="multipart/form-data" th:action="@{/inmuebles/archivos}"
+          data-confirmar="Guardar archivos" th:data-confirmar-objeto="${inmuebleArchivos.titulo}"
+          data-confirmar-efecto="Si cambiaste los archivos, el anuncio volverá a revisión y dejará de admitir nuevas visitas hasta su aprobación. Las visitas ya reservadas se conservan."
           data-formulario-archivos th:data-destino="@{/(vista='archivos',inmueble=${inmuebleArchivos.idInmueble})}">
         <input type="hidden" name="idInmueble" th:value="${inmuebleArchivos.idInmueble}">
         <input type="hidden" name="versionInmueble" th:value="${inmuebleArchivos.version}">

@@ -11,7 +11,10 @@
         <p th:text="|${inmuebleUbicacion.zonaSjl}, San Juan de Lurigancho|"></p>
         <p th:unless="${inmuebleUbicacion.ubicacionConfirmada}" class="mb-0">Ubicación por confirmar. La referencia antigua por zona no identifica el punto real del inmueble.</p>
     </div>
-    <form th:unless="${soloConsultaUbicacion}" class="superficie formulario-ubicacion" method="post" th:action="@{/inmuebles/ubicacion}">
+    <form th:unless="${soloConsultaUbicacion}" class="superficie formulario-ubicacion" method="post" th:action="@{/inmuebles/ubicacion}"
+          data-confirmar="Guardar ubicación" th:data-confirmar-objeto="${inmuebleUbicacion.titulo}"
+          th:data-confirmar-detalle="${inmuebleUbicacion.direccionReferencia}"
+          data-confirmar-efecto="Si cambiaste el punto, el anuncio volverá a revisión y dejará de admitir nuevas visitas hasta su aprobación.">
         <input type="hidden" name="idInmueble" th:value="${inmuebleUbicacion.idInmueble}">
         <input type="hidden" name="versionInmueble" th:value="${inmuebleUbicacion.version}">
         <p class="alert alert-info">Si guardas un punto nuevo, el anuncio volverá a revisión y dejará de admitir nuevas visitas hasta su aprobación. Las visitas registradas conservan sus datos. Si hay una propuesta de alquiler vigente, primero debes resolverla o retirarla.</p>

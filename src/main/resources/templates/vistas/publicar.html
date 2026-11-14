@@ -19,6 +19,9 @@
                     </div>
                     <form id="publicacionInmueble" method="post" enctype="multipart/form-data"
                           th:action="${inmuebleEdicion == null} ? @{/publicar} : @{/inmuebles/reenviar}" class="d-grid gap-3"
+                          th:attr="data-confirmar=${inmuebleEdicion == null ? null : 'Reenviar corrección'},
+                                   data-confirmar-objeto=${inmuebleEdicion?.titulo},
+                                   data-confirmar-efecto=${inmuebleEdicion == null ? null : 'Los cambios se aplicarán al mismo anuncio y volverá a revisión. Las visitas canceladas seguirán en el historial.'}"
                           data-formulario-archivos th:data-destino="@{/(vista='publicar')}">
                         <input th:if="${inmuebleEdicion != null}" type="hidden" name="idInmueble" th:value="${inmuebleEdicion.idInmueble}">
                         <input th:if="${inmuebleEdicion != null}" type="hidden" name="versionInmueble" th:value="${versionCorreccionPrevia ?: inmuebleEdicion.version}">
@@ -47,7 +50,7 @@
                                 <div class="col-md-12">
                                     <label for="publicacion-direccionReferencia" class="form-label small">Dirección y referencia</label>
                                     <input type="text" name="direccionReferencia" id="publicacion-direccionReferencia" th:value="${publicacionPrevia?.direccionReferencia()}" class="form-control"
-                                           required minlength="8" maxlength="200"
+                                           data-confirmar-campo="Dirección" required minlength="8" maxlength="200"
                                            title="Ingresa la dirección y referencia en San Juan de Lurigancho">
                                 </div>
                                 <div class="col-md-3">
