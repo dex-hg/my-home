@@ -33,7 +33,7 @@ public class ClienteGemini {
                          @Value("${myhome.gemini.api.key:}") String clave,
                          @Value("${myhome.gemini.modelo:gemini-3.5-flash-lite}") String modelo,
                          @Value("${myhome.gemini.captura-url:}") String captura) {
-        this.modo = Modo.valueOf(modo.strip().toUpperCase(Locale.ROOT));
+        this.modo = leerModo(modo);
         this.clave = captura.isBlank() ? clave.strip() : "";
         if (!modelo.matches("gemini-[a-z0-9.-]{1,60}")) {
             throw new IllegalArgumentException("El identificador del modelo de Gemini no es válido.");
@@ -49,6 +49,15 @@ public class ClienteGemini {
 
     public Modo modo() { return modo; }
     public String version(String pauta) { return modelo + "/" + pauta; }
+
+    private static Modo leerModo(String configurado) {
+        String valor = configurado.replace("\u200B", "").strip().toUpperCase(Locale.ROOT);
+        try {
+            return Modo.valueOf(valor);
+        } catch (IllegalArgumentException excepcion) {
+            throw new IllegalArgumentException("myhome.gemini.modo debe ser mesa, asistido o automatico.");
+        }
+    }
 
     public JsonNode analizar(String instrucciones, String texto, byte[] jpeg, Map<String, Object> esquema) {
         if (modo == Modo.MESA || (destino.equals(INTERACCIONES) && clave.isEmpty())) { return null; }
