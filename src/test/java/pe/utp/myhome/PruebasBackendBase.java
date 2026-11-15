@@ -117,6 +117,9 @@ public abstract class PruebasBackendBase {
         citas.deleteAll();
         consultas.update("DELETE FROM franjas_visita");
         consultas.update("DELETE FROM disponibilidad_visitas");
+        consultas.update("DELETE FROM revisiones_foto");
+        consultas.update("DELETE FROM lotes_fotos");
+        consultas.update("DELETE FROM cotejos_sustento");
         inmuebles.deleteAll();
         consultas.update("DELETE FROM fotos_inmueble");
         consultas.update("DELETE FROM sustentos_inmueble");

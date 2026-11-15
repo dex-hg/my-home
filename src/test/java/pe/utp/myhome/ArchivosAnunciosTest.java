@@ -41,10 +41,10 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
                         .header("Origin", "http://localhost"))
                 .andExpect(redirectedUrl("/?vista=publicar"));
         var inmueble = inmuebles.findAll().getFirst();
-        String foto = rutaFoto(inmueble, inmueble.getIdFotoPortada());
+        Long patio = consultas.queryForObject("SELECT id_foto FROM fotos_inmueble WHERE nombre='patio.png'", Long.class);
+        String foto = rutaFoto(inmueble, patio);
         String documento = rutaSustento(inmueble, inmueble.getIdSustentoActual());
-        assertThat(consultas.queryForObject("SELECT nombre FROM fotos_inmueble WHERE id_foto=?", String.class,
-                inmueble.getIdFotoPortada())).isEqualTo("patio.png");
+        assertThat(inmueble.getIdFotoPortada()).isNull();
         navegador.perform(get(foto)).andExpect(status().isNotFound());
         navegador.perform(get(foto).with(como(otro))).andExpect(status().isNotFound());
         navegador.perform(get(documento)).andExpect(redirectedUrl("/?vista=login"));
@@ -61,6 +61,9 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
                         .with(como(administrador)))
                 .andExpect(content().string(containsString(foto)));
         aprobar(inmueble, administrador);
+        navegador.perform(get(foto)).andExpect(status().isNotFound());
+        admitirFotos(inmueble, administrador);
+        assertThat(actual(inmueble).getIdFotoPortada()).isEqualTo(patio);
 
         byte[] grande = navegador.perform(get(foto)).andExpect(content().contentType(MediaType.IMAGE_JPEG))
                 .andReturn().getResponse().getContentAsByteArray();
@@ -146,7 +149,7 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
                         .param("idInmueble", inmueble.getIdInmueble().toString())
                         .param("versionInmueble", inmueble.getVersion().toString()))
                 .andExpect(status().is3xxRedirection());
-        aprobar(actual(inmueble), administrador);
+        admitirFotos(inmueble, administrador);
         var aprobado = actual(inmueble);
         String identificador = inmueble.getIdInmueble().toString();
         navegador.perform(get("/").param("vista", "archivos").param("inmueble", identificador).with(como(propietario)))
@@ -155,14 +158,14 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
                         .param("idInmueble", identificador).param("versionInmueble", aprobado.getVersion().toString())
                         .param("retirarFoto", aprobado.getIdFotoPortada().toString()))
                 .andExpect(status().is3xxRedirection());
-        var pendiente = actual(inmueble);
-        assertThat(pendiente.getIdFotoPortada()).isNotEqualTo(aprobado.getIdFotoPortada());
-        assertThat(pendiente.getVersion()).isGreaterThan(aprobado.getVersion());
+        var actualizado = actual(inmueble);
+        assertThat(actualizado.getIdFotoPortada()).isNotEqualTo(aprobado.getIdFotoPortada());
+        assertThat(actualizado.getVersion()).isGreaterThan(aprobado.getVersion());
         navegador.perform(get(rutaFoto(aprobado, aprobado.getIdFotoPortada())).with(como(propietario)))
                 .andExpect(status().isNotFound());
-        navegador.perform(get(rutaFoto(pendiente, pendiente.getIdFotoPortada()))).andExpect(status().isNotFound());
+        navegador.perform(get(rutaFoto(actualizado, actualizado.getIdFotoPortada()))).andExpect(status().isOk());
         navegador.perform(get("/").param("vista", "buscar"))
-                .andExpect(content().string(containsString("Sin fotografías disponibles")))
+                .andExpect(content().string(containsString(rutaFoto(actualizado, actualizado.getIdFotoPortada()))))
                 .andExpect(content().string(not(containsString("images.unsplash.com"))));
     }
 
@@ -182,6 +185,19 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
     }
 
     private Inmueble actual(Inmueble inmueble) { return inmuebles.findById(inmueble.getIdInmueble()).orElseThrow(); }
+
+    private void admitirFotos(Inmueble inmueble, Usuario administrador) throws Exception {
+        var revisiones = consultas.queryForList("""
+                SELECT r.id_revision FROM revisiones_foto r JOIN lotes_fotos l USING(id_lote)
+                WHERE l.id_inmueble=? ORDER BY r.id_revision
+                """, Long.class, inmueble.getIdInmueble());
+        for (Long revision : revisiones) {
+            navegador.perform(post("/admin/fotos/decidir").with(como(administrador)).header("Origin", "http://localhost")
+                            .param("idInmueble", inmueble.getIdInmueble().toString())
+                            .param("idRevision", revision.toString()).param("accion", "ADMITIR"))
+                    .andExpect(status().is3xxRedirection());
+        }
+    }
 
     private void aprobar(Inmueble inmueble, Usuario administrador) throws Exception {
         navegador.perform(post("/admin/aprobar").with(como(administrador)).header("Origin", "http://localhost")

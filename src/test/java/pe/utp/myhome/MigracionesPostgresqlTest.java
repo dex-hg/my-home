@@ -124,12 +124,22 @@ class MigracionesPostgresqlTest {
             try (var sentencia = conexion.createStatement()) {
                 sentencia.execute("UPDATE usuarios SET correo='admin@demo.myhome.invalid' WHERE id_usuario=103");
                 sentencia.execute("UPDATE usuarios SET rol='ADMIN', id_rol=31 WHERE id_usuario=104");
+                sentencia.execute("""
+                        UPDATE inmuebles SET latitud=-12.0164, longitud=-76.969, ubicacion_confirmada=TRUE
+                        WHERE id_inmueble=201;
+                        INSERT INTO historial_anuncios(id_inmueble,accion,observacion)
+                        VALUES (201,'APROBADO',NULL),
+                               (201,'UBICACION','Punto anterior: -12.0165000, -76.9690000. Punto enviado: -12.0164000, -76.9690000.'),
+                               (201,'APROBADO',NULL)
+                        """);
             }
             String antes = huella(conexion);
-            assertThat(migrador.migrate().migrationsExecuted).isEqualTo(2);
+            assertThat(migrador.migrate().migrationsExecuted).isEqualTo(5);
             assertThat(huella(conexion)).isEqualTo(antes);
             assertThat(numero(conexion, "SELECT id_usuario FROM usuarios WHERE administrador_principal")).isEqualTo(103);
             assertThat(numero(conexion, "SELECT version_acceso FROM usuarios WHERE administrador_principal")).isEqualTo(1);
+            assertThat(texto(conexion, "SELECT latitud_referencia::text FROM inmuebles WHERE id_inmueble=201")).isEqualTo("-12.0165");
+            assertThat(texto(conexion, "SELECT longitud_referencia::text FROM inmuebles WHERE id_inmueble=201")).isEqualTo("-76.969");
             assertThat(numero(conexion, "SELECT count(*) FROM vetos_cuenta")).isZero();
             try (var sentencia = conexion.createStatement()) {
                 assertThatThrownBy(() -> sentencia.execute("UPDATE usuarios SET administrador_principal=TRUE WHERE id_usuario=104"))
@@ -188,7 +198,7 @@ class MigracionesPostgresqlTest {
         }
         String consultaCitas = "SELECT md5(string_agg((to_jsonb(c) - 'id_veto')::text, '' ORDER BY id_cita)) FROM citas_visita c";
         String citasAntes = texto(conexion, consultaCitas);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(5);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(8);
         assertThat(numero(conexion, "SELECT count(*) FROM disponibilidad_visitas")).isZero();
         assertThat(numero(conexion, "SELECT count(*) FROM franjas_visita")).isZero();
         assertThat(texto(conexion, consultaCitas)).isEqualTo(citasAntes);
