@@ -1,5 +1,6 @@
 package pe.utp.myhome.ubicaciones;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.net.http.HttpClient;
 import java.time.Clock;
 import java.time.Duration;
@@ -24,7 +25,8 @@ import tools.jackson.databind.JsonNode;
 
 @Service
 public class BuscadorDirecciones {
-    public record ResultadoDireccion(String etiqueta, double latitud, double longitud) { }
+    public record ResultadoDireccion(String etiqueta, double latitud, double longitud,
+                                     @JsonIgnore String calle, @JsonIgnore String numero) { }
     private record EntradaCache(Instant vence, List<ResultadoDireccion> resultados) { }
     private final RestClient cliente;
     private final String proveedor;
@@ -83,7 +85,9 @@ public class BuscadorDirecciones {
                 if (!parte.isEmpty()) { partes.add(parte); }
             }
             String etiqueta = partes.isEmpty() ? "Punto encontrado en San Juan de Lurigancho" : String.join(", ", partes);
-            resultados.add(new ResultadoDireccion(etiqueta.substring(0, Math.min(220, etiqueta.length())), latitud, longitud));
+            JsonNode propiedades = elemento.path("properties");
+            resultados.add(new ResultadoDireccion(etiqueta.substring(0, Math.min(220, etiqueta.length())), latitud, longitud,
+                    propiedades.path("street").stringValue(""), propiedades.path("housenumber").stringValue("")));
             if (resultados.size() == 5) { break; }
         }
         List<ResultadoDireccion> encontrados = List.copyOf(resultados);

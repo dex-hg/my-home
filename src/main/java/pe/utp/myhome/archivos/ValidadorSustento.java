@@ -15,7 +15,7 @@ import pe.utp.myhome.compartido.ExcepcionOperacion;
 
 @Component
 public class ValidadorSustento {
-    private static final int MAXIMO_PAGINAS = 12;
+    static final int MAXIMO_PAGINAS = 12;
     private static final int INVALIDO = 2;
 
     public void validar(byte[] contenido, String nombre) {
@@ -28,7 +28,7 @@ public class ValidadorSustento {
         try {
             temporal = Files.createTempFile("myhome-sustento-", ".pdf");
             Files.write(temporal, contenido);
-            proceso = procesoValidador(temporal).start();
+            proceso = procesoPdf(temporal, ValidadorSustento.class).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
             if (!proceso.waitFor(8, TimeUnit.SECONDS)) {
                 throw ExcepcionOperacion.datosInvalidos("El PDF tardó demasiado en validarse. Vuelve a exportarlo y reintenta.");
             }
@@ -40,35 +40,39 @@ public class ValidadorSustento {
         } catch (IOException excepcion) {
             throw noDisponible();
         } finally {
-            if (proceso != null && proceso.isAlive()) {
-                proceso.destroyForcibly();
-                try { proceso.waitFor(1, TimeUnit.SECONDS); }
-                catch (InterruptedException excepcion) { Thread.currentThread().interrupt(); }
-            }
-            if (temporal != null) {
-                try { Files.deleteIfExists(temporal); }
-                catch (IOException excepcion) { temporal.toFile().deleteOnExit(); }
-            }
+            limpiarProceso(proceso, temporal);
         }
     }
 
-    private ProcessBuilder procesoValidador(Path archivo) {
+    static ProcessBuilder procesoPdf(Path archivo, Class<?> tarea) {
         Path binarios = Path.of(System.getProperty("java.home"), "bin");
         Path java = binarios.resolve("java");
         if (Files.isRegularFile(binarios.resolve("java.exe"))) { java = binarios.resolve("java.exe"); }
-        String clase = ValidadorSustento.class.getName();
-        boolean empaquetado = ValidadorSustento.class.getClassLoader().getClass().getName()
+        String clase = tarea.getName();
+        boolean empaquetado = tarea.getClassLoader().getClass().getName()
                 .equals("org.springframework.boot.loader.launch.LaunchedClassLoader");
         List<String> comando = new ArrayList<>(List.of(java.toString(), "-Xmx64m", "-XX:+ExitOnOutOfMemoryError"));
         if (empaquetado) { comando.add("-Dloader.main=" + clase); }
         comando.addAll(List.of("-cp", System.getProperty("java.class.path"),
                 empaquetado ? "org.springframework.boot.loader.launch.PropertiesLauncher" : clase, archivo.toString()));
-        ProcessBuilder proceso = new ProcessBuilder(comando)
-                .redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD);
+        ProcessBuilder proceso = new ProcessBuilder(comando).redirectError(ProcessBuilder.Redirect.DISCARD);
         proceso.environment().remove("JAVA_TOOL_OPTIONS");
         proceso.environment().remove("JDK_JAVA_OPTIONS");
         proceso.environment().remove("_JAVA_OPTIONS");
         return proceso;
+    }
+
+    static void limpiarProceso(Process proceso, Path... archivos) {
+        if (proceso != null && proceso.isAlive()) {
+            proceso.destroyForcibly();
+            try { proceso.waitFor(1, TimeUnit.SECONDS); }
+            catch (InterruptedException excepcion) { Thread.currentThread().interrupt(); }
+        }
+        for (Path archivo : archivos) {
+            if (archivo == null) { continue; }
+            try { Files.deleteIfExists(archivo); }
+            catch (IOException excepcion) { archivo.toFile().deleteOnExit(); }
+        }
     }
 
     private ExcepcionOperacion noDisponible() {

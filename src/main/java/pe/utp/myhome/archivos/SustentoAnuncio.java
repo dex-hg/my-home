@@ -25,7 +25,7 @@ public class SustentoAnuncio {
     private String nombre;
     @Column(nullable = false)
     private OffsetDateTime fechaCarga;
-    @Column(nullable = false, length = ArchivosPreparados.MAXIMO_BYTES)
+    @Column(nullable = false, columnDefinition = "bytea")
     private byte[] contenido;
 
     protected SustentoAnuncio() { }
