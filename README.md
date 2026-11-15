@@ -155,11 +155,25 @@ El enlace GET de cierre de sesión se conserva transitoriamente para mantener el
 
 El mapa y las fichas muestran el punto confirmado por el propietario cuando el anuncio está aprobado. Los marcadores se agrupan por cercanía y nivel de zoom y sus enlaces conservan los filtros. Los anuncios anteriores a V10 mantienen sus coordenadas históricas, pero aparecen como «Ubicación por confirmar» hasta que su propietario las sustituya o confirme expresamente. No se les asigna un punto por zona.
 
-Al publicar o corregir un anuncio, el propietario busca una referencia o selecciona el punto con clic, arrastre, teclado o coordenadas manuales. El servidor comprueba el límite de referencia de SJL. «Mis publicaciones» permite confirmar o cambiar la ubicación; un punto nuevo vuelve a revisión, conserva las visitas registradas y exige resolver cualquier propuesta de alquiler vigente.
+Al publicar o corregir un anuncio, el propietario busca una referencia o selecciona el punto con clic, arrastre, teclado o coordenadas manuales. El servidor comprueba el límite de San Juan de Lurigancho. Las correcciones de dirección y marcador quedan dentro de 50 metros del primer punto confirmado y aprobado. La Mesa revisa la corrección con las reservas nuevas suspendidas. Al aprobarla, las citas futuras conservan su hora, reciben la dirección aprobada y generan un aviso para los visitantes. Resuelve las propuestas de alquiler vigentes antes de cambiar la ubicación.
 
 La proyección pública omite coordenadas sin confirmar o pendientes de revisión y los datos privados del anuncio. El navegador presenta títulos y zonas como texto. Los códigos de sustento y contrato se usan en la revisión correspondiente y se omiten del catálogo público.
 
-Al publicar, corregir o gestionar un anuncio, el propietario puede adjuntar un PDF privado y hasta seis fotografías propias. Puede elegir la portada y retirar fotografías desde **Gestionar archivos**. Las fotos aparecen en el catálogo y la ficha tras la aprobación. La administración puede descargar el PDF desde el expediente y el historial conserva la versión asociada a cada decisión.
+Al publicar, corregir o gestionar un anuncio, el propietario puede adjuntar un PDF privado y hasta seis fotografías propias. Desde **Gestionar archivos** elige la portada, retira fotos y consulta el motivo de los rechazos. Las fotos admitidas se incorporan a la galería de los anuncios aprobados. Mientras se analiza un reemplazo, se muestra la portada anterior. Un rechazo conserva esa portada y elimina el archivo y la miniatura rechazados. Guardar otra selección sustituye las fotos de la edición anterior que sigan pendientes.
+
+Desde el expediente, la Mesa puede resolver las fotos por revisar, descargar el PDF privado y consultar el cotejo de partida, titular, dirección, superficie y marcador. Cada campo indica si coincide, discrepa o quedó inconcluso y muestra la página cuando se pudo identificar. Los escaneos sin texto seleccionable quedan para revisión humana. Para comprobar la autenticidad del certificado utiliza el servicio oficial. [Verificador de SUNARP](https://sprl.sunarp.gob.pe/sprl/verificar-certificado)
+
+### Configurar la revisión con Gemini
+
+Define la clave en el archivo local con `myhome.gemini.api.key` o con `MYHOME_GEMINI_API_KEY` si usas el ejemplo de configuración. El modelo predeterminado es `gemini-3.5-flash-lite`. El proceso asíncrono envía miniaturas JPEG recodificadas y fragmentos de texto de la partida. La comparación del titular ocurre localmente. El PDF original se conserva en My Home. [Modelo Gemini](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) · [Interactions API](https://aistudio.google.com/docs/interactions-overview)
+
+| `myhome.gemini.modo` | Comportamiento |
+| --- | --- |
+| `mesa` | Modo inicial. Las fotos llegan a revisión humana y el cotejo de texto se ejecuta localmente. |
+| `asistido` | Gemini clasifica las fotos y ayuda a identificar los campos documentales. La Mesa decide qué fotos admitir o rechazar. |
+| `automatico` | Las clasificaciones concluyentes admiten o rechazan la foto. Los casos ambiguos y errores pasan a la Mesa. |
+
+Para ensayar el contrato HTTP, `myhome.gemini.captura-url` permite indicar un servidor en `127.0.0.1` que reciba `POST /v1beta/interactions`. La captura opera sin la clave real. Para probar Gemini con cuota gratuita usa material ficticio. Antes de procesar datos reales, comprueba la facturación activa y las condiciones de tratamiento. Usa el modo asistido para comparar las clasificaciones con decisiones humanas y medir falsos rechazos y omisiones antes de activar el modo automático. [Condiciones de Gemini API](https://aistudio.google.com/docs/terms)
 
 ## Operaciones administrativas
 
