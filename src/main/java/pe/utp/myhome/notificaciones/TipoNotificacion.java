@@ -16,6 +16,7 @@ public enum TipoNotificacion {
     VISITA_CANCELADA_POR_RECHAZO("Visita cancelada por retiro del anuncio", "miscitas", "visita-", "Ver visita"),
     VISITA_VETO_AGENDA("Visita cancelada por veto de cuenta", "agenda", "visita-", "Ver visita"),
     VISITA_VETO_VISITANTE("Visita cancelada por veto de cuenta", "miscitas", "visita-", "Ver visita"),
+    VISITA_UBICACION_CORREGIDA("Ubicación de una visita actualizada", "miscitas", "", "Ver mis visitas"),
     PROPUESTA_VETO_DUENO("Propuesta retirada por veto de cuenta", "agenda", "propuesta-", "Ver propuesta"),
     PROPUESTA_VETO_INQUILINO("Propuesta retirada por veto de cuenta", "miscitas", "propuesta-", "Ver propuesta"),
     CUENTA_VETADA("Veto temporal de tu cuenta", "cuenta", "", "Ir a Mi cuenta");
@@ -51,7 +52,7 @@ public enum TipoNotificacion {
     }
 
     public String destino(Long referencia, Long inmueble) {
-        if (this == CUENTA_VETADA) { return "/?vista=cuenta"; }
+        if (prefijo.isEmpty()) { return "/?vista=" + vista; }
         return "/?vista=" + vista + (esRevisionDeAnuncio() ? "&inmueble=" + inmueble : "") + "#" + prefijo + referencia;
     }
 }

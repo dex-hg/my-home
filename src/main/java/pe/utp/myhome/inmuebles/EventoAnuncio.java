@@ -32,6 +32,8 @@ public class EventoAnuncio {
     @Column(length = 500)
     private String observacion;
     private OffsetDateTime fechaEvento;
+    private Double latitud;
+    private Double longitud;
 
     protected EventoAnuncio() { }
 
@@ -43,6 +45,10 @@ public class EventoAnuncio {
         this.accion = accion;
         this.observacion = observacion;
         fechaEvento = fecha;
+        if (inmueble.isUbicacionConfirmada()) {
+            latitud = inmueble.getLatitud();
+            longitud = inmueble.getLongitud();
+        }
     }
 
     public Long getIdEvento() { return idEvento; }
@@ -59,7 +65,7 @@ public class EventoAnuncio {
             case "APROBADO" -> "Anuncio aprobado";
             case "RECHAZADO" -> "Anuncio rechazado";
             case "REENVIADO" -> "Corrección enviada a revisión";
-            case "UBICACION" -> "Ubicación confirmada por el propietario";
+            case "UBICACION" -> "Ubicación enviada a revisión";
             case "ARCHIVOS" -> "Archivos actualizados por el propietario";
             default -> "Movimiento del anuncio";
         };

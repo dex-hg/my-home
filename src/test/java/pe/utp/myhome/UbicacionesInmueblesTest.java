@@ -134,6 +134,38 @@ class UbicacionesInmueblesTest extends PruebasBackendBase {
     }
 
     @Test
+    void lasCorreccionesUsanLaPrimeraReferenciaYAvisanSinMoverLaHora() throws Exception {
+        var visitante = cuenta("Visitante de la corrección", "INQUILINO");
+        var turno = CalendarioVisitas.ahora().with(TemporalAdjusters.next(DayOfWeek.SATURDAY))
+                .withHour(10).withMinute(30).withSecond(0).withNano(0);
+        var datos = new DatosReserva(inmueble.getIdInmueble(), "912345678", turno.toString(), "No", "No", 0, "No", 0);
+        actuarComo(visitante);
+        var cita = visitas.reservar(datos);
+        actuarComo(propietario);
+        String direccion = "Calle ficticia corregida 230";
+        ubicaciones.actualizar(inmueble.getIdInmueble(), actual().getVersion(), new DatosUbicacion(-12.0161, -76.969, true, direccion));
+        assertThat(actual().getLatitudReferencia()).isEqualTo(-12.0165);
+        assertThat(citas.findById(cita.getIdCita()).orElseThrow().getDireccionInmueble()).isEqualTo(cita.getDireccionInmueble());
+        actuarComo(visitante);
+        assertThatThrownBy(() -> visitas.reservar(datos)).isInstanceOf(ExcepcionOperacion.class)
+                .hasMessageContaining("no está habilitado");
+        actuarComo(administrador);
+        servicio.aprobar(inmueble.getIdInmueble(), null, actual().getVersion());
+        var confirmada = citas.findById(cita.getIdCita()).orElseThrow();
+        assertThat(confirmada.getDireccionInmueble()).isEqualTo(direccion);
+        assertThat(confirmada.getInicioVisita().toInstant()).isEqualTo(turno.toInstant());
+        assertThat(confirmada.getEstadoCita()).isEqualTo(cita.getEstadoCita());
+        String avisos = navegador.perform(get("/?vista=notificaciones").with(como(visitante))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(avisos).contains("Ubicación de una visita actualizada", direccion, "Ver mis visitas");
+        actuarComo(propietario);
+        assertThatThrownBy(() -> ubicaciones.actualizar(inmueble.getIdInmueble(), actual().getVersion(),
+                new DatosUbicacion(-12.0159, -76.969, true, "Otra dirección ficticia")))
+                .isInstanceOf(ExcepcionOperacion.class).hasMessageContaining("50 metros");
+        assertThat(actual().getDireccionReferencia()).isEqualTo(direccion);
+    }
+
+    @Test
     void unInmuebleAlquiladoNoPermiteCambiarSuUbicacion() {
         inmueble.marcarAlquilado();
         inmuebles.saveAndFlush(inmueble);
@@ -166,7 +198,7 @@ class UbicacionesInmueblesTest extends PruebasBackendBase {
                 actuarComo(propietario);
                 try {
                     if (!salida.await(5, TimeUnit.SECONDS)) throw new IllegalStateException("No se inició la prueba.");
-                    ubicaciones.actualizar(inmueble.getIdInmueble(), version, new DatosUbicacion(-11.986, -76.995, true));
+                    ubicaciones.actualizar(inmueble.getIdInmueble(), version, new DatosUbicacion(-12.0163, -76.969, true));
                     return true;
                 } catch (ExcepcionOperacion excepcion) {
                     assertThat(excepcion.getEstado().value()).isEqualTo(409);

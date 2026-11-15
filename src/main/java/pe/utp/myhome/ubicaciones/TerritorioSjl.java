@@ -12,6 +12,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** Polígono de referencia del INEI, descargado para el ubigeo 150132. */
 @Component
 public class TerritorioSjl {
+    private static final double RADIO_TIERRA_METROS = 6_371_008.8;
     private record Punto(double longitud, double latitud) { }
     private final List<List<List<Punto>>> poligonos;
 
@@ -61,6 +62,16 @@ public class TerritorioSjl {
         if (!Boolean.TRUE.equals(confirmacion)) {
             throw ExcepcionOperacion.datosInvalidos("Confirma que el punto seleccionado corresponde a tu inmueble.");
         }
+    }
+
+    public static double distanciaMetros(double latitud, double longitud, double destinoLatitud, double destinoLongitud) {
+        double diferenciaLatitud = Math.toRadians(destinoLatitud - latitud);
+        double diferenciaLongitud = Math.toRadians(destinoLongitud - longitud);
+        double senoLatitud = Math.sin(diferenciaLatitud / 2);
+        double senoLongitud = Math.sin(diferenciaLongitud / 2);
+        double componente = senoLatitud * senoLatitud
+                + Math.cos(Math.toRadians(latitud)) * Math.cos(Math.toRadians(destinoLatitud)) * senoLongitud * senoLongitud;
+        return RADIO_TIERRA_METROS * 2 * Math.asin(Math.min(1, Math.sqrt(componente)));
     }
 
     private boolean dentroDeAnillo(Punto punto, List<Punto> anillo) {

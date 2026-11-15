@@ -13,11 +13,14 @@
     </div>
     <form th:unless="${soloConsultaUbicacion}" class="superficie formulario-ubicacion" method="post" th:action="@{/inmuebles/ubicacion}"
           data-confirmar="Guardar ubicación" th:data-confirmar-objeto="${inmuebleUbicacion.titulo}"
-          th:data-confirmar-detalle="${inmuebleUbicacion.direccionReferencia}"
-          data-confirmar-efecto="Si cambiaste el punto, el anuncio volverá a revisión y dejará de admitir nuevas visitas hasta su aprobación.">
+          data-confirmar-efecto="Al cambiar la dirección o el punto, se suspenderán las nuevas reservas hasta que la Mesa apruebe la corrección.">
         <input type="hidden" name="idInmueble" th:value="${inmuebleUbicacion.idInmueble}">
         <input type="hidden" name="versionInmueble" th:value="${inmuebleUbicacion.version}">
-        <p class="alert alert-info">Si guardas un punto nuevo, el anuncio volverá a revisión y dejará de admitir nuevas visitas hasta su aprobación. Las visitas registradas conservan sus datos. Si hay una propuesta de alquiler vigente, primero debes resolverla o retirarla.</p>
+        <p class="alert alert-info">Corrige los datos del mismo inmueble dentro de San Juan de Lurigancho y a un máximo de 50 metros del primer punto aprobado. Al aprobarse la corrección se actualizará la dirección de las visitas futuras y se conservará su horario. Resuelve las propuestas de alquiler vigentes antes de editar.</p>
+        <label for="publicacion-direccionReferencia" class="form-label">Dirección del inmueble</label>
+        <input id="publicacion-direccionReferencia" class="form-control mb-3" name="direccionReferencia"
+               minlength="8" maxlength="200" required th:value="${ubicacionPrevia.direccionReferencia()}"
+               data-confirmar-campo="Dirección">
         <div th:replace="~{fragmentos/selector-ubicacion :: selector(${ubicacionPrevia})}"></div>
         <button type="submit" class="btn btn-primary mt-4">Guardar ubicación y enviar a revisión</button>
     </form>

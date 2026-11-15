@@ -2,7 +2,6 @@ package pe.utp.myhome.inmuebles;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.net.URI;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -13,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.alquileres.RepositorioAlquileres;
 import pe.utp.myhome.archivos.ArchivosPreparados;
 import pe.utp.myhome.archivos.ServicioArchivos;
+import pe.utp.myhome.archivos.ServicioCotejoSustento;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
 import pe.utp.myhome.cuenta.Usuario;
@@ -34,21 +34,25 @@ public class ServicioInmuebles {
     private final RepositorioHistorialAnuncios movimientos;
     private final ServicioNotificaciones notificaciones;
     private final TerritorioSjl territorio;
+    private final ReglasUbicacion ubicaciones;
     private final ServicioArchivos archivos;
+    private final ServicioCotejoSustento cotejo;
     private final RepositorioAlquileres alquileres;
 
     public ServicioInmuebles(RepositorioInmuebles inmuebles, ServicioSesion sesiones,
                             ServicioVisitas visitas, RepositorioHistorialAnuncios movimientos,
-                            ServicioNotificaciones notificaciones, TerritorioSjl territorio,
-                            ServicioArchivos archivos, RepositorioAlquileres alquileres) {
+                            ServicioNotificaciones notificaciones, TerritorioSjl territorio, ReglasUbicacion ubicaciones,
+                            ServicioArchivos archivos, RepositorioAlquileres alquileres, ServicioCotejoSustento cotejo) {
         this.inmuebles = inmuebles;
         this.sesiones = sesiones;
         this.visitas = visitas;
         this.movimientos = movimientos;
         this.notificaciones = notificaciones;
         this.territorio = territorio;
+        this.ubicaciones = ubicaciones;
         this.archivos = archivos;
         this.alquileres = alquileres;
+        this.cotejo = cotejo;
     }
 
     @Transactional
@@ -67,6 +71,7 @@ public class ServicioInmuebles {
         nuevo.setPromedioResenas(BigDecimal.ZERO);
         inmuebles.saveAndFlush(nuevo);
         archivos.aplicar(nuevo, carga, true);
+        cotejo.programar(nuevo);
         return nuevo;
     }
 
@@ -102,8 +107,8 @@ public class ServicioInmuebles {
         nuevo.setCodigoDocumento(Validaciones.texto(datos.codigoDocumento(), 4, 60, "documento"));
         nuevo.setReglaAreasComunes(Validaciones.texto(datos.reglaAreasComunes(), 6, 220, "normas"));
         nuevo.setTipoOperacion(Validaciones.opcion(datos.tipoOperacion(), Set.of("Alquiler", "Alquiler Temporal"), "operación"));
-        if (datos.imagenUrl() != null && !datos.imagenUrl().isBlank()) {
-            nuevo.setImagenUrl(imagen(datos.imagenUrl()));
+        if (datos.imagenUrl() != null && !datos.imagenUrl().isBlank() && !datos.imagenUrl().equals(nuevo.getImagenUrl())) {
+            throw ExcepcionOperacion.datosInvalidos("Sube la fotografía del inmueble como archivo JPG o PNG.");
         }
         territorio.validar(datos.latitud(), datos.longitud(), datos.confirmarUbicacion());
         nuevo.setLatitud(datos.latitud());
@@ -133,10 +138,16 @@ public class ServicioInmuebles {
         exigirVersion(inmueble, version);
         String tipoAnterior = inmueble.getTipoAcreditacion();
         String codigoAnterior = inmueble.getCodigoDocumento();
+        if (datos == null) { throw ExcepcionOperacion.datosInvalidos("Completa los datos del anuncio."); }
+        var ubicacion = new DatosUbicacion(datos.latitud(), datos.longitud(), datos.confirmarUbicacion(), datos.direccionReferencia());
+        if (ubicaciones.corregir(inmueble, ubicacion) && alquileres.buscarVigente(identificador).isPresent()) {
+            throw ExcepcionOperacion.conflicto("Resuelve la propuesta de alquiler antes de cambiar la ubicación.");
+        }
         aplicarDatos(inmueble, datos);
         boolean conservarSustento = Objects.equals(tipoAnterior, inmueble.getTipoAcreditacion())
                 && Objects.equals(codigoAnterior, inmueble.getCodigoDocumento());
         archivos.aplicar(inmueble, carga, conservarSustento);
+        cotejo.programar(inmueble);
         inmueble.enviarARevision();
         movimientos.save(new EventoAnuncio(inmueble, propietario, "REENVIADO", null, OffsetDateTime.now(ZoneOffset.UTC)));
         inmuebles.saveAndFlush(inmueble);
@@ -155,10 +166,15 @@ public class ServicioInmuebles {
         Usuario propietario = sesiones.exigirRol("PROPIETARIO");
         Inmueble inmueble = bloquearParaRevision(identificador);
         exigirEdicionArchivos(inmueble, propietario, version);
+        Long sustentoAnterior = inmueble.getIdSustentoActual();
         if (!archivos.aplicar(inmueble, carga, true)) { return false; }
-        inmueble.enviarARevision();
+        boolean cambioSustento = !Objects.equals(sustentoAnterior, inmueble.getIdSustentoActual());
+        if (cambioSustento) {
+            inmueble.enviarARevision();
+            cotejo.programar(inmueble);
+        }
         movimientos.save(new EventoAnuncio(inmueble, propietario, "ARCHIVOS",
-                "Los archivos cambiaron y el anuncio volvió a revisión. Las visitas existentes se conservan.",
+                cambioSustento ? "El sustento cambió y el anuncio volvió a revisión." : "Se actualizó la selección de fotografías.",
                 OffsetDateTime.now(ZoneOffset.UTC)));
         return true;
     }
@@ -255,14 +271,19 @@ public class ServicioInmuebles {
     }
 
     private void registrarRevision(Inmueble inmueble, String estado, String motivo, Usuario administrador) {
+        boolean rechazado = Inmueble.RECHAZADO.equals(estado);
+        if (!rechazado) { inmueble.fijarReferencia(); }
         inmueble.setSelloVerificacion(estado);
         inmueble.setMotivoRechazo(motivo);
         inmueble.setIdRevisor(administrador.getIdUsuario());
         inmueble.setFechaRevision(OffsetDateTime.now(ZoneOffset.UTC));
         EventoAnuncio evento = movimientos.save(new EventoAnuncio(inmueble, administrador,
-                Inmueble.RECHAZADO.equals(estado) ? "RECHAZADO" : "APROBADO", motivo, inmueble.getFechaRevision()));
+                rechazado ? "RECHAZADO" : "APROBADO", motivo, inmueble.getFechaRevision()));
+        if (!rechazado && inmueble.isCorreccionUbicacionPendiente()) {
+            visitas.actualizarDireccionPorCorreccion(inmueble, evento.getIdEvento());
+        }
+        inmueble.finalizarCorreccionUbicacion();
         if (inmueble.getIdPropietario() != null) {
-            boolean rechazado = Inmueble.RECHAZADO.equals(estado);
             notificaciones.registrar(inmueble.getIdPropietario(),
                     rechazado ? TipoNotificacion.ANUNCIO_RECHAZADO : TipoNotificacion.ANUNCIO_APROBADO,
                     evento.getIdEvento(), inmueble.getIdInmueble(), "Tu anuncio «" + inmueble.getTitulo() + "» fue "
@@ -285,6 +306,7 @@ public class ServicioInmuebles {
         inmueble.setPropietarioNombre(propietario.getNombreCompleto());
         inmueble.setSelloVerificacion("PENDIENTE DE VALIDACIÓN");
         inmueble.setMotivoRechazo(null);
+        cotejo.programar(inmueble);
     }
 
     public static boolean aprobado(Inmueble inmueble) {
@@ -305,12 +327,4 @@ public class ServicioInmuebles {
         catch (ArithmeticException excepcion) { throw ExcepcionOperacion.datosInvalidos("Usa hasta dos decimales."); }
     }
 
-    private String imagen(String valor) {
-        try {
-            URI uri = URI.create(valor);
-            if (valor.length() > 2048 || !"https".equals(uri.getScheme()) || !"images.unsplash.com".equals(uri.getHost())
-                    || uri.getUserInfo() != null || uri.getPort() != -1) { throw new IllegalArgumentException(); }
-            return valor;
-        } catch (IllegalArgumentException excepcion) { throw ExcepcionOperacion.datosInvalidos("La imagen no está permitida."); }
-    }
 }

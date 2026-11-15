@@ -62,16 +62,45 @@ public class Inmueble {
     private Double longitud;
     @Column(name = "ubicacion_confirmada", nullable = false)
     private boolean ubicacionConfirmada;
+    private Double latitudReferencia;
+    private Double longitudReferencia;
+    @Column(nullable = false)
+    private boolean correccionUbicacionPendiente;
     private Long idSustentoActual;
     private Long idFotoPortada;
     @Column(nullable = false)
     private int revisionArchivos;
+    @Column(nullable = false)
+    private int revisionCotejo;
 
     public Long getIdSustentoActual() { return idSustentoActual; }
     public void setIdSustentoActual(Long identificador) { idSustentoActual = identificador; }
     public Long getIdFotoPortada() { return idFotoPortada; }
     public void setIdFotoPortada(Long identificador) { idFotoPortada = identificador; }
     public void registrarCambioArchivos() { revisionArchivos++; }
+    public int getRevisionArchivos() { return revisionArchivos; }
+    public int getRevisionCotejo() { return revisionCotejo; }
+    public int nuevaEdicionCotejo() { return ++revisionCotejo; }
+    public Double getLatitudReferencia() { return latitudReferencia; }
+    public Double getLongitudReferencia() { return longitudReferencia; }
+    public boolean isCorreccionUbicacionPendiente() { return correccionUbicacionPendiente; }
+
+    void fijarReferencia() {
+        if (latitudReferencia == null && ubicacionConfirmada) {
+            latitudReferencia = latitud;
+            longitudReferencia = longitud;
+        }
+    }
+
+    void corregirUbicacion(String direccion, Double latitud, Double longitud) {
+        direccionReferencia = direccion;
+        this.latitud = latitud;
+        this.longitud = longitud;
+        ubicacionConfirmada = true;
+        correccionUbicacionPendiente = true;
+    }
+
+    void finalizarCorreccionUbicacion() { correccionUbicacionPendiente = false; }
 
     public void enviarARevision() {
         selloVerificacion = "PENDIENTE DE VALIDACIÓN";

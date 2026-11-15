@@ -2,14 +2,13 @@ package pe.utp.myhome.inmuebles;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.Locale;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.alquileres.RepositorioAlquileres;
+import pe.utp.myhome.archivos.ServicioCotejoSustento;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
 import pe.utp.myhome.seguridad.ServicioSesion;
-import pe.utp.myhome.ubicaciones.TerritorioSjl;
 
 @Service
 public class ServicioUbicacionInmueble {
@@ -17,15 +16,18 @@ public class ServicioUbicacionInmueble {
     private final RepositorioHistorialAnuncios movimientos;
     private final RepositorioAlquileres alquileres;
     private final ServicioSesion sesiones;
-    private final TerritorioSjl territorio;
+    private final ReglasUbicacion ubicaciones;
+    private final ServicioCotejoSustento cotejo;
 
     public ServicioUbicacionInmueble(RepositorioInmuebles inmuebles, RepositorioHistorialAnuncios movimientos,
-                                    RepositorioAlquileres alquileres, ServicioSesion sesiones, TerritorioSjl territorio) {
+                                    RepositorioAlquileres alquileres, ServicioSesion sesiones, ReglasUbicacion ubicaciones,
+                                    ServicioCotejoSustento cotejo) {
         this.inmuebles = inmuebles;
         this.movimientos = movimientos;
         this.alquileres = alquileres;
         this.sesiones = sesiones;
-        this.territorio = territorio;
+        this.ubicaciones = ubicaciones;
+        this.cotejo = cotejo;
     }
 
     @Transactional(readOnly = true)
@@ -57,22 +59,10 @@ public class ServicioUbicacionInmueble {
             throw ExcepcionOperacion.conflicto("Usa «Corregir y reenviar» para actualizar un anuncio rechazado y atender sus observaciones.");
         }
         if (datos == null) { throw ExcepcionOperacion.datosInvalidos("Selecciona la ubicación del inmueble."); }
-        territorio.validar(datos.latitud(), datos.longitud(), datos.confirmarUbicacion());
-        if (inmueble.isUbicacionConfirmada() && datos.latitud().equals(inmueble.getLatitud())
-                && datos.longitud().equals(inmueble.getLongitud())) { return; }
-        String anterior = inmueble.isUbicacionConfirmada()
-                ? String.format(Locale.ROOT, "Punto anterior: %.7f, %.7f. ", inmueble.getLatitud(), inmueble.getLongitud())
-                : "Primera ubicación confirmada. ";
-        inmueble.setLatitud(datos.latitud());
-        inmueble.setLongitud(datos.longitud());
-        inmueble.setUbicacionConfirmada(true);
-        inmueble.setSelloVerificacion("PENDIENTE DE VALIDACIÓN");
-        inmueble.setIdRevisor(null);
-        inmueble.setFechaRevision(null);
-        inmueble.setMotivoRechazo(null);
-        String observacion = anterior + String.format(Locale.ROOT,
-                "Punto enviado: %.7f, %.7f. Pendiente de revisión; las visitas existentes conservan sus datos.", datos.latitud(), datos.longitud());
-        movimientos.save(new EventoAnuncio(inmueble, propietario, "UBICACION", observacion, OffsetDateTime.now(ZoneOffset.UTC)));
-        inmuebles.saveAndFlush(inmueble);
+        if (!ubicaciones.corregir(inmueble, datos)) { return; }
+        inmueble.enviarARevision();
+        cotejo.programar(inmueble);
+        movimientos.save(new EventoAnuncio(inmueble, propietario, "UBICACION",
+                "Dirección enviada a revisión: " + inmueble.getDireccionReferencia(), OffsetDateTime.now(ZoneOffset.UTC)));
     }
 }

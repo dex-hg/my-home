@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
@@ -173,6 +174,21 @@ public class ServicioVisitas {
             TipoNotificacion tipo = vetoVisitante ? TipoNotificacion.VISITA_VETO_AGENDA : TipoNotificacion.VISITA_VETO_VISITANTE;
             notificaciones.registrar(contraparte, tipo, cita.getIdCita(), "Administración canceló la visita a «"
                     + cita.getTituloInmueble() + "» del " + cita.getHorarioVisible() + " por un veto de cuenta.");
+        }
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void actualizarDireccionPorCorreccion(Inmueble inmueble, Long decision) {
+        var avisados = new HashSet<Long>();
+        var futuras = citas.findByIdInmuebleAndEstadoCitaAndInicioVisitaAfter(inmueble.getIdInmueble(),
+                CitaVisita.CONFIRMADA, CalendarioVisitas.ahora());
+        for (CitaVisita cita : futuras) {
+            cita.setDireccionInmueble(inmueble.getDireccionReferencia());
+            if (cita.getIdInquilino() != null && avisados.add(cita.getIdInquilino())) {
+                notificaciones.registrar(cita.getIdInquilino(), TipoNotificacion.VISITA_UBICACION_CORREGIDA, decision,
+                        "Se actualizó la ubicación de «" + inmueble.getTitulo() + "». La dirección aprobada es "
+                                + inmueble.getDireccionReferencia() + ". Tus visitas conservan sus horarios.");
+            }
         }
     }
 
