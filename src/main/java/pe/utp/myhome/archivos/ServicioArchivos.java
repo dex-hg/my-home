@@ -4,10 +4,8 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -28,19 +26,22 @@ public class ServicioArchivos {
     private final RepositorioInmuebles inmuebles;
     private final RepositorioUsuarios usuarios;
     private final ServicioSesion sesiones;
+    private final ServicioModeracionFotos moderacion;
 
     public ServicioArchivos(RepositorioFotos fotos, RepositorioSustentos sustentos,
-                            RepositorioInmuebles inmuebles, RepositorioUsuarios usuarios, ServicioSesion sesiones) {
+                            RepositorioInmuebles inmuebles, RepositorioUsuarios usuarios, ServicioSesion sesiones,
+                            ServicioModeracionFotos moderacion) {
         this.fotos = fotos;
         this.sustentos = sustentos;
         this.inmuebles = inmuebles;
         this.usuarios = usuarios;
         this.sesiones = sesiones;
+        this.moderacion = moderacion;
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean aplicar(Inmueble inmueble, ArchivosPreparados carga, boolean conservarSustento) {
-        boolean fotosCambiadas = carga.cambiaFotos() && aplicarFotos(inmueble, carga);
+        boolean fotosCambiadas = carga.cambiaFotos() && moderacion.programar(inmueble, carga);
         boolean sustentoCambiado = aplicarSustento(inmueble, carga.sustento(), conservarSustento);
         if (fotosCambiadas || sustentoCambiado) {
             inmueble.registrarCambioArchivos();
@@ -62,49 +63,6 @@ public class ServicioArchivos {
             return true;
         }
         return false;
-    }
-
-    private boolean aplicarFotos(Inmueble inmueble, ArchivosPreparados carga) {
-        Long identificador = inmueble.getIdInmueble();
-        var actuales = fotos.resumir(identificador).stream().map(FotoAnuncio.Resumen::getIdFoto).toList();
-        var retirar = new HashSet<>(carga.retirar());
-        if (retirar.size() != carga.retirar().size() || !actuales.containsAll(retirar)) {
-            throw ExcepcionOperacion.datosInvalidos("Solo puedes retirar fotografías de este anuncio.");
-        }
-        var conservadas = actuales.stream().filter(foto -> !retirar.contains(foto)).toList();
-        if (conservadas.size() + carga.fotos().size() > ArchivosPreparados.MAXIMO_FOTOS) {
-            throw ExcepcionOperacion.datosInvalidos("El anuncio admite hasta seis fotografías. Retira alguna para añadir más.");
-        }
-        var nuevas = carga.fotos().stream().map(foto -> fotos.save(new FotoAnuncio(identificador, foto)).id()).toList();
-        Long portada = elegirPortada(carga.portada(), inmueble.getIdFotoPortada(), conservadas, nuevas);
-        boolean cambio = !nuevas.isEmpty() || !retirar.isEmpty() || !Objects.equals(portada, inmueble.getIdFotoPortada());
-        inmueble.setIdFotoPortada(portada);
-        if (!retirar.isEmpty()) { fotos.retirar(identificador, retirar); }
-        return cambio;
-    }
-
-    private Long elegirPortada(String eleccion, Long actual, List<Long> conservadas, List<Long> nuevas) {
-        if (eleccion.isEmpty()) {
-            if (actual != null && conservadas.contains(actual)) { return actual; }
-            if (!conservadas.isEmpty()) { return conservadas.getFirst(); }
-            return nuevas.isEmpty() ? null : nuevas.getFirst();
-        }
-        try {
-            if (eleccion.startsWith("guardada-")) {
-                Long identificador = Long.valueOf(eleccion.substring("guardada-".length()));
-                if (conservadas.contains(identificador)) { return identificador; }
-            } else if (eleccion.startsWith("nueva-")) {
-                int indice = Integer.parseInt(eleccion.substring("nueva-".length()));
-                if (indice >= 0 && indice < nuevas.size()) { return nuevas.get(indice); }
-            }
-        } catch (NumberFormatException excepcion) {
-            throw portadaInvalida();
-        }
-        throw portadaInvalida();
-    }
-
-    private ExcepcionOperacion portadaInvalida() {
-        return ExcepcionOperacion.datosInvalidos("Elige para la portada una fotografía que vayas a conservar.");
     }
 
     @Transactional(readOnly = true)
@@ -138,10 +96,11 @@ public class ServicioArchivos {
     public byte[] descargarFoto(Long idInmueble, Long idFoto, boolean miniatura) {
         Validaciones.identificador(idFoto);
         Inmueble inmueble = buscar(idInmueble);
-        if (!puedeVerFotos(inmueble)) {
+        boolean privada = accesoPrivado(inmueble);
+        if (!privada && !galeriaPublica(inmueble)) {
             throw ExcepcionOperacion.noEncontrado();
         }
-        return (miniatura ? fotos.miniatura(idInmueble, idFoto) : fotos.contenido(idInmueble, idFoto))
+        return (miniatura ? fotos.miniatura(idInmueble, idFoto, privada) : fotos.contenido(idInmueble, idFoto, privada))
                 .orElseThrow(ExcepcionOperacion::noEncontrado);
     }
 
@@ -160,10 +119,12 @@ public class ServicioArchivos {
     }
 
     private boolean puedeVerFotos(Inmueble inmueble) {
-        return (ServicioInmuebles.habilitadoParaVisitas(inmueble) && !usuarios.estaVetada(inmueble.getIdPropietario()))
-                || accesoPrivado(inmueble);
+        return galeriaPublica(inmueble) || accesoPrivado(inmueble);
     }
 
+    private boolean galeriaPublica(Inmueble inmueble) {
+        return ServicioInmuebles.habilitadoParaVisitas(inmueble) && !usuarios.estaVetada(inmueble.getIdPropietario());
+    }
     private boolean accesoPrivado(Inmueble inmueble) {
         var usuario = sesiones.actual();
         return usuario != null && ("ADMIN".equals(usuario.getRol())
