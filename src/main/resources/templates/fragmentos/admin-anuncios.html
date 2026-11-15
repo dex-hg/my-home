@@ -1,4 +1,13 @@
 <section th:fragment="contenido" aria-labelledby="titulo-revision">
+    <section th:if="${!fotosPendientesMesa.isEmpty()}" class="superficie p-3 mb-3" aria-labelledby="titulo-fotos-mesa">
+        <h2 id="titulo-fotos-mesa" class="h6">Fotos por revisar</h2>
+        <ul class="mb-0">
+            <li th:each="pendiente : ${fotosPendientesMesa}">
+                <a th:text="|${pendiente.titulo} (${pendiente.total})|"
+                   th:href="@{/(vista='archivos',inmueble=${pendiente.idInmueble})} + '#revision-fotos'"></a>
+            </li>
+        </ul>
+    </section>
     <div class="revision-herramientas">
         <nav class="estados-mesa" aria-label="Estado de los anuncios">
             <a th:href="@{/(vista='admin',estado='pendientes',consulta=${consultaAdmin})}"
@@ -45,8 +54,8 @@
             <div class="revision-acciones">
                 <a class="btn btn-outline-secondary" th:href="@{/(vista='ubicacion',inmueble=${item.idInmueble})}"
                    th:text="${item.ubicacionConfirmada ? 'Revisar ubicación' : 'Ubicación por confirmar'}"></a>
-                <a th:if="${item.idFotoPortada != null}" class="btn btn-outline-secondary"
-                   th:href="@{/(vista='archivos',inmueble=${item.idInmueble})}">Revisar fotografías</a>
+                <a class="btn btn-outline-secondary"
+                   th:href="@{/(vista='archivos',inmueble=${item.idInmueble})}">Abrir expediente</a>
                 <form th:if="${!item.verificado and !item.sinPropietario}" method="post" th:action="@{/admin/aprobar}"
                       data-confirmar="Aprobar anuncio" th:data-confirmar-objeto="${item.titulo}"
                       data-confirmar-efecto="El propietario recibirá un aviso. Si el inmueble está disponible, el anuncio podrá recibir visitas.">

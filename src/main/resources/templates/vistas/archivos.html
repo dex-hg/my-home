@@ -10,11 +10,11 @@
     <form th:unless="${soloConsultaArchivos}" class="superficie p-3 p-md-4 d-grid gap-3"
           method="post" enctype="multipart/form-data" th:action="@{/inmuebles/archivos}"
           data-confirmar="Guardar archivos" th:data-confirmar-objeto="${inmuebleArchivos.titulo}"
-          data-confirmar-efecto="Si cambiaste los archivos, el anuncio volverá a revisión y dejará de admitir nuevas visitas hasta su aprobación. Las visitas ya reservadas se conservan."
+          data-confirmar-efecto="Las fotos nuevas pasan por revisión. Si reemplazas el sustento, la Mesa volverá a revisar el anuncio."
           data-formulario-archivos th:data-destino="@{/(vista='archivos',inmueble=${inmuebleArchivos.idInmueble})}">
         <input type="hidden" name="idInmueble" th:value="${inmuebleArchivos.idInmueble}">
         <input type="hidden" name="versionInmueble" th:value="${inmuebleArchivos.version}">
-        <p class="mb-0 text-body-secondary">Si cambias los archivos, el anuncio volverá a revisión. Las visitas ya reservadas se conservan.</p>
+        <p class="mb-0 text-body-secondary">La galería aprobada se conserva mientras se revisan las fotos nuevas. Cambiar el sustento vuelve a enviar el anuncio a la Mesa.</p>
         <div th:replace="~{fragmentos/archivos-anuncio :: editor(${inmuebleArchivos}, ${sustentoAnuncio}, ${fotosAnuncio})}"></div>
         <p class="alert alert-danger mb-0" role="alert" tabindex="-1" data-error-archivos hidden></p>
         <div><button type="submit" class="btn btn-primary">Guardar archivos</button></div>
@@ -31,4 +31,6 @@
         <a th:if="${usuarioActual.rol == 'PROPIETARIO' and inmuebleArchivos.estaDisponible() and inmuebleArchivos.selloVerificacion == 'RECHAZADO'}"
            th:href="@{/(vista='publicar',editar=${inmuebleArchivos.idInmueble})}">Corregir y reenviar anuncio</a>
     </div>
+    <section th:replace="~{fragmentos/revision-archivos :: fotos(${inmuebleArchivos})}"></section>
+    <section th:replace="~{fragmentos/revision-archivos :: cotejo(${inmuebleArchivos})}"></section>
 </div>

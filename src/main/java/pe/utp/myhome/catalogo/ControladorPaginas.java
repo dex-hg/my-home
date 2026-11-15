@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import pe.utp.myhome.alquileres.ServicioAlquileres;
 import pe.utp.myhome.archivos.ServicioArchivos;
+import pe.utp.myhome.archivos.ServicioCotejoSustento;
+import pe.utp.myhome.archivos.ServicioModeracionFotos;
 import pe.utp.myhome.notificaciones.ServicioNotificaciones;
 import pe.utp.myhome.notificaciones.CategoriaAvisoCorreo;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
@@ -46,11 +48,14 @@ public class ControladorPaginas {
     private final ServicioUbicacionInmueble ubicaciones;
     private final ServicioArchivos archivos;
     private final ServicioDisponibilidad horarios;
+    private final ServicioModeracionFotos moderacion;
+    private final ServicioCotejoSustento cotejo;
 
     public ControladorPaginas(ServicioCatalogo catalogo, ServicioInmuebles inmuebles, ServicioVisitas visitas,
                             ServicioResenas resenas, ServicioSesion sesiones, PreparadorMesa mesa,
                             ServicioAlquileres alquileres, ServicioNotificaciones notificaciones,
-                            ServicioUbicacionInmueble ubicaciones, ServicioArchivos archivos, ServicioDisponibilidad horarios) {
+                            ServicioUbicacionInmueble ubicaciones, ServicioArchivos archivos, ServicioDisponibilidad horarios,
+                            ServicioModeracionFotos moderacion, ServicioCotejoSustento cotejo) {
         this.catalogo = catalogo;
         this.inmuebles = inmuebles;
         this.visitas = visitas;
@@ -62,6 +67,8 @@ public class ControladorPaginas {
         this.ubicaciones = ubicaciones;
         this.archivos = archivos;
         this.horarios = horarios;
+        this.moderacion = moderacion;
+        this.cotejo = cotejo;
     }
 
     @GetMapping("/")
@@ -157,6 +164,7 @@ public class ControladorPaginas {
         } else if ("archivos".equals(vista)) {
             Inmueble inmueble = archivos.consultarPrivado(inmuebleObjetivo);
             prepararArchivos(inmueble, modelo);
+            if ("ADMIN".equals(usuario.getRol())) { modelo.addAttribute("cotejoSustento", cotejo.consultar(inmueble)); }
             modelo.addAttribute("inmuebleArchivos", inmueble);
             modelo.addAttribute("soloConsultaArchivos", "ADMIN".equals(usuario.getRol()) || !inmueble.estaDisponible()
                     || "RECHAZADO".equals(inmueble.getSelloVerificacion()));
@@ -201,6 +209,7 @@ public class ControladorPaginas {
     private void prepararArchivos(Inmueble inmueble, Model modelo) {
         modelo.addAttribute("sustentoAnuncio", archivos.sustentoActual(inmueble));
         modelo.addAttribute("fotosAnuncio", archivos.consultarFotos(inmueble));
+        modelo.addAttribute("revisionFotos", moderacion.historial(inmueble));
     }
 
     private void prepararBusqueda(List<Inmueble> filtrados, Usuario usuario, Long objetivo, String accion,

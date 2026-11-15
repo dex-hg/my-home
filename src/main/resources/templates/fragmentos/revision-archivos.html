@@ -1,0 +1,75 @@
+<section th:fragment="fotos(inmueble)" th:if="${revisionFotos != null and !revisionFotos.isEmpty()}"
+         id="revision-fotos" class="superficie p-3 p-md-4 mt-4" aria-labelledby="titulo-revision-fotos">
+    <h2 id="titulo-revision-fotos" class="h5">Revisión de fotografías</h2>
+    <p th:if="${usuarioActual.rol == 'PROPIETARIO'}" class="small text-body-secondary">
+        Puedes subir otra foto si alguna fue rechazada. Guardar una nueva selección sustituye los archivos de la edición anterior que sigan pendientes.
+    </p>
+    <ul class="list-unstyled d-grid gap-2 mb-0">
+        <li th:each="fila : ${revisionFotos}" class="border rounded p-3 text-break" th:with="foto=${fila.revision()}">
+            <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+                <strong th:text="${foto.nombre}"></strong>
+                <span class="small fw-semibold" th:text="${foto.estadoVisible}"></span>
+            </div>
+            <p class="small text-body-secondary mb-1" th:text="|Edición ${fila.edicion()} · Foto ${foto.idFoto}|"></p>
+            <p th:if="${foto.motivo != null}" class="mb-1"
+               th:text="|${foto.categoria} · ${foto.motivo}|"></p>
+            <p th:if="${foto.versionAnalisis != null}" class="small text-body-secondary mb-1"
+               th:text="|${foto.versionAnalisis} · ${foto.fechaAnalisis} (Lima)|"></p>
+            <p th:if="${foto.motivoMesa != null}" class="mb-1" th:text="${foto.motivoMesa}"></p>
+            <p th:if="${foto.fechaDecision != null}" class="small text-body-secondary mb-1"
+               th:text="|Decisión de la Mesa · ${foto.fechaDecision} (Lima)|"></p>
+            <div th:if="${usuarioActual.rol == 'ADMIN' and foto.enMesa}" class="mt-2">
+                <a class="d-inline-block" th:href="@{/inmuebles/{id}/fotos/{foto}(id=${inmueble.idInmueble},foto=${foto.idFoto})}"
+                   th:aria-label="|Abrir ${foto.nombre}|">
+                    <img class="img-thumbnail" width="160" loading="lazy" alt=""
+                         th:src="@{/inmuebles/{id}/fotos/{foto}(id=${inmueble.idInmueble},foto=${foto.idFoto},miniatura=true)}">
+                </a>
+                <form method="post" th:action="@{/admin/fotos/decidir}" class="mt-2"
+                      data-confirmar="Decidir sobre la fotografía" th:data-confirmar-objeto="${foto.nombre}"
+                      data-confirmar-efecto="Al admitirla se incorpora a la galería. Al rechazarla, se elimina su archivo y se registra el motivo.">
+                    <input type="hidden" name="idInmueble" th:value="${inmueble.idInmueble}">
+                    <input type="hidden" name="idRevision" th:value="${foto.idRevision}">
+                    <label class="form-label small" th:for="|motivo-foto-${foto.idRevision}|">Motivo si la rechazas</label>
+                    <textarea class="form-control mb-2" rows="2" maxlength="300" name="motivo"
+                              th:id="|motivo-foto-${foto.idRevision}|" data-confirmar-campo="Motivo"></textarea>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-sm btn-outline-primary" name="accion" value="ADMITIR">Admitir foto</button>
+                        <button type="submit" class="btn btn-sm btn-outline-danger" name="accion" value="RECHAZAR">Rechazar foto</button>
+                    </div>
+                </form>
+            </div>
+        </li>
+    </ul>
+</section>
+
+<section th:fragment="cotejo(inmueble)" th:if="${usuarioActual.rol == 'ADMIN'}" id="cotejo-sustento"
+         class="superficie p-3 p-md-4 mt-4" aria-labelledby="titulo-cotejo">
+    <h2 id="titulo-cotejo" class="h5">Cotejo del expediente</h2>
+    <p class="small text-body-secondary">Compara el sustento y el marcador con los datos del anuncio. Para comprobar la autenticidad del PDF usa el verificador de SUNARP.</p>
+    <a th:if="${inmueble.tipoAcreditacion == 'Partida Registral SUNARP' and inmueble.idSustentoActual != null}"
+       href="https://sprl.sunarp.gob.pe/sprl/verificar-certificado" class="d-inline-block mb-2"
+       target="_blank" rel="noopener noreferrer">Abrir verificador de SUNARP</a>
+    <p th:if="${cotejoSustento == null}" class="text-body-secondary">Este expediente aún no tiene un cotejo.</p>
+    <p th:if="${cotejoSustento != null and cotejoSustento.pendiente()}" class="text-body-secondary" role="status">
+        Cotejo pendiente. Actualiza la página para consultar el resultado.
+    </p>
+    <div th:if="${cotejoSustento != null and cotejoSustento.resultado() != null}">
+        <p class="small text-body-secondary" th:text="|Edición ${cotejoSustento.edicion()} · ${cotejoSustento.fecha()} (Lima) · ${cotejoSustento.resultado().metodo()}|"></p>
+        <dl class="mb-3">
+            <th:block th:each="fila : ${cotejoSustento.resultado().campos()}">
+                <dt th:text="${fila.campo()}"></dt>
+                <dd class="text-break">
+                    <strong th:text="${fila.estadoVisible()}"></strong>
+                    <span th:text="|${fila.valor()} ${fila.pagina() == null ? '' : '· Página ' + fila.pagina()}|"></span>
+                </dd>
+            </th:block>
+        </dl>
+    </div>
+    <form th:if="${(cotejoSustento == null or !cotejoSustento.pendiente()) and
+        (inmueble.ubicacionConfirmada or (inmueble.tipoAcreditacion == 'Partida Registral SUNARP' and inmueble.idSustentoActual != null))}"
+          method="post" th:action="@{/admin/sustentos/cotejar}">
+        <input type="hidden" name="idInmueble" th:value="${inmueble.idInmueble}">
+        <button type="submit" class="btn btn-sm btn-outline-primary"
+                th:text="${cotejoSustento == null ? 'Solicitar cotejo' : 'Volver a cotejar'}"></button>
+    </form>
+</section>

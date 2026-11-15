@@ -8,6 +8,7 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
 import pe.utp.myhome.archivos.ServicioArchivos;
+import pe.utp.myhome.archivos.ServicioModeracionFotos;
 import pe.utp.myhome.cuenta.RepositorioUsuarios;
 import pe.utp.myhome.cuenta.ServicioGestionCuentas;
 import pe.utp.myhome.cuenta.ServicioInvitaciones;
@@ -25,10 +26,11 @@ public class PreparadorMesa {
     private final ServicioSesion sesiones;
     private final ServicioArchivos archivos;
     private final ServicioGestionCuentas cuentas;
+    private final ServicioModeracionFotos moderacion;
 
     public PreparadorMesa(ServicioInmuebles inmuebles, ServicioResenas resenas, ServicioInvitaciones invitaciones,
                           RepositorioUsuarios usuarios, ServicioSesion sesiones, ServicioArchivos archivos,
-                          ServicioGestionCuentas cuentas) {
+                          ServicioGestionCuentas cuentas, ServicioModeracionFotos moderacion) {
         this.inmuebles = inmuebles;
         this.resenas = resenas;
         this.invitaciones = invitaciones;
@@ -36,6 +38,7 @@ public class PreparadorMesa {
         this.sesiones = sesiones;
         this.archivos = archivos;
         this.cuentas = cuentas;
+        this.moderacion = moderacion;
     }
 
     public void preparar(String seccion, String estado, String consulta, Long cuenta, int pagina, Model modelo) {
@@ -79,6 +82,7 @@ public class PreparadorMesa {
                 .toLowerCase(Locale.ROOT).contains(normalizada))
                 .sorted(Comparator.comparing(DatosInmuebleVista::getIdInmueble).reversed()).toList();
         modelo.addAttribute("anunciosRevision", visibles);
+        modelo.addAttribute("fotosPendientesMesa", moderacion.pendientes());
         if (visibles.stream().anyMatch(DatosInmuebleVista::isSinPropietario)) {
             modelo.addAttribute("propietariosAsignables", usuarios.listarPropietariosActivos());
         }

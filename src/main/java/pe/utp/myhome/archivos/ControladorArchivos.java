@@ -24,11 +24,16 @@ public class ControladorArchivos {
     private final ServicioArchivos archivos;
     private final ServicioInmuebles inmuebles;
     private final PreparadorArchivos preparador;
+    private final ServicioModeracionFotos moderacion;
+    private final ServicioCotejoSustento cotejo;
 
-    public ControladorArchivos(ServicioArchivos archivos, ServicioInmuebles inmuebles, PreparadorArchivos preparador) {
+    public ControladorArchivos(ServicioArchivos archivos, ServicioInmuebles inmuebles, PreparadorArchivos preparador,
+                              ServicioModeracionFotos moderacion, ServicioCotejoSustento cotejo) {
         this.archivos = archivos;
         this.inmuebles = inmuebles;
         this.preparador = preparador;
+        this.moderacion = moderacion;
+        this.cotejo = cotejo;
     }
 
     @GetMapping("/inmuebles/{idInmueble}/sustentos/{idSustento}")
@@ -56,11 +61,38 @@ public class ControladorArchivos {
             inmuebles.comprobarEdicionArchivos(idInmueble, versionInmueble);
             boolean cambio = inmuebles.actualizarArchivos(idInmueble, versionInmueble, preparador.preparar(carga));
             redireccion.addFlashAttribute("mensajeExito", cambio
-                    ? "Archivos guardados. El anuncio volvió a revisión." : "Los archivos del anuncio siguen igual.");
+                    ? "Archivos guardados. Consulta aquí el seguimiento de tus fotografías y del sustento."
+                    : "Los archivos del anuncio siguen igual.");
         } catch (ExcepcionOperacion excepcion) {
             if (!FormulariosWeb.solicitaPagina(solicitud)) { throw excepcion; }
             redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
         }
         return "redirect:/?vista=archivos&inmueble=" + idInmueble;
+    }
+
+    @PostMapping("/admin/fotos/decidir")
+    public String decidirFoto(@RequestParam Long idInmueble, @RequestParam Long idRevision, @RequestParam String accion,
+                              @RequestParam(required = false) String motivo, HttpServletRequest solicitud,
+                              RedirectAttributes redireccion) {
+        try {
+            moderacion.decidir(idInmueble, idRevision, accion, motivo);
+            redireccion.addFlashAttribute("mensajeExito", "Se registró la decisión sobre la fotografía.");
+        } catch (ExcepcionOperacion excepcion) {
+            if (!FormulariosWeb.solicitaPagina(solicitud)) { throw excepcion; }
+            redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
+        }
+        return "redirect:/?vista=archivos&inmueble=" + idInmueble + "#revision-fotos";
+    }
+
+    @PostMapping("/admin/sustentos/cotejar")
+    public String cotejar(@RequestParam Long idInmueble, HttpServletRequest solicitud, RedirectAttributes redireccion) {
+        try {
+            cotejo.solicitar(idInmueble);
+            redireccion.addFlashAttribute("mensajeExito", "Cotejo solicitado. Actualiza la página para consultar el resultado.");
+        } catch (ExcepcionOperacion excepcion) {
+            if (!FormulariosWeb.solicitaPagina(solicitud)) { throw excepcion; }
+            redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
+        }
+        return "redirect:/?vista=archivos&inmueble=" + idInmueble + "#cotejo-sustento";
     }
 }
