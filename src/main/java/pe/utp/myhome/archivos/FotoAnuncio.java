@@ -17,10 +17,12 @@ public class FotoAnuncio {
     private Long idInmueble;
     @Column(nullable = false, length = 140)
     private String nombre;
-    @Column(nullable = false, length = ArchivosPreparados.MAXIMO_BYTES)
+    @Column(nullable = false, columnDefinition = "bytea")
     private byte[] contenido;
-    @Column(nullable = false, length = 1_048_576)
+    @Column(nullable = false, columnDefinition = "bytea")
     private byte[] miniatura;
+    @Column(nullable = false)
+    private boolean publicada;
 
     protected FotoAnuncio() { }
 
