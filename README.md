@@ -173,7 +173,9 @@ Define la clave en el archivo local con `myhome.gemini.api.key` o con `MYHOME_GE
 | `asistido` | Gemini clasifica las fotos y ayuda a identificar los campos documentales. La Mesa decide qué fotos admitir o rechazar. |
 | `automatico` | Las clasificaciones concluyentes admiten o rechazan la foto. Los casos ambiguos y errores pasan a la Mesa. |
 
-Para ensayar el contrato HTTP, `myhome.gemini.captura-url` permite indicar un servidor en `127.0.0.1` que reciba `POST /v1beta/interactions`. La captura opera sin la clave real. Para probar Gemini con cuota gratuita usa material ficticio. Antes de procesar datos reales, comprueba la facturación activa y las condiciones de tratamiento. Usa el modo asistido para comparar las clasificaciones con decisiones humanas y medir falsos rechazos y omisiones antes de activar el modo automático. [Condiciones de Gemini API](https://aistudio.google.com/docs/terms)
+Para probar la API de Google con una base y archivos ficticios, configura `myhome.gemini.modo=asistido` y deja `myhome.gemini.captura-url=` vacío. Una clave escrita directamente en `myhome.gemini.api.key` basta. Reinicia la aplicación desde la raíz del repositorio para cargar los cambios.
+
+Para ensayar el contrato HTTP, `myhome.gemini.captura-url` permite indicar un servidor en `127.0.0.1` que reciba `POST /v1beta/interactions`. Al definirla, My Home dirige las solicitudes a la captura local y omite la clave de Google. Antes de procesar datos reales, comprueba la facturación activa y las condiciones de tratamiento. Usa el modo asistido para comparar las clasificaciones con decisiones humanas y medir falsos rechazos y omisiones antes de activar el modo automático. [Condiciones de Gemini API](https://aistudio.google.com/docs/terms)
 
 ## Operaciones administrativas
 
