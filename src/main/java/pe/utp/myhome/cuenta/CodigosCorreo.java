@@ -16,6 +16,8 @@ import org.springframework.stereotype.Component;
 @Component
 class CodigosCorreo {
     private static final String ALGORITMO = "HmacSHA256";
+    private static final String FORMATO_CLAVE = "myhome.correo.clave-codigos (MYHOME_CORREO_CLAVE_CODIGOS) "
+            + "requiere al menos 32 bytes aleatorios en Base64. Consulta config/README.md para generar la clave.";
     private final SecureRandom aleatorio = new SecureRandom();
     private final SecretKeySpec clave;
 
@@ -27,9 +29,9 @@ class CodigosCorreo {
             try {
                 bytes = Base64.getDecoder().decode(configurada.strip());
             } catch (IllegalArgumentException excepcion) {
-                throw new IllegalArgumentException("myhome.correo.clave-codigos debe estar en Base64.");
+                throw new IllegalArgumentException(FORMATO_CLAVE);
             }
-            if (bytes.length < 32) { throw new IllegalArgumentException("La clave de códigos debe tener al menos 32 bytes."); }
+            if (bytes.length < 32) { throw new IllegalArgumentException(FORMATO_CLAVE); }
             clave = new SecretKeySpec(bytes, ALGORITMO);
         }
     }
