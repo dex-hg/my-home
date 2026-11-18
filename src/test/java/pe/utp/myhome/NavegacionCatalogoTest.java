@@ -17,12 +17,35 @@ class NavegacionCatalogoTest extends PruebasBackendBase {
     void cadaRolRetomaSuEspacioAlAbrirElInicioOElAcceso() throws Exception {
         for (String rol : new String[]{"INQUILINO", "PROPIETARIO", "ADMIN", "REPRESENTANTE"}) {
             var usuario = cuenta("Cuenta " + rol, rol);
-            String destino = "/?vista=" + ("ADMIN".equals(rol) ? "admin" : "PROPIETARIO".equals(rol) ? "publicar" : "buscar");
+            String destino = switch (rol) {
+                case "ADMIN" -> "/?vista=admin";
+                case "REPRESENTANTE" -> "/?vista=buscar";
+                default -> "/?vista=panel";
+            };
             for (String entrada : new String[]{"/", "/?vista=inicio", "/?vista=login", "/?vista=registro"}) {
                 navegador.perform(get(entrada).with(como(usuario))).andExpect(redirectedUrl(destino));
             }
         }
         navegador.perform(get("/")).andExpect(status().isOk());
+    }
+
+    @Test
+    void laPortadaOfreceUnSoloEnlaceInformativoEnLaCabecera() throws Exception {
+        String portada = pagina(get("/"));
+        String cabecera = portada.substring(portada.indexOf("<header"), portada.indexOf("</header>"));
+        assertThat(cabecera).contains("Cómo funciona").doesNotContain("#publicar-en-my-home");
+        assertThat(portada).contains("Crear cuenta de propietario", "perfil=PROPIETARIO", "Qué necesitas para publicar");
+    }
+
+    @Test
+    void panelSoloEstaDisponibleParaLosRolesCorrespondientes() throws Exception {
+        navegador.perform(get("/?vista=panel")).andExpect(redirectedUrl("/?vista=login"));
+        navegador.perform(get("/?vista=panel").with(como(cuenta("Administrador", "ADMIN"))))
+                .andExpect(redirectedUrl("/?vista=admin"));
+        assertThat(pagina(get("/?vista=panel").with(como(cuenta("Visitante", "INQUILINO")))))
+                .contains("Panel de inquilino", "Mi panel", "noindex, nofollow").doesNotContain("Nuevo anuncio");
+        assertThat(pagina(get("/?vista=panel").with(como(cuenta("Titular", "PROPIETARIO")))))
+                .contains("Panel de propietario", "Nuevo anuncio", "vista=publicar&amp;nuevo=true");
     }
 
     @Test
@@ -32,7 +55,7 @@ class NavegacionCatalogoTest extends PruebasBackendBase {
         navegador.perform(get("/?vista=login").param("regreso", regreso).with(como(usuario)))
                 .andExpect(redirectedUrl(regreso));
         navegador.perform(get("/?vista=registro").param("regreso", "https://otro.example/").with(como(usuario)))
-                .andExpect(redirectedUrl("/?vista=buscar"));
+                .andExpect(redirectedUrl("/?vista=panel"));
         assertThat(pagina(get("/?vista=notificaciones").with(como(cuenta("Administrador", "ADMIN")))))
                 .contains("Mis avisos", "Notificaciones");
     }

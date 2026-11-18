@@ -48,7 +48,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
         navegador.perform(post("/login").header("Origin", "http://localhost")
                 .param("correo", usuario.getCorreo()).param("password", CLAVE)
                 .param("regreso", "//externo.example.invalid/?vista=buscar"))
-                .andExpect(redirectedUrl("/?vista=buscar"));
+                .andExpect(redirectedUrl("/?vista=panel"));
     }
 
     @Test
@@ -103,7 +103,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
                 {"dni":"04444443","nombres":"  ÁNGELA   SOFÍA ",
                  "apellidoPaterno":" RÍOS ", "apellidoMaterno":"MÉNDEZ"}
                 """, MediaType.APPLICATION_JSON));
-        navegador.perform(datosRegistroConDni(dni)).andExpect(redirectedUrl("/?vista=buscar"));
+        navegador.perform(datosRegistroConDni(dni)).andExpect(redirectedUrl("/?vista=panel"));
         var usuario = usuarios.buscarPorCorreo("dni@example.invalid").orElseThrow();
         assertThat(usuario.getNombreCompleto()).isEqualTo("ÁNGELA SOFÍA RÍOS MÉNDEZ");
         assertThat(usuario.getDni()).isEqualTo(dni);
@@ -121,7 +121,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
         simularConsultaDni("81111111", withSuccess("""
                 {"dni":"81111111","nombres":"Ana","apellidoPaterno":"Ríos","apellidoMaterno":null}
                 """, MediaType.APPLICATION_JSON));
-        navegador.perform(datosRegistroConDni("81111111")).andExpect(redirectedUrl("/?vista=buscar"));
+        navegador.perform(datosRegistroConDni("81111111")).andExpect(redirectedUrl("/?vista=panel"));
         assertThat(usuarios.buscarPorCorreo("dni@example.invalid").orElseThrow().getNombreCompleto())
                 .isEqualTo("Ana Ríos");
     }
@@ -140,7 +140,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
                 .andExpect(flash().attributeExists("registroPrevio"));
         assertThat(usuarios.count()).isZero();
         navegador.perform(datosRegistroConDni(dni))
-                .andExpect(redirectedUrl("/?vista=buscar"));
+                .andExpect(redirectedUrl("/?vista=panel"));
         assertThat(usuarios.buscarPorCorreo("dni@example.invalid").orElseThrow().getNombreCompleto())
                 .isEqualTo("Nombre de prueba Ficticio");
     }
@@ -182,7 +182,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
         navegador.perform(datosRegistroConDni("81111111")).andExpect(status().isServiceUnavailable());
         assertThat(usuarios.count()).isZero();
         navegador.perform(datosRegistroConDni("81111111"))
-                .andExpect(redirectedUrl("/?vista=buscar"));
+                .andExpect(redirectedUrl("/?vista=panel"));
         assertThat(usuarios.count()).isEqualTo(1);
     }
 
@@ -202,7 +202,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
         navegador.perform(post("/login").header("Origin", "http://localhost")
                 .param("correo", usuario.getCorreo()).param("password", CLAVE)
                 .with(desdeDireccionPrueba()))
-                .andExpect(redirectedUrl("/?vista=buscar"));
+                .andExpect(redirectedUrl("/?vista=panel"));
         assertThat(usuarios.count()).isEqualTo(1);
     }
 
@@ -233,7 +233,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
                     return solicitud;
                 })
                 .param("correo", usuario.getCorreo()).param("password", CLAVE))
-                .andExpect(redirectedUrl("/?vista=buscar")).andReturn();
+                .andExpect(redirectedUrl("/?vista=panel")).andReturn();
         var nueva = resultado.getRequest().getSession(false);
         assertThat(nueva.getId()).isNotEqualTo(identificadorAnterior);
         assertThat(nueva.getAttribute("idsCitasSesion")).isNull();

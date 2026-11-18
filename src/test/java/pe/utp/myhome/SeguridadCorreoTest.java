@@ -133,7 +133,7 @@ class SeguridadCorreoTest extends PruebasBackendBase {
                 .andExpect(flash().attribute("mensajeError", "El código venció. Solicita uno nuevo."));
         assertThat(sesion.getAttribute("SPRING_SECURITY_CONTEXT")).isNull();
         navegador.perform(postSeguro(INGRESO + "/reenviar").session(sesion)).andExpect(flash().attributeExists("mensajeExito"));
-        navegador.perform(confirmar(INGRESO, sesion, buzon.ultimo().codigo())).andExpect(redirectedUrl("/?vista=buscar"));
+        navegador.perform(confirmar(INGRESO, sesion, buzon.ultimo().codigo())).andExpect(redirectedUrl("/?vista=panel"));
     }
 
     @Test
@@ -155,7 +155,7 @@ class SeguridadCorreoTest extends PruebasBackendBase {
         navegador.perform(confirmar(SEGURIDAD, desactivar, buzon.ultimo().codigo()).with(como(actual)))
                 .andExpect(redirectedUrl("/?vista=login"));
         assertThat(actual(usuario).isDosPasos()).isFalse();
-        navegador.perform(login(actual)).andExpect(redirectedUrl("/?vista=buscar"));
+        navegador.perform(login(actual)).andExpect(redirectedUrl("/?vista=panel"));
     }
 
     @Test

@@ -47,8 +47,11 @@ public class ServicioSesion {
     }
 
     public String destinoInicial() {
-        String rol = exigirUsuario().getRol();
-        return "/?vista=" + ("ADMIN".equals(rol) ? "admin" : "PROPIETARIO".equals(rol) ? "publicar" : "buscar");
+        return switch (exigirUsuario().getRol()) {
+            case "ADMIN" -> "/?vista=admin";
+            case "PROPIETARIO", "INQUILINO" -> "/?vista=panel";
+            default -> "/?vista=buscar";
+        };
     }
 
     public Usuario exigirRol(String rol) {

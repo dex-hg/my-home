@@ -55,7 +55,7 @@ class VetosCuentaWebTest extends PruebasBackendBase {
         assertThat(restaurada.getRol()).isEqualTo("PROPIETARIO");
         assertThat(restaurada.getIdRol()).isEqualTo(roles.buscarIdentificador("PROPIETARIO"));
         assertThat(restaurada.getContrasenaHash()).isEqualTo(propietaria.getContrasenaHash());
-        navegador.perform(ingreso(restaurada)).andExpect(redirectedUrl("/?vista=publicar"));
+        navegador.perform(ingreso(restaurada)).andExpect(redirectedUrl("/?vista=panel"));
         navegador.perform(accion(principal, directa, "DESINVITAR")).andExpect(redirectedUrl(detalle(directa)));
         assertThat(usuarios.findById(directa.getIdUsuario()).orElseThrow().getRol()).isEqualTo("INQUILINO");
     }
@@ -133,7 +133,7 @@ class VetosCuentaWebTest extends PruebasBackendBase {
         navegador.perform(accion(principal, vetada, "LEVANTAR")).andExpect(redirectedUrl(detalle(vetada)));
         assertThat(pagina(detalle(vetada), principal)).contains("Levantado por " + principal.getNombreCompleto());
         assertThat(pagina("/?vista=buscar", null)).contains(anuncio.getTitulo());
-        navegador.perform(ingreso(vetada)).andExpect(redirectedUrl("/?vista=publicar"));
+        navegador.perform(ingreso(vetada)).andExpect(redirectedUrl("/?vista=panel"));
         assertThat(pagina("/?vista=miscitas", visitante)).contains("Cancelada por veto de cuenta", "Alquiler confirmado por ambas partes");
         assertThat(propuestas.findById(pendiente.getIdPropuesta()).orElseThrow().isPendiente()).isFalse();
     }
@@ -154,7 +154,7 @@ class VetosCuentaWebTest extends PruebasBackendBase {
             assertThat(pagina(detalle(objetivo), principal)).contains("Vencido");
         }
         assertThat(pagina("/?vista=buscar", null)).contains(anuncio.getTitulo());
-        navegador.perform(ingreso(visitante)).andExpect(redirectedUrl("/?vista=buscar"));
+        navegador.perform(ingreso(visitante)).andExpect(redirectedUrl("/?vista=panel"));
         navegador.perform(ingreso(suspendida)).andExpect(redirectedUrlPattern("/?vista=login&err=*"));
     }
 
