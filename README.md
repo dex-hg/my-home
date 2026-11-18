@@ -23,7 +23,7 @@ Para recorrer el sistema con cuentas y escenarios ficticios, consulta [la carga 
 
 | Ruta | Contenido |
 | --- | --- |
-| [config/](config/) | Ejemplo de conexión para cada equipo. |
+| [config/](config/) | Guía de variables de entorno y plantilla para cada equipo. |
 | [db/](db/) | Esquema vigente, copia histórica del SQL original y guía de instalación. |
 | [scripts/](scripts/) | Verificación con un PostgreSQL temporal. |
 | [src/main/java/pe/utp/myhome/](src/main/java/pe/utp/myhome/) | Backend por función, con catálogo, cuentas, inmuebles, visitas, reseñas, seguridad y utilidades compartidas. |
@@ -66,16 +66,7 @@ En **Mi cuenta → Seguridad**, confirma tu buzón y, si lo deseas, activa **Ver
 
 En **Mi cuenta → Avisos por correo**, elige visitas, anuncios o alquileres. Estos avisos incluyen un enlace privado al detalle. Las acciones de administración de cuentas piden un código adicional cuando el administrador principal tiene activados los dos pasos.
 
-Configura estas propiedades en `config/application-local.properties` o mediante las variables de entorno de ejemplo. Para el envío real, registra un remitente de un dominio verificado y configura el origen público HTTPS de My Home. [API de envío de Resend](https://resend.com/docs/api-reference/emails/send-email) · [Dominios verificados](https://resend.com/docs/dashboard/domains/introduction)
-
-| Propiedad | Variable de entorno | Valor |
-| --- | --- | --- |
-| `myhome.resend.api.key` | `MYHOME_RESEND_API_KEY` | Clave privada de Resend con permiso de envío. |
-| `myhome.resend.remitente` | `MYHOME_RESEND_REMITENTE` | Remitente del dominio verificado. |
-| `myhome.correo.url-publica` | `MYHOME_CORREO_URL_PUBLICA` | Origen público HTTPS, por ejemplo `https://alquileres.example.invalid`. |
-| `myhome.correo.clave-codigos` | `MYHOME_CORREO_CLAVE_CODIGOS` | Clave privada de al menos 32 bytes aleatorios, codificados en Base64. |
-
-Para una prueba local, `myhome.correo.captura-url` apunta a un servidor HTTP de captura en `127.0.0.1` que acepta `POST /emails` y devuelve un identificador JSON. Configura `myhome.correo.url-publica` con el origen local de la aplicación y usa direcciones ficticias. La captura recibe el mismo formato de mensaje que Resend y opera sin la clave del proveedor.
+Puedes usar Resend desde tu equipo con el origen local de My Home o probar los mensajes con un receptor local. Para que otras personas puedan abrir los enlaces de los avisos, usa el origen HTTPS de tu despliegue. [Configurar el correo](config/README.md#configurar-el-correo)
 
 ## Crear el administrador o restablecer una cuenta
 
