@@ -2,6 +2,8 @@ package pe.utp.myhome.alquileres;
 
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -28,4 +30,13 @@ public interface RepositorioAlquileres extends JpaRepository<PropuestaAlquiler, 
 
     @Query("select p from PropuestaAlquiler p where p.idInquilino = :cuenta order by p.fechaPropuesta desc, p.idPropuesta desc")
     List<PropuestaAlquiler> listarRecibidas(@Param("cuenta") Long cuenta);
+
+    @Query("select count(p) from PropuestaAlquiler p where p.idPropietario = :propietario and p.estado = 'PENDIENTE'")
+    long contarEnviadasPendientes(@Param("propietario") Long propietario);
+
+    @Query("""
+            select p from PropuestaAlquiler p where p.idInquilino = :inquilino and p.estado = 'PENDIENTE'
+            order by p.fechaPropuesta desc, p.idPropuesta desc
+            """)
+    Page<PropuestaAlquiler> recibidasPendientes(@Param("inquilino") Long inquilino, Pageable pagina);
 }

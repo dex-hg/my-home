@@ -2,6 +2,8 @@ package pe.utp.myhome.alquileres;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -160,6 +162,16 @@ public class ServicioAlquileres {
     @Transactional(readOnly = true)
     public List<PropuestaAlquiler> listarRecibidas() {
         return propuestas.listarRecibidas(sesiones.exigirUsuario().getIdUsuario());
+    }
+
+    @Transactional(readOnly = true)
+    public long contarEnviadasPendientes() {
+        return propuestas.contarEnviadasPendientes(sesiones.exigirRol("PROPIETARIO").getIdUsuario());
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PropuestaAlquiler> resumirRecibidasPendientes() {
+        return propuestas.recibidasPendientes(sesiones.exigirUsuario().getIdUsuario(), PageRequest.of(0, 3));
     }
 
     private Inmueble bloquearDePropuesta(Long idPropuesta) {

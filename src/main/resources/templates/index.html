@@ -1,32 +1,35 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
+<head th:with="editorPublicacion=${vistaActiva == 'publicar' and formularioPublicacion}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${vistaActiva == 'historial-anuncio' ? 'Historial del anuncio | My Home' : (vistaActiva == 'notificaciones' ? 'Notificaciones | My Home' : (vistaActiva == 'ficha' ? ficha.titulo + ' | My Home' : (vistaActiva == 'buscar' ? 'Alquileres en San Juan de Lurigancho | My Home' : (vistaActiva == 'admin' ? 'Panel de administración | My Home' : (vistaActiva == 'cuenta' ? 'Mi cuenta | My Home' : (vistaActiva == 'activar' ? 'Configura tu acceso | My Home' : 'My Home | Alquileres en SJL'))))))}">My Home | Alquileres en SJL</title>
+    <title th:text="${tituloPagina != null} ? ${tituloPagina + ' | My Home'} : ${vistaActiva == 'historial-anuncio' ? 'Historial del anuncio | My Home' : (vistaActiva == 'notificaciones' ? 'Notificaciones | My Home' : (vistaActiva == 'ficha' ? ficha.titulo + ' | My Home' : (vistaActiva == 'buscar' ? 'Alquileres en San Juan de Lurigancho | My Home' : (vistaActiva == 'admin' ? 'Panel de administración | My Home' : (vistaActiva == 'cuenta' ? 'Mi cuenta | My Home' : (vistaActiva == 'activar' ? 'Configura tu acceso | My Home' : 'My Home | Alquileres en SJL'))))))}">My Home | Alquileres en SJL</title>
     <meta name="description" content="Explora alquileres en San Juan de Lurigancho, compara las condiciones de cada inmueble y agenda una visita.">
-    <meta th:if="${vistaActiva == 'admin' or vistaActiva == 'cuenta' or vistaActiva == 'activar' or vistaActiva == 'notificaciones' or vistaActiva == 'historial-anuncio' or vistaActiva == 'publicar' or vistaActiva == 'ubicacion' or vistaActiva == 'archivos' or vistaActiva == 'disponibilidad' or #strings.startsWith(vistaActiva, 'codigo-')}" name="robots" content="noindex, nofollow">
+    <meta th:if="${vistaActiva == 'admin' or vistaActiva == 'panel' or vistaActiva == 'cuenta' or vistaActiva == 'activar' or vistaActiva == 'notificaciones' or vistaActiva == 'historial-anuncio' or vistaActiva == 'publicar' or vistaActiva == 'ubicacion' or vistaActiva == 'archivos' or vistaActiva == 'disponibilidad' or #strings.startsWith(vistaActiva, 'codigo-')}" name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/svg+xml" th:href="@{/images/marca.svg}">
     <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
-    <link th:if="${(vistaActiva == 'buscar' and modoMapa) or vistaActiva == 'ficha' or vistaActiva == 'publicar' or vistaActiva == 'ubicacion'}" rel="stylesheet" th:href="@{/webjars/leaflet/1.9.4/dist/leaflet.css}">
+    <link th:if="${(vistaActiva == 'buscar' and modoMapa) or vistaActiva == 'ficha' or editorPublicacion or vistaActiva == 'ubicacion'}" rel="stylesheet" th:href="@{/webjars/leaflet/1.9.4/dist/leaflet.css}">
     <link rel="stylesheet" th:href="@{/css/myhome.css}">
     <link rel="stylesheet" th:href="@{/css/tema.css}">
-    <link th:if="${vistaActiva == 'publicar' or vistaActiva == 'ubicacion' or vistaActiva == 'buscar' or vistaActiva == 'ficha'}" rel="stylesheet" th:href="@{/css/mapas.css}">
+    <link th:if="${editorPublicacion or vistaActiva == 'ubicacion' or vistaActiva == 'buscar' or vistaActiva == 'ficha'}" rel="stylesheet" th:href="@{/css/mapas.css}">
     <link th:if="${vistaActiva == 'admin' or vistaActiva == 'activar' or #strings.startsWith(vistaActiva, 'codigo-') or (usuarioActual != null and usuarioActual.rol == 'ADMIN')}" rel="stylesheet" th:href="@{/css/administracion.css}">
     <link th:if="${vistaActiva == 'cuenta'}" rel="stylesheet" th:href="@{/css/cuenta.css}">
+    <link th:if="${vistaActiva == 'panel'}" rel="stylesheet" th:href="@{/css/panel.css}">
+    <link th:if="${editorPublicacion}" rel="stylesheet" th:href="@{/css/publicacion.css}">
     <link th:if="${vistaActiva == 'disponibilidad'}" rel="stylesheet" th:href="@{/css/disponibilidad.css}">
     <script th:src="@{/js/tema.js}"></script>
     <link th:if="${vistaActiva == 'inicio' or vistaActiva == 'nosotros'}" rel="stylesheet" th:href="@{/css/portada.css}">
     <link th:if="${vistaActiva == 'buscar' or vistaActiva == 'ficha'}" rel="stylesheet" th:href="@{/css/catalogo.css}">
-    <link th:if="${vistaActiva == 'publicar' or vistaActiva == 'archivos' or vistaActiva == 'admin' or vistaActiva == 'buscar' or vistaActiva == 'ficha'}" rel="stylesheet" th:href="@{/css/archivos.css}">
+    <link th:if="${editorPublicacion or vistaActiva == 'archivos' or vistaActiva == 'admin' or vistaActiva == 'buscar' or vistaActiva == 'ficha'}" rel="stylesheet" th:href="@{/css/archivos.css}">
     <script defer th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
-    <script th:if="${(vistaActiva == 'buscar' and modoMapa) or vistaActiva == 'ficha' or vistaActiva == 'publicar' or vistaActiva == 'ubicacion'}" defer th:src="@{/webjars/leaflet/1.9.4/dist/leaflet.js}"></script>
+    <script th:if="${(vistaActiva == 'buscar' and modoMapa) or vistaActiva == 'ficha' or editorPublicacion or vistaActiva == 'ubicacion'}" defer th:src="@{/webjars/leaflet/1.9.4/dist/leaflet.js}"></script>
     <script defer th:src="@{/js/myhome.js}"></script>
     <script th:if="${vistaActiva == 'ficha' or vistaActiva == 'disponibilidad'}" defer th:src="@{/js/disponibilidad.js}"></script>
-    <script th:if="${vistaActiva == 'publicar' or vistaActiva == 'ubicacion' or vistaActiva == 'buscar' or vistaActiva == 'ficha'}" defer th:src="@{/js/mapas.js}"></script>
-    <script th:if="${vistaActiva == 'publicar' or vistaActiva == 'ubicacion'}" defer th:src="@{/js/ubicacion-editor.js}"></script>
+    <script th:if="${editorPublicacion or vistaActiva == 'ubicacion' or vistaActiva == 'buscar' or vistaActiva == 'ficha'}" defer th:src="@{/js/mapas.js}"></script>
+    <script th:if="${editorPublicacion}" defer th:src="@{/js/publicacion.js}"></script>
+    <script th:if="${editorPublicacion or vistaActiva == 'ubicacion'}" defer th:src="@{/js/ubicacion-editor.js}"></script>
     <script th:if="${vistaActiva == 'buscar' or vistaActiva == 'ficha' or vistaActiva == 'ubicacion'}" defer th:src="@{/js/mapa-catalogo.js}"></script>
-    <script th:if="${vistaActiva == 'publicar' or vistaActiva == 'archivos' or vistaActiva == 'ficha'}" defer th:src="@{/js/archivos.js}"></script>
+    <script th:if="${editorPublicacion or vistaActiva == 'archivos' or vistaActiva == 'ficha'}" defer th:src="@{/js/archivos.js}"></script>
 </head>
 <body th:classappend="${usuarioActual != null and usuarioActual.rol == 'ADMIN' ? 'espacio-administrativo' : ''}">
 <a href="#contenido" class="visually-hidden-focusable salto-contenido">Ir al contenido</a>
@@ -55,6 +58,7 @@
     <th:block th:replace="~{vistas/agenda :: contenido}"></th:block>
     <th:block th:replace="~{vistas/disponibilidad :: contenido}"></th:block>
     <th:block th:replace="~{vistas/admin :: contenido}"></th:block>
+    <th:block th:replace="~{vistas/panel :: contenido}"></th:block>
     <th:block th:replace="~{vistas/cuenta :: contenido}"></th:block>
     <th:block th:replace="~{vistas/notificaciones :: contenido}"></th:block>
     <th:block th:replace="~{vistas/historial-anuncio :: contenido}"></th:block>

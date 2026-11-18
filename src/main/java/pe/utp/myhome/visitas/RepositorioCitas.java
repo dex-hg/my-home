@@ -3,6 +3,7 @@ package pe.utp.myhome.visitas;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -48,6 +49,22 @@ public interface RepositorioCitas extends JpaRepository<CitaVisita, Long> {
 
     @Query("select c from CitaVisita c, Inmueble i where c.idInmueble = i.idInmueble and i.idPropietario = :propietario order by c.idCita desc")
     List<CitaVisita> listarDePropietario(@Param("propietario") Long propietario);
+
+    @Query("""
+            select c from CitaVisita c
+            where c.idInquilino = :visitante and c.estadoCita = 'CONFIRMADA' and c.inicioVisita > :ahora
+            order by c.inicioVisita, c.idCita
+            """)
+    List<CitaVisita> proximasDeInquilino(@Param("visitante") Long visitante,
+                                       @Param("ahora") OffsetDateTime ahora, Pageable pagina);
+
+    @Query("""
+            select c from CitaVisita c, Inmueble i where c.idInmueble = i.idInmueble
+              and i.idPropietario = :propietario and c.estadoCita = 'CONFIRMADA' and c.inicioVisita > :ahora
+            order by c.inicioVisita, c.idCita
+            """)
+    List<CitaVisita> proximasDePropietario(@Param("propietario") Long propietario,
+                                         @Param("ahora") OffsetDateTime ahora, Pageable pagina);
 
     @Query("""
             select count(c) from CitaVisita c, Inmueble i where c.idInmueble = i.idInmueble

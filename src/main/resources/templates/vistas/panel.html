@@ -1,0 +1,105 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'panel'}" class="marco pagina panel-cuenta"
+     th:with="propietario=${usuarioActual.rol == 'PROPIETARIO'},
+              rutaVisitas=@{/(vista=${propietario ? 'agenda' : 'miscitas'})}">
+    <header class="encabezado-pagina panel-cabecera">
+        <h1 class="titulo-editorial titulo-pagina mb-0" th:text="${tituloPagina}"></h1>
+        <a th:if="${propietario}" class="btn btn-primary" th:href="@{/(vista='publicar',nuevo=true)}">
+            Nuevo anuncio <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#derecha"></use></svg>
+        </a>
+        <a th:unless="${propietario}" class="btn btn-primary" th:href="@{/(vista='buscar')}">
+            <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#buscar"></use></svg> Explorar viviendas
+        </a>
+    </header>
+
+    <ul class="panel-indicadores list-unstyled" aria-label="Resumen de actividad">
+        <li th:if="${propietario}">
+            <a class="panel-indicador" th:href="@{/(vista='publicar')}">
+                <span>Publicaciones</span>
+                <strong th:text="${totalPublicacionesPanel}"></strong>
+                <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#lista"></use></svg>
+            </a>
+        </li>
+        <li>
+            <a class="panel-indicador" th:href="${rutaVisitas}">
+                <span>Visitas próximas</span>
+                <strong th:text="${propietario ? cantidadCitasAgenda : cantidadCitasPropias}"></strong>
+                <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#calendario"></use></svg>
+            </a>
+        </li>
+        <li>
+            <a class="panel-indicador" th:href="|${rutaVisitas}#propuestas-alquiler|">
+                <span th:text="${propietario ? 'Propuestas en espera' : 'Propuestas por responder'}"></span>
+                <strong th:text="${totalPropuestasPendientesPanel}"></strong>
+                <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#escudo"></use></svg>
+            </a>
+        </li>
+        <li>
+            <a class="panel-indicador" th:href="@{/(vista='notificaciones',soloNoLeidas=true)}">
+                <span>Avisos sin leer</span>
+                <strong th:text="${cantidadNotificacionesSinLeer}"></strong>
+                <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#lista"></use></svg>
+            </a>
+        </li>
+    </ul>
+
+    <div class="panel-actividad">
+        <section th:if="${propietario}" class="superficie panel-seccion" aria-labelledby="titulo-publicaciones-panel">
+            <header class="panel-seccion-cabecera">
+                <h2 id="titulo-publicaciones-panel">Mis publicaciones</h2>
+                <a th:href="@{/(vista='publicar')}" class="enlace-icono">Ver todas</a>
+            </header>
+            <p th:if="${publicacionesPanel.isEmpty()}" class="panel-vacio">Todavía no tienes publicaciones.</p>
+            <ul th:unless="${publicacionesPanel.isEmpty()}" class="list-unstyled panel-registros">
+                <li th:each="anuncio : ${publicacionesPanel}" class="panel-registro">
+                    <div>
+                        <p class="panel-registro-titulo" th:text="${anuncio.titulo}"></p>
+                        <span class="panel-estado"
+                              th:classappend="${anuncio.alquilado ? '' : (anuncio.rechazado ? 'panel-estado-rechazado' : (anuncio.verificado ? 'panel-estado-aprobado' : 'panel-estado-revision'))}"
+                              th:text="${anuncio.alquilado ? 'Alquilado' : anuncio.estadoRevision}"></span>
+                    </div>
+                    <a th:if="${anuncio.rechazado and !anuncio.alquilado}" class="btn btn-sm btn-outline-primary"
+                       th:href="@{/(vista='publicar',editar=${anuncio.idInmueble})}"
+                       th:attr="aria-label=|Corregir anuncio ${anuncio.titulo}|">Corregir</a>
+                    <a th:unless="${anuncio.rechazado and !anuncio.alquilado}" class="btn btn-sm btn-outline-secondary"
+                       th:href="@{/(vista='historial-anuncio',inmueble=${anuncio.idInmueble})}"
+                       th:attr="aria-label=|Ver historial de ${anuncio.titulo}|">Historial</a>
+                </li>
+            </ul>
+        </section>
+
+        <section class="superficie panel-seccion" aria-labelledby="titulo-visitas-panel">
+            <header class="panel-seccion-cabecera">
+                <h2 id="titulo-visitas-panel">Próximas visitas</h2>
+                <a th:href="${rutaVisitas}" class="enlace-icono" th:text="${propietario ? 'Abrir agenda' : 'Mis visitas'}"></a>
+            </header>
+            <p th:if="${proximasVisitasPanel.isEmpty()}" class="panel-vacio"
+               th:text="${propietario ? 'Aún no hay visitas reservadas para tus inmuebles.' : 'Aún no tienes visitas reservadas.'}"></p>
+            <ul th:unless="${proximasVisitasPanel.isEmpty()}" class="list-unstyled panel-registros">
+                <li th:each="cita : ${proximasVisitasPanel}" class="panel-registro">
+                    <div>
+                        <a class="panel-registro-titulo" th:href="|${rutaVisitas}#visita-${cita.idCita}|" th:text="${cita.tituloInmueble}"></a>
+                        <time class="panel-registro-detalle" th:datetime="${cita.inicioVisita}" th:text="${cita.horarioVisible}"></time>
+                        <span th:if="${propietario}" class="panel-registro-detalle" th:text="${cita.nombreInquilino}"></span>
+                    </div>
+                </li>
+            </ul>
+        </section>
+
+        <section th:unless="${propietario}" class="superficie panel-seccion" aria-labelledby="titulo-propuestas-panel">
+            <header class="panel-seccion-cabecera">
+                <h2 id="titulo-propuestas-panel">Propuestas por responder</h2>
+            </header>
+            <p th:if="${propuestasPendientesPanel.isEmpty()}" class="panel-vacio">No tienes propuestas pendientes.</p>
+            <ul th:unless="${propuestasPendientesPanel.isEmpty()}" class="list-unstyled panel-registros">
+                <li th:each="propuesta : ${propuestasPendientesPanel}" class="panel-registro">
+                    <div>
+                        <p class="panel-registro-titulo" th:text="${propuesta.tituloInmueble}"></p>
+                        <span class="panel-registro-detalle" th:text="|S/ ${propuesta.precioMensualSoles} al mes|"></span>
+                    </div>
+                    <a class="btn btn-sm btn-outline-primary" th:href="|${rutaVisitas}#propuesta-${propuesta.idPropuesta}|"
+                       th:attr="aria-label=|Revisar propuesta para ${propuesta.tituloInmueble}|">Revisar</a>
+                </li>
+            </ul>
+        </section>
+    </div>
+</div>

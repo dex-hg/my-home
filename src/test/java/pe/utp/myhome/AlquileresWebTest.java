@@ -82,6 +82,25 @@ class AlquileresWebTest extends PruebasBackendBase {
     }
 
     @Test
+    void panelMuestraReservasFuturasYPropuestasPendientesSoloASusParticipantes() throws Exception {
+        actuarComo(inquilino);
+        String turno = CalendarioVisitas.ahora().with(TemporalAdjusters.next(DayOfWeek.SATURDAY))
+                .withHour(10).withMinute(30).withSecond(0).withNano(0).toString();
+        var futura = visitas.reservar(new DatosReserva(inmueble.getIdInmueble(), "999111222", turno, "No", "No", 0, "No", 0));
+        actuarComo(propietario);
+        var propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion());
+
+        String panelInquilino = pagina("panel", inquilino);
+        assertThat(panelInquilino).contains("vista=miscitas#visita-" + futura.getIdCita(),
+                        "vista=miscitas#propuesta-" + propuesta.getIdPropuesta())
+                .doesNotContain("vista=miscitas#visita-" + cita.getIdCita() + "\"");
+        assertThat(pagina("panel", propietario)).contains("vista=agenda#visita-" + futura.getIdCita(), "Propuestas en espera")
+                .doesNotContain("vista=agenda#visita-" + cita.getIdCita() + "\"", inquilino.getDni());
+        assertThat(pagina("panel", ajeno)).doesNotContain(inmueble.getTitulo(), "#propuesta-" + propuesta.getIdPropuesta());
+        assertThat(pagina("panel", cuenta("Otro propietario", "PROPIETARIO"))).doesNotContain(inmueble.getTitulo());
+    }
+
+    @Test
     void noExponePropuestasAUsuariosAjenosNiPermiteResolverlas() throws Exception {
         actuarComo(propietario);
         var propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion());

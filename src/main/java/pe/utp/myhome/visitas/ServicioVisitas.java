@@ -3,11 +3,12 @@ package pe.utp.myhome.visitas;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.util.List;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -227,6 +228,15 @@ public class ServicioVisitas {
         if (actor == null) { return List.of(); }
         if ("ADMIN".equals(actor.getRol())) { return citas.findAll(); }
         return "PROPIETARIO".equals(actor.getRol()) ? citas.listarDePropietario(actor.getIdUsuario()) : List.of();
+    }
+
+    @Transactional(readOnly = true)
+    public List<CitaVisita> proximasDeCuenta(OffsetDateTime ahora) {
+        Usuario usuario = sesiones.exigirUsuario();
+        Long cuenta = usuario.getIdUsuario();
+        var pagina = PageRequest.of(0, 3);
+        return "PROPIETARIO".equals(usuario.getRol()) ? citas.proximasDePropietario(cuenta, ahora, pagina)
+                : citas.proximasDeInquilino(cuenta, ahora, pagina);
     }
 
     @Transactional(readOnly = true)

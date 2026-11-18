@@ -1,0 +1,154 @@
+.panel-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.panel-indicadores {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+    gap: .75rem;
+    margin-bottom: 1.5rem;
+}
+
+.panel-indicador {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: .3rem .75rem;
+    height: 100%;
+    padding: 1rem;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    background: var(--blanco);
+    color: var(--tinta);
+    text-decoration: none;
+}
+
+.panel-indicador:hover {
+    border-color: var(--borde-control);
+    color: var(--verde);
+}
+
+.panel-indicador span {
+    grid-column: 1 / -1;
+    color: var(--texto-secundario);
+    font-size: .88rem;
+    font-weight: 600;
+}
+
+.panel-indicador strong {
+    font-size: clamp(1.6rem, 3vw, 2.25rem);
+    font-weight: 650;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+
+.panel-indicador .icono {
+    align-self: center;
+    color: var(--verde);
+}
+
+.panel-actividad {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+}
+
+.panel-seccion {
+    min-width: 0;
+    padding: clamp(1rem, 2vw, 1.5rem);
+    box-shadow: none;
+}
+
+.panel-seccion-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .2rem .75rem;
+}
+
+.panel-seccion-cabecera h2 {
+    margin: 0;
+    font-size: 1.14rem;
+    font-weight: 700;
+}
+
+.panel-seccion-cabecera a {
+    font-size: .88rem;
+}
+
+.panel-registros, .panel-vacio {
+    margin: .75rem 0 0;
+}
+
+.panel-vacio {
+    padding: .75rem 0 .25rem;
+    border-top: 1px solid var(--borde);
+    color: var(--texto-secundario);
+}
+
+.panel-registro {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding-block: .75rem;
+    border-top: 1px solid var(--borde);
+}
+
+.panel-registro:last-child {
+    padding-bottom: 0;
+}
+
+.panel-registro-titulo {
+    margin: 0;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.panel-registro-detalle {
+    display: block;
+    color: var(--texto-secundario);
+    font-size: .88rem;
+}
+
+.panel-registro .btn {
+    flex-shrink: 0;
+}
+
+.panel-estado {
+    display: inline-block;
+    margin-top: .25rem;
+    padding: .12rem .45rem;
+    border-radius: .35rem;
+    background: var(--lienzo);
+    color: var(--texto-secundario);
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+.panel-estado-rechazado {
+    background: var(--error-fondo);
+    color: var(--error-texto);
+}
+
+.panel-estado-aprobado {
+    background: var(--verde-suave);
+    color: var(--verde);
+}
+
+.panel-estado-revision {
+    background: var(--aviso-fondo);
+    color: var(--aviso-texto);
+}
+
+@media (min-width: 48rem) {
+    .panel-actividad {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    }
+}
