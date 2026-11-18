@@ -121,12 +121,20 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
     void archivosInvalidosConservanElFormularioYSoloSeGuardanCargasCompletas() throws Exception {
         var propietario = cuenta("Titular ficticio", "PROPIETARIO");
         var falso = new MockMultipartFile("sustento", "partida.pdf", "application/pdf", new byte[]{1, 2, 3});
-        navegador.perform(multipart("/publicar").file(falso).file(foto("sala.png", 320, 240, Color.BLUE))
+        var respuesta = navegador.perform(multipart("/publicar").file(falso).file(foto("sala.png", 320, 240, Color.BLUE))
                         .params(datosPublicacion()).with(como(propietario)).header("Origin", "http://localhost")
                         .accept(MediaType.TEXT_HTML))
-                .andExpect(redirectedUrl("/?vista=publicar"))
+                .andExpect(redirectedUrl("/?vista=publicar&nuevo=true"))
                 .andExpect(flash().attributeExists("publicacionPrevia"))
-                .andExpect(flash().attribute("mensajeError", containsString("PDF válido")));
+                .andExpect(flash().attribute("mensajeError", containsString("PDF válido"))).andReturn();
+        String formulario = navegador.perform(get("/?vista=publicar&nuevo=true").with(como(propietario))
+                        .flashAttrs(respuesta.getFlashMap()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(formulario).contains("Número o código de acreditación", "Titular ficticio",
+                        "value=\"" + datosPublicacion().getFirst("titulo") + "\"", "PDF válido")
+                .doesNotContain("name=\"dni\"", propietario.getDni(), "id=\"titulo-mis-inmuebles\"");
+        navegador.perform(get("/?vista=publicar").with(como(propietario)))
+                .andExpect(content().string(not(containsString("id=\"publicacionInmueble\""))));
         navegador.perform(multipart("/publicar").file(foto("miniatura.png", 80, 60, Color.BLUE))
                         .params(datosPublicacion()).with(como(propietario)).header("Origin", "http://localhost"))
                 .andExpect(status().isBadRequest())

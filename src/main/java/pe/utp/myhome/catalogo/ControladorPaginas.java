@@ -25,7 +25,6 @@ import pe.utp.myhome.inmuebles.DatosUbicacion;
 import pe.utp.myhome.inmuebles.ServicioUbicacionInmueble;
 import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.ServicioInmuebles;
-import pe.utp.myhome.resenas.ResenaVerificada;
 import pe.utp.myhome.resenas.ServicioResenas;
 import pe.utp.myhome.seguridad.ServicioSesion;
 import pe.utp.myhome.visitas.CalendarioVisitas;
@@ -43,6 +42,7 @@ public class ControladorPaginas {
     private final ServicioResenas resenas;
     private final ServicioSesion sesiones;
     private final PreparadorMesa mesa;
+    private final PreparadorPanel panel;
     private final ServicioAlquileres alquileres;
     private final ServicioNotificaciones notificaciones;
     private final ServicioUbicacionInmueble ubicaciones;
@@ -52,7 +52,7 @@ public class ControladorPaginas {
     private final ServicioCotejoSustento cotejo;
 
     public ControladorPaginas(ServicioCatalogo catalogo, ServicioInmuebles inmuebles, ServicioVisitas visitas,
-                            ServicioResenas resenas, ServicioSesion sesiones, PreparadorMesa mesa,
+                            ServicioResenas resenas, ServicioSesion sesiones, PreparadorMesa mesa, PreparadorPanel panel,
                             ServicioAlquileres alquileres, ServicioNotificaciones notificaciones,
                             ServicioUbicacionInmueble ubicaciones, ServicioArchivos archivos, ServicioDisponibilidad horarios,
                             ServicioModeracionFotos moderacion, ServicioCotejoSustento cotejo) {
@@ -62,6 +62,7 @@ public class ControladorPaginas {
         this.resenas = resenas;
         this.sesiones = sesiones;
         this.mesa = mesa;
+        this.panel = panel;
         this.alquileres = alquileres;
         this.notificaciones = notificaciones;
         this.ubicaciones = ubicaciones;
@@ -88,13 +89,14 @@ public class ControladorPaginas {
                          @RequestParam(required = false) Long aviso,
                          @RequestParam(name = "inmueble", required = false) Long inmuebleObjetivo,
                          @RequestParam(required = false) Long editar,
+                         @RequestParam(defaultValue = "false") boolean nuevo,
                          @RequestParam(required = false) String accion,
                          @RequestParam(name = "cuenta", required = false) Long cuentaAdministrada,
                          @RequestParam(defaultValue = "1") int pagina,
                          @RequestParam(defaultValue = "false") boolean soloNoLeidas,
                          @RequestParam(required = false) String msg,
                          @RequestParam(required = false) String err, HttpServletRequest solicitud, Model modelo) {
-        if (!Set.of("inicio", "buscar", "publicar", "agenda", "miscitas", "admin", "cuenta", "login", "registro", "nosotros",
+        if (!Set.of("inicio", "buscar", "publicar", "agenda", "miscitas", "admin", "panel", "cuenta", "login", "registro", "nosotros",
                 "notificaciones", "historial-anuncio", "ubicacion", "archivos", "disponibilidad").contains(vista)) {
             throw ExcepcionOperacion.noEncontrado();
         }
@@ -104,12 +106,15 @@ public class ControladorPaginas {
             String destinoPendiente = "inicio".equals(vista) ? null : RutasCatalogo.validarRegreso(regreso);
             return "redirect:" + (destinoPendiente == null ? sesiones.destinoInicial() : destinoPendiente);
         }
-        if (Set.of("publicar", "agenda", "miscitas", "admin", "cuenta", "notificaciones", "historial-anuncio",
+        if (Set.of("publicar", "agenda", "miscitas", "admin", "panel", "cuenta", "notificaciones", "historial-anuncio",
                 "ubicacion", "archivos", "disponibilidad").contains(vista) && usuario == null) {
             return "redirect:/?vista=login";
         }
         if (Set.of("publicar", "agenda", "disponibilidad").contains(vista)) { sesiones.exigirRol("PROPIETARIO"); }
         if ("admin".equals(vista)) { sesiones.exigirRol("ADMIN"); }
+        if ("panel".equals(vista) && !Set.of("INQUILINO", "PROPIETARIO").contains(usuario.getRol())) {
+            return "redirect:" + sesiones.destinoInicial();
+        }
         modelo.addAttribute("vistaActiva", vista);
         modelo.addAttribute("usuarioActual", usuario);
         modelo.addAttribute("cantidadNotificacionesSinLeer", usuario == null ? 0 : notificaciones.contarSinLeer());
@@ -179,21 +184,10 @@ public class ControladorPaginas {
         } else if ("admin".equals(vista)) {
             mesa.preparar(solicitud.getParameter("seccion"), solicitud.getParameter("estado"),
                     solicitud.getParameter("consulta"), cuentaAdministrada, pagina, modelo);
+        } else if ("panel".equals(vista)) {
+            panel.preparar("PROPIETARIO".equals(usuario.getRol()), ahora, modelo);
         } else if ("publicar".equals(vista)) {
-            if (editar != null) {
-                Inmueble correccion = inmuebles.cargarParaCorregir(editar);
-                modelo.addAttribute("inmuebleEdicion", correccion);
-                prepararArchivos(correccion, modelo);
-                if (!modelo.containsAttribute("publicacionPrevia")) {
-                    modelo.addAttribute("publicacionPrevia", DatosPublicacion.desde(correccion));
-                }
-            }
-            List<Inmueble> visibles = inmuebles.listarParaCuenta();
-            modelo.addAttribute("todosInmuebles", visibles.stream().map(DatosInmuebleVista::new).toList());
-            List<ResenaVerificada> opiniones = resenas.listarPublicas();
-            Set<Long> propios = visibles.stream().map(Inmueble::getIdInmueble).collect(Collectors.toSet());
-            opiniones = opiniones.stream().filter(opinion -> propios.contains(opinion.getIdInmueble())).toList();
-            modelo.addAttribute("resenas", opiniones);
+            prepararPublicaciones(nuevo, editar, modelo);
         } else if ("login".equals(vista) || "registro".equals(vista)) {
             modelo.addAttribute("regreso", RutasCatalogo.validarRegreso(regreso));
             if ("login".equals(vista) && aviso != null && aviso > 0) { modelo.addAttribute("avisoIngreso", aviso); }
@@ -204,6 +198,28 @@ public class ControladorPaginas {
             modelo.addAttribute("avisoAlquileres", CategoriaAvisoCorreo.ALQUILERES.habilitada(usuario));
         }
         return "index";
+    }
+
+    private void prepararPublicaciones(boolean nuevo, Long editar, Model modelo) {
+        modelo.addAttribute("formularioPublicacion", nuevo || editar != null);
+        if (editar != null) {
+            modelo.addAttribute("tituloPagina", "Corregir anuncio rechazado");
+            Inmueble correccion = inmuebles.cargarParaCorregir(editar);
+            modelo.addAttribute("inmuebleEdicion", correccion);
+            prepararArchivos(correccion, modelo);
+            if (!modelo.containsAttribute("publicacionPrevia")) {
+                modelo.addAttribute("publicacionPrevia", DatosPublicacion.desde(correccion));
+            }
+        } else if (nuevo) {
+            modelo.addAttribute("tituloPagina", "Nuevo anuncio");
+        } else {
+            modelo.addAttribute("tituloPagina", "Mis publicaciones");
+            List<Inmueble> visibles = inmuebles.listarParaCuenta();
+            modelo.addAttribute("todosInmuebles", visibles.stream().map(DatosInmuebleVista::new).toList());
+            Set<Long> propios = visibles.stream().map(Inmueble::getIdInmueble).collect(Collectors.toSet());
+            modelo.addAttribute("resenas", resenas.listarPublicas().stream()
+                    .filter(opinion -> propios.contains(opinion.getIdInmueble())).toList());
+        }
     }
 
     private void prepararArchivos(Inmueble inmueble, Model modelo) {
@@ -283,24 +299,22 @@ public class ControladorPaginas {
             modelo.addAttribute("cantidadCitasPropias", visitas.contarPropiasActivas(cuenta, ahora));
         }
         if ("PROPIETARIO".equals(usuario.getRol())) {
-            if ("agenda".equals(vista) || "publicar".equals(vista)) {
+            if ("agenda".equals(vista)) {
                 List<CitaVisita> agenda = visitas.listarAgenda();
                 List<CitaVisita> activas = activas(agenda, ahora);
                 modelo.addAttribute("citasActivas", activas);
                 modelo.addAttribute("citasHistorial", agenda.stream().filter(cita -> !cita.estaActiva(ahora)).toList());
                 modelo.addAttribute("cantidadCitasAgenda", activas.size());
-                if ("agenda".equals(vista)) {
-                    var propios = inmuebles.listarParaCuenta().stream().map(DatosInmuebleVista::new).toList();
-                    modelo.addAttribute("inmueblesParaHorarios", propios.stream().filter(inmueble -> !inmueble.isAlquilado()).toList());
-                    var propuestas = alquileres.listarEnviadas();
-                    modelo.addAttribute("propuestasAlquiler", propuestas);
-                    Set<Long> ocupados = propuestas.stream().filter(propuesta -> propuesta.isPendiente() || propuesta.isAceptada())
-                            .map(propuesta -> propuesta.getIdInmueble()).collect(Collectors.toSet());
-                    var disponibles = propios.stream().filter(DatosInmuebleVista::isVisitable)
-                            .filter(inmueble -> !ocupados.contains(inmueble.getIdInmueble()))
-                            .collect(Collectors.toMap(DatosInmuebleVista::getIdInmueble, inmueble -> inmueble));
-                    modelo.addAttribute("inmueblesParaAlquiler", disponibles);
-                }
+                var propios = inmuebles.listarParaCuenta().stream().map(DatosInmuebleVista::new).toList();
+                modelo.addAttribute("inmueblesParaHorarios", propios.stream().filter(inmueble -> !inmueble.isAlquilado()).toList());
+                var propuestas = alquileres.listarEnviadas();
+                modelo.addAttribute("propuestasAlquiler", propuestas);
+                Set<Long> ocupados = propuestas.stream().filter(propuesta -> propuesta.isPendiente() || propuesta.isAceptada())
+                        .map(propuesta -> propuesta.getIdInmueble()).collect(Collectors.toSet());
+                var disponibles = propios.stream().filter(DatosInmuebleVista::isVisitable)
+                        .filter(inmueble -> !ocupados.contains(inmueble.getIdInmueble()))
+                        .collect(Collectors.toMap(DatosInmuebleVista::getIdInmueble, inmueble -> inmueble));
+                modelo.addAttribute("inmueblesParaAlquiler", disponibles);
             } else {
                 modelo.addAttribute("cantidadCitasAgenda", visitas.contarAgendaActiva(cuenta, ahora));
             }

@@ -51,7 +51,7 @@ public class ControladorInmuebles {
     private String volverPublicacion(DatosPublicacion datos, RedirectAttributes redireccion, String mensaje) {
         redireccion.addFlashAttribute("publicacionPrevia", datos);
         redireccion.addFlashAttribute("mensajeError", mensaje);
-        return "redirect:/?vista=publicar";
+        return "redirect:/?vista=publicar&nuevo=true";
     }
 
     @PostMapping("/inmuebles/reenviar")

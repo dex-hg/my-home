@@ -1,0 +1,123 @@
+.publicacion-editor {
+    width: min(100%, 56rem);
+    margin-inline: auto;
+}
+
+.publicacion-formulario {
+    padding: clamp(1rem, 3vw, 2rem);
+}
+
+.publicacion-pasos:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+    margin-bottom: 1.5rem;
+    scroll-margin-top: calc(var(--altura-cabecera) + 1rem);
+}
+
+.publicacion-pasos li {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .45rem .5rem;
+    border: 1px solid var(--borde);
+    border-radius: .45rem;
+    color: var(--texto-secundario);
+    font-size: .85rem;
+    line-height: 1.3;
+}
+
+.publicacion-pasos li span {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: var(--lienzo);
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+}
+
+.publicacion-pasos li[aria-current="step"] {
+    border-color: var(--verde);
+    background: var(--verde-suave);
+    color: var(--verde);
+    font-weight: 700;
+}
+
+.publicacion-pasos li[aria-current="step"] span {
+    background: var(--verde);
+    color: var(--blanco);
+}
+
+.publicacion-pasos li[data-paso-completado] span {
+    background: var(--verde-suave);
+    color: var(--verde);
+}
+
+.publicacion-paso h2 {
+    width: fit-content;
+    margin-bottom: 1rem;
+    font-size: clamp(1.25rem, 2.5vw, 1.55rem);
+    font-weight: 650;
+    letter-spacing: -.025em;
+}
+
+.publicacion-paso h2:focus-visible {
+    outline: 2px solid var(--verde);
+    outline-offset: 3px;
+    border-radius: .15rem;
+}
+
+.publicacion-paso .form-label {
+    font-size: .92rem;
+    font-weight: 600;
+}
+
+.publicacion-paso .editor-archivos .grupo-formulario + .grupo-formulario {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.publicacion-pasos[hidden] ~ .publicacion-paso + .publicacion-paso {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--borde);
+}
+
+.publicacion-identidad {
+    padding: .75rem 1rem;
+    border-radius: .45rem;
+    background: var(--verde-suave);
+    color: var(--tinta);
+    font-size: .9rem;
+}
+
+.publicacion-identidad strong {
+    display: block;
+}
+
+.publicacion-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .65rem;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--borde);
+}
+
+.publicacion-acciones [data-paso-anterior] {
+    margin-inline-end: auto;
+}
+
+.publicacion-formulario [data-error-archivos] {
+    margin-top: 1rem;
+}
+
+@media (min-width: 43rem) {
+    .publicacion-pasos:not([hidden]) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}

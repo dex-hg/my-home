@@ -4,17 +4,25 @@ async function prepararSelectorUbicacion(selector) {
     const confirmacion = selector.querySelector('[data-confirmar-ubicacion]');
     const estado = selector.querySelector('[data-estado-ubicacion]');
     const contenedor = selector.querySelector('[data-mapa-editor]');
-    contenedor.dataset.baldosasUrl = selector.dataset.baldosasUrl;
-    const contexto = await MapasViviendas.crear(contenedor, selector.querySelector('[data-aviso-mapa]'),
-        'Puedes ingresar las coordenadas manualmente.');
     const botonCentro = selector.querySelector('[data-usar-centro]');
-    botonCentro.disabled = !contexto;
+    const detalles = latitud.closest('details');
+    let contexto;
     let marcador;
 
     const leerPunto = () => latitud.value.trim() && longitud.value.trim()
         ? { latitud: Number(latitud.value), longitud: Number(longitud.value) } : null;
     const puntoValido = punto => punto && MapasViviendas.coordenadasValidas(punto.latitud, punto.longitud)
         && MapasViviendas.contiene(contexto?.limite, punto.latitud, punto.longitud) !== false;
+
+    function validarPunto(evento) {
+        if (evento.defaultPrevented || puntoValido(leerPunto())) return;
+        evento.preventDefault();
+        selector.dispatchEvent(new Event('ubicacion-invalida', { bubbles: true }));
+        estado.textContent = 'Selecciona una ubicación dentro de SJL antes de continuar.';
+        estado.classList.add('text-danger');
+        if (contexto) contenedor.focus();
+        else { detalles.open = true; latitud.focus(); }
+    }
 
     function actualizarPunto(punto, nuevo = true, centrar = false) {
         if (nuevo) confirmacion.checked = false;
@@ -45,6 +53,25 @@ async function prepararSelectorUbicacion(selector) {
         if (centrar) contexto.mapa.setView([punto.latitud, punto.longitud], 17, { animate: false });
     }
 
+    selector.addEventListener('validar-ubicacion', validarPunto);
+    selector.closest('form')?.addEventListener('submit', validarPunto);
+    for (const campo of [latitud, longitud]) campo.addEventListener('input', () => actualizarPunto(leerPunto()));
+    document.getElementById('publicacion-direccionReferencia')?.addEventListener('input', () => { confirmacion.checked = false; });
+    actualizarPunto(leerPunto(), false);
+
+    contenedor.dataset.baldosasUrl = selector.dataset.baldosasUrl;
+    botonCentro.disabled = true;
+    contexto = await MapasViviendas.crear(contenedor, selector.querySelector('[data-aviso-mapa]'),
+        'Puedes ingresar las coordenadas manualmente.');
+    botonCentro.disabled = !contexto;
+    if (contexto) {
+        const ajustarMapa = () => contexto.mapa.invalidateSize({ pan: false });
+        selector.addEventListener('mostrar-ubicacion', ajustarMapa);
+        if (!selector.closest('[hidden]')) ajustarMapa();
+    } else {
+        detalles.open = true;
+    }
+
     contexto?.mapa.on('click', evento => {
         const punto = { latitud: Number(evento.latlng.lat.toFixed(7)), longitud: Number(evento.latlng.lng.toFixed(7)) };
         latitud.value = String(punto.latitud);
@@ -59,18 +86,7 @@ async function prepararSelectorUbicacion(selector) {
         longitud.value = String(punto.longitud);
         actualizarPunto(punto);
     });
-    for (const campo of [latitud, longitud]) campo.addEventListener('input', () => actualizarPunto(leerPunto()));
-    document.getElementById('publicacion-direccionReferencia')?.addEventListener('input', () => { confirmacion.checked = false; });
     actualizarPunto(leerPunto(), false, true);
-    if (!contexto) selector.querySelector('details').open = true;
-    selector.closest('form')?.addEventListener('submit', evento => {
-        if (puntoValido(leerPunto())) return;
-        evento.preventDefault();
-        estado.textContent = 'Selecciona una ubicación dentro de SJL antes de enviar el anuncio.';
-        estado.classList.add('text-danger');
-        if (contexto) contenedor.focus();
-        else { selector.querySelector('details').open = true; latitud.focus(); }
-    });
     prepararBusquedaDireccion(selector, punto => actualizarPunto(punto, true, true));
 }
 
@@ -141,10 +157,12 @@ function prepararBusquedaDireccion(selector, seleccionar) {
 
 document.addEventListener('DOMContentLoaded', () => {
     for (const selector of document.querySelectorAll('[data-selector-ubicacion]')) {
-        prepararSelectorUbicacion(selector).catch(() => {
+        const preparar = () => prepararSelectorUbicacion(selector).catch(() => {
             const aviso = selector.querySelector('[data-aviso-mapa]');
             MapasViviendas.avisar(aviso, 'No pudimos preparar el selector. Puedes ingresar las coordenadas manualmente.');
             selector.querySelector('details').open = true;
         });
+        if (selector.closest('[hidden]')) selector.addEventListener('mostrar-ubicacion', preparar, { once: true });
+        else preparar();
     }
 });

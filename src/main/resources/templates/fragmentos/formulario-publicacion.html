@@ -1,0 +1,150 @@
+<form th:fragment="contenido" id="publicacionInmueble" method="post" enctype="multipart/form-data"
+      th:action="${inmuebleEdicion == null} ? @{/publicar} : @{/inmuebles/reenviar}"
+      class="superficie publicacion-formulario" data-publicacion-por-pasos data-formulario-archivos th:data-destino="@{/(vista='publicar')}"
+      th:attr="data-confirmar=${inmuebleEdicion == null ? null : 'Reenviar corrección'},
+               data-confirmar-objeto=${inmuebleEdicion?.titulo},
+               data-confirmar-efecto=${inmuebleEdicion == null ? null : 'Los cambios se aplicarán al mismo anuncio y volverá a revisión. Las visitas canceladas seguirán en el historial.'}">
+    <input th:if="${inmuebleEdicion != null}" type="hidden" name="idInmueble" th:value="${inmuebleEdicion.idInmueble}">
+    <input th:if="${inmuebleEdicion != null}" type="hidden" name="versionInmueble" th:value="${versionCorreccionPrevia ?: inmuebleEdicion.version}">
+
+    <ol class="publicacion-pasos list-unstyled" aria-label="Pasos de publicación" data-indicador-publicacion hidden>
+        <li><span aria-hidden="true">1</span> Inmueble</li>
+        <li><span aria-hidden="true">2</span> Ubicación</li>
+        <li><span aria-hidden="true">3</span> Convivencia</li>
+        <li><span aria-hidden="true">4</span> Documentos y fotos</li>
+    </ol>
+
+    <section class="publicacion-paso" aria-labelledby="titulo-paso-inmueble" data-paso-publicacion>
+        <h2 id="titulo-paso-inmueble" tabindex="-1">Datos del inmueble</h2>
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label for="publicacion-titulo" class="form-label">Título del anuncio</label>
+                <input type="text" name="titulo" id="publicacion-titulo" th:value="${publicacionPrevia?.titulo()}"
+                       class="form-control" required minlength="5" maxlength="160" placeholder="Ej. Departamento de dos habitaciones en Campoy">
+            </div>
+            <div class="col-md-4">
+                <label for="publicacion-tipoOperacion" class="form-label">Modalidad de alquiler</label>
+                <select name="tipoOperacion" id="publicacion-tipoOperacion" class="form-select" required>
+                    <option value="Alquiler" th:selected="${publicacionPrevia?.tipoOperacion() == 'Alquiler'}">Alquiler mensual</option>
+                    <option value="Alquiler Temporal" th:selected="${publicacionPrevia?.tipoOperacion() == 'Alquiler Temporal'}">Estudio o temporal</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label for="publicacion-precioMensualSoles" class="form-label">Precio mensual (S/)</label>
+                <input type="number" min="0.01" max="99999999.99" step="0.01" name="precioMensualSoles"
+                       id="publicacion-precioMensualSoles" th:value="${publicacionPrevia?.precioMensualSoles()}" class="form-control" required>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label for="publicacion-garantiaSoles" class="form-label">Garantía (S/)</label>
+                <input type="number" min="0" max="99999999.99" step="0.01" name="garantiaSoles" id="publicacion-garantiaSoles"
+                       th:value="${publicacionPrevia?.garantiaSoles()}" class="form-control" required>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label for="publicacion-areaM2" class="form-label">Área (m²)</label>
+                <input type="number" min="20" max="500" name="areaM2" id="publicacion-areaM2"
+                       th:value="${publicacionPrevia?.areaM2()}" class="form-control" required>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label for="publicacion-habitaciones" class="form-label">Habitaciones</label>
+                <input type="number" min="1" max="10" name="habitaciones" id="publicacion-habitaciones"
+                       th:value="${publicacionPrevia?.habitaciones()}" class="form-control" required>
+            </div>
+        </div>
+    </section>
+
+    <section class="publicacion-paso" aria-labelledby="titulo-paso-ubicacion" data-paso-publicacion>
+        <h2 id="titulo-paso-ubicacion" tabindex="-1">Dirección y punto en el mapa</h2>
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label for="publicacion-zonaSjl" class="form-label">Zona de SJL</label>
+                <select name="zonaSjl" id="publicacion-zonaSjl" class="form-select" required>
+                    <option value="">Selecciona la zona</option>
+                    <option th:each="zona : ${ {'Bayóvar', 'Campoy', 'Zárate', 'Canto Grande', 'Las Flores', 'Caja de Agua', 'Mangomarca', 'San Carlos'} }"
+                            th:value="${zona}" th:selected="${publicacionPrevia?.zonaSjl() == zona}" th:text="${zona}"></option>
+                </select>
+            </div>
+            <div class="col-md-8">
+                <label for="publicacion-direccionReferencia" class="form-label">Dirección y referencia</label>
+                <input type="text" name="direccionReferencia" id="publicacion-direccionReferencia"
+                       th:value="${publicacionPrevia?.direccionReferencia()}" class="form-control"
+                       data-confirmar-campo="Dirección" required minlength="8" maxlength="200">
+            </div>
+        </div>
+        <div th:replace="~{fragmentos/selector-ubicacion :: selector(${publicacionPrevia})}"></div>
+    </section>
+
+    <section class="publicacion-paso" aria-labelledby="titulo-paso-convivencia" data-paso-publicacion>
+        <h2 id="titulo-paso-convivencia" tabindex="-1">Condiciones de convivencia</h2>
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label for="publicacionPerfil" class="form-label">Perfil familiar aceptado</label>
+                <select name="perfilFamiliar" id="publicacionPerfil" class="form-select" data-perfil-publicacion required>
+                    <option value="">Selecciona el perfil</option>
+                    <option value="Familia con hijos, pareja o persona sola" th:selected="${publicacionPrevia?.perfilFamiliar() == 'Familia con hijos, pareja o persona sola'}">Familia con hijos, pareja o persona sola</option>
+                    <option value="Pareja o persona sola" th:selected="${publicacionPrevia?.perfilFamiliar() == 'Pareja o persona sola'}">Pareja o persona sola</option>
+                </select>
+            </div>
+            <div class="col-md-4" data-cantidad-hijos>
+                <label for="publicacionHijos" class="form-label">Máximo de hijos</label>
+                <input type="number" min="0" max="8" id="publicacionHijos" name="cantidadMaxHijos"
+                       th:value="${publicacionPrevia?.cantidadMaxHijos()}" class="form-control" aria-describedby="ayudaHijos" required>
+                <div class="form-text" id="ayudaHijos">Entre 1 y 8 si aceptas familias con hijos.</div>
+            </div>
+            <div class="col-md-8">
+                <label for="publicacion-especiePermitida" class="form-label">Mascotas permitidas</label>
+                <select name="especiePermitida" id="publicacion-especiePermitida" class="form-select" data-mascotas-publicacion required>
+                    <option value="">Selecciona una opción</option>
+                    <option value="Sin mascotas" th:selected="${publicacionPrevia?.especiePermitida() == 'Sin mascotas'}">Sin mascotas</option>
+                    <option value="Perros y Gatos" th:selected="${publicacionPrevia?.especiePermitida() == 'Perros y Gatos'}">Perros y gatos</option>
+                    <option value="Solo Perros" th:selected="${publicacionPrevia?.especiePermitida() == 'Solo Perros'}">Solo perros</option>
+                    <option value="Solo Gatos" th:selected="${publicacionPrevia?.especiePermitida() == 'Solo Gatos'}">Solo gatos</option>
+                </select>
+            </div>
+            <div class="col-md-4" data-cantidad-mascotas>
+                <label for="publicacion-cantidadMaxMascotas" class="form-label">Máximo de mascotas</label>
+                <input type="number" min="0" max="5" name="cantidadMaxMascotas" id="publicacion-cantidadMaxMascotas"
+                       th:value="${publicacionPrevia?.cantidadMaxMascotas()}" class="form-control" required>
+            </div>
+            <div class="col-12">
+                <label for="publicacion-reglaAreasComunes" class="form-label">Normas de convivencia</label>
+                <textarea name="reglaAreasComunes" id="publicacion-reglaAreasComunes" th:text="${publicacionPrevia?.reglaAreasComunes()}"
+                          class="form-control" required minlength="6" maxlength="220" rows="3"
+                          placeholder="Ej. Respeta el horario de descanso a partir de las 10 p. m."></textarea>
+            </div>
+        </div>
+        <noscript><p class="form-text mt-2 mb-0">Escribe 0 en las cantidades que no correspondan a las opciones elegidas.</p></noscript>
+    </section>
+
+    <section class="publicacion-paso" aria-labelledby="titulo-paso-documentos" data-paso-publicacion>
+        <h2 id="titulo-paso-documentos" tabindex="-1">Acreditación y fotos</h2>
+        <p class="publicacion-identidad">Titular o representante según tu cuenta
+            <strong th:text="${usuarioActual.nombreCompleto}"></strong>
+        </p>
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label for="publicacion-tipoAcreditacion" class="form-label">Documento de acreditación</label>
+                <select name="tipoAcreditacion" id="publicacion-tipoAcreditacion" class="form-select" required>
+                    <option value="">Selecciona el documento</option>
+                    <option value="Partida Registral SUNARP" th:selected="${publicacionPrevia?.tipoAcreditacion() == 'Partida Registral SUNARP'}">Partida registral SUNARP</option>
+                    <option value="Carta Poder Legalizada + Recibo" th:selected="${publicacionPrevia?.tipoAcreditacion() == 'Carta Poder Legalizada + Recibo'}">Carta poder legalizada y recibo</option>
+                    <option value="Hoja Resumen PU Municipal" th:selected="${publicacionPrevia?.tipoAcreditacion() == 'Hoja Resumen PU Municipal'}">Hoja resumen PU municipal</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label for="publicacion-codigoDocumento" class="form-label">Número o código de acreditación</label>
+                <input type="text" name="codigoDocumento" id="publicacion-codigoDocumento" th:value="${publicacionPrevia?.codigoDocumento()}"
+                       class="form-control" required minlength="4" maxlength="60" aria-describedby="ayudaAcreditacion">
+                <div class="form-text" id="ayudaAcreditacion">Usa el código del documento elegido, como el número de partida SUNARP.</div>
+            </div>
+        </div>
+        <div th:replace="~{fragmentos/archivos-anuncio :: editor(${inmuebleEdicion}, ${sustentoAnuncio}, ${fotosAnuncio})}"></div>
+    </section>
+
+    <p class="alert alert-danger mb-0" role="alert" tabindex="-1" data-error-archivos hidden></p>
+    <div class="publicacion-acciones">
+        <button type="button" class="btn btn-outline-secondary" data-paso-anterior hidden>Anterior</button>
+        <button type="button" class="btn btn-primary" data-paso-siguiente hidden>Continuar</button>
+        <button type="submit" class="btn btn-primary"
+                th:text="${inmuebleEdicion == null ? 'Enviar anuncio a revisión' : 'Guardar corrección y reenviar'}">Enviar anuncio a revisión</button>
+    </div>
+</form>

@@ -1,19 +1,3 @@
-function ajustarPerfilPublicacion() {
-    const perfil = document.getElementById('publicacionPerfil');
-    const hijos = document.getElementById('publicacionHijos');
-    if (!perfil || !hijos) return;
-
-    const actualizar = () => {
-        const sinHijos = perfil.value === 'Pareja o persona sola';
-        hijos.readOnly = sinHijos;
-        hijos.min = sinHijos ? '0' : '1';
-        if (sinHijos) hijos.value = '0';
-        else if (hijos.value === '0') hijos.value = '';
-    };
-    perfil.addEventListener('change', actualizar);
-    actualizar();
-}
-
 function mostrarFotoAusente(imagen) {
     imagen.hidden = true;
     imagen.parentElement?.querySelector('.foto-ausente')?.removeAttribute('aria-hidden');
@@ -159,7 +143,6 @@ document.addEventListener('DOMContentLoaded', () => {
     prepararEnlaceInvitacion();
     prepararDialogoRechazo();
     prepararConfirmaciones();
-    ajustarPerfilPublicacion();
     abrirModalPendiente();
 });
 
