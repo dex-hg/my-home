@@ -111,6 +111,9 @@ public abstract class PruebasBackendBase {
         consultas.update("DELETE FROM envios_notificacion");
         notificaciones.deleteAll();
         propuestas.deleteAll();
+        consultas.update("DELETE FROM reportes_chat");
+        consultas.update("DELETE FROM mensajes_chat");
+        consultas.update("DELETE FROM conversaciones_chat");
         acreditaciones.deleteAll();
         consultas.update("DELETE FROM invitaciones_administrativas");
         resenas.deleteAll();
