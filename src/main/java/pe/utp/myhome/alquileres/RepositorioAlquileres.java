@@ -9,6 +9,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface RepositorioAlquileres extends JpaRepository<PropuestaAlquiler, Long> {
+    boolean existsByIdInmuebleAndIdPropietarioAndIdInquilinoAndEstado(
+            Long inmueble, Long propietario, Long inquilino, String estado);
+
     @Query("select p.idInmueble from PropuestaAlquiler p where p.idPropuesta = :propuesta")
     Optional<Long> buscarIdInmueble(@Param("propuesta") Long propuesta);
 

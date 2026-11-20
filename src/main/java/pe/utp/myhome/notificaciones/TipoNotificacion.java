@@ -19,7 +19,9 @@ public enum TipoNotificacion {
     VISITA_UBICACION_CORREGIDA("Ubicación de una visita actualizada", "miscitas", "", "Ver mis visitas"),
     PROPUESTA_VETO_DUENO("Propuesta retirada por veto de cuenta", "agenda", "propuesta-", "Ver propuesta"),
     PROPUESTA_VETO_INQUILINO("Propuesta retirada por veto de cuenta", "miscitas", "propuesta-", "Ver propuesta"),
-    CUENTA_VETADA("Veto temporal de tu cuenta", "cuenta", "", "Ir a Mi cuenta");
+    CUENTA_VETADA("Veto temporal de tu cuenta", "cuenta", "", "Ir a Mi cuenta"),
+    MENSAJE_CHAT("Nuevo mensaje", "mensajes", "", "Abrir conversación"),
+    REPORTE_CHAT("Nuevo reporte de mensajes", "admin", "", "Revisar reporte");
 
     private final String titulo;
     private final String vista;
@@ -41,17 +43,20 @@ public enum TipoNotificacion {
             case ANUNCIO_APROBADO, ANUNCIO_RECHAZADO -> CategoriaAvisoCorreo.ANUNCIOS;
             case PROPUESTA_RECIBIDA, PROPUESTA_ACEPTADA, PROPUESTA_RECHAZADA, PROPUESTA_RETIRADA,
                  PROPUESTA_VETO_DUENO, PROPUESTA_VETO_INQUILINO -> CategoriaAvisoCorreo.ALQUILERES;
-            case CUENTA_VETADA -> null;
+            case CUENTA_VETADA, MENSAJE_CHAT, REPORTE_CHAT -> null;
             default -> CategoriaAvisoCorreo.VISITAS;
         };
     }
 
     boolean autorizaCorreo(Usuario cuenta) {
+        CategoriaAvisoCorreo categoria = categoriaCorreo();
         return cuenta.isCorreoVerificado() && (this == CUENTA_VETADA
-                || ("ACTIVO".equals(cuenta.getEstadoCuenta()) && categoriaCorreo().habilitada(cuenta)));
+                || (categoria != null && "ACTIVO".equals(cuenta.getEstadoCuenta()) && categoria.habilitada(cuenta)));
     }
 
     public String destino(Long referencia, Long inmueble) {
+        if (this == MENSAJE_CHAT) { return "/mensajes/avisos/" + referencia; }
+        if (this == REPORTE_CHAT) { return "/?vista=admin&seccion=reportes-chat&reporte=" + referencia; }
         if (prefijo.isEmpty()) { return "/?vista=" + vista; }
         return "/?vista=" + vista + (esRevisionDeAnuncio() ? "&inmueble=" + inmueble : "") + "#" + prefijo + referencia;
     }

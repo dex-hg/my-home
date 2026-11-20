@@ -1,5 +1,6 @@
 package pe.utp.myhome.notificaciones;
 
+import java.util.Collection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -53,6 +54,14 @@ public class ServicioNotificaciones {
     @Transactional(propagation = Propagation.MANDATORY)
     public void atenderPropuesta(Long destinatario, Long referencia) {
         notificaciones.marcarEventoLeido(destinatario, TipoNotificacion.PROPUESTA_RECIBIDA, referencia, CalendarioVisitas.ahora());
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void atenderMensajes(Collection<Long> mensajes) {
+        if (!mensajes.isEmpty()) {
+            notificaciones.marcarEventosLeidos(sesiones.exigirUsuario().getIdUsuario(), TipoNotificacion.MENSAJE_CHAT,
+                    mensajes, CalendarioVisitas.ahora());
+        }
     }
 
     @Transactional(readOnly = true)

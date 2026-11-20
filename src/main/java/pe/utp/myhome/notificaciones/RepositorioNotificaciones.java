@@ -1,6 +1,7 @@
 package pe.utp.myhome.notificaciones;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -46,4 +47,13 @@ public interface RepositorioNotificaciones extends JpaRepository<Notificacion, L
             """)
     int marcarEventoLeido(@Param("cuenta") Long cuenta, @Param("tipo") TipoNotificacion tipo,
                          @Param("referencia") Long referencia, @Param("fecha") OffsetDateTime fecha);
+
+    @Modifying
+    @Query("""
+            update Notificacion n set n.fechaLectura = :fecha
+            where n.idDestinatario = :cuenta and n.tipo = :tipo and n.fechaLectura is null
+              and n.idReferencia in :referencias and n.fechaCreacion <= :fecha
+            """)
+    int marcarEventosLeidos(@Param("cuenta") Long cuenta, @Param("tipo") TipoNotificacion tipo,
+                          @Param("referencias") Collection<Long> referencias, @Param("fecha") OffsetDateTime fecha);
 }
