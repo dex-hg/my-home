@@ -140,7 +140,11 @@ class MensajesChatWebTest extends PruebasBackendBase {
 
     @Test
     void filtraLenguajeOfensivoYDiscursosExplicitosSinEntregarlos() throws Exception {
-        for (String texto : new String[]{"¡IMBÉCIL!", "Concha, de tu madre.", "Muerte a los judíos."}) {
+        for (String texto : new String[]{
+                "¡IMBÉCIL!", "Concha, de tu madre.", "Muerte a los judíos.", "Estúpida", "Malparido",
+                "1MBÉC1L", "p3nd3j0", "ｐ３ｎｄ３ｊ０", "h1j0-de-put@", "m!3rd4", "m\u200b13rd4",
+                "co.ju.do", "p.u.t.4", "p u t a", "p*ta", "m**erda",
+                "Concha" + ".".repeat(30) + "de tu madre.", "M4t3n a l0s 1nm1gr4nt3s."}) {
             navegador.perform(formulario("/mensajes/enviar", inquilino).accept(MediaType.TEXT_HTML)
                             .param("inmueble", inmueble.getIdInmueble().toString()).param("contenido", texto))
                     .andExpect(redirectedUrl(ServicioChat.rutaInicio(inmueble.getIdInmueble())))
@@ -153,9 +157,26 @@ class MensajesChatWebTest extends PruebasBackendBase {
         navegador.perform(formulario("/mensajes/enviar", inquilino).param("inmueble", inmueble.getIdInmueble().toString())
                         .param("contenido", "Consulto por dos personas", "Repetido"))
                 .andExpect(status().isBadRequest());
-        actuarComo(inquilino);
-        chat.enviar(null, inmueble.getIdInmueble(), "¿Puedo usar una computadora? Mi pareja es extranjera.");
-        assertThat(total("mensajes_chat")).isEqualTo(1);
+    }
+
+    @Test
+    void permiteCifrasDireccionesYPalabrasDeUnaConsultaDeAlquiler() throws Exception {
+        String[] consultasValidas = {
+                "S/ 1,850 al mes. El teléfono de contacto es +51 987 654 321.",
+                "Av. Próceres 1150, dpto. 3-B. El área es de 85 m².",
+                "¿Puedo usar una computadora? Mi pareja es extranjera.",
+                "Vamos a visitar el próximo año. ¿Hay un cono de seguridad en la entrada?",
+                "Mi correo es lucia.01@example.invalid.",
+                "981880151",
+                "Confirmo la visita." + " · ".repeat(390)
+        };
+        for (String texto : consultasValidas) {
+            navegador.perform(formulario("/mensajes/enviar", inquilino)
+                            .param("inmueble", inmueble.getIdInmueble().toString()).param("contenido", texto))
+                    .andExpect(status().is3xxRedirection());
+        }
+        assertThat(total("mensajes_chat")).isEqualTo(consultasValidas.length);
+        assertThat(total("conversaciones_chat")).isEqualTo(1);
     }
 
     @Test

@@ -64,3 +64,41 @@ tarados
 taradas
 verga
 vete a la mierda
+
+# Selección de ModernMT profanity-filter v1.0.1 (Copyright 2022 TRANSLATED S.R.L.).
+# https://github.com/modernmt/profanity-filter/blob/v1.0.1/src/main/resources/com/modernmt/text/profanity/dictionary.es
+# Licencia Apache 2.0, incluida en LICENSE-modernmt.txt. Se omitieron las puntuaciones originales.
+cagada
+cagadas
+carajo
+chingada
+chingaderas
+conchuda
+coño
+culeado
+culeados
+culero
+culeros
+estúpida
+estúpidas
+estúpido
+estúpidos
+hija de perra
+hijas de perra
+hijo de perra
+hijos de perra
+joder
+jodida
+jodido
+malparida
+malparidas
+malparido
+malparidos
+mierdas
+negrata
+pendejada
+pendejadas
+putazo
+putiza
+que te follen
+vergones
