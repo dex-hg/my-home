@@ -14,6 +14,7 @@ import pe.utp.myhome.cuenta.ServicioGestionCuentas;
 import pe.utp.myhome.cuenta.ServicioInvitaciones;
 import pe.utp.myhome.inmuebles.DatosInmuebleVista;
 import pe.utp.myhome.inmuebles.ServicioInmuebles;
+import pe.utp.myhome.mensajes.ServicioReportesChat;
 import pe.utp.myhome.resenas.ServicioResenas;
 import pe.utp.myhome.seguridad.ServicioSesion;
 
@@ -27,10 +28,12 @@ public class PreparadorMesa {
     private final ServicioArchivos archivos;
     private final ServicioGestionCuentas cuentas;
     private final ServicioModeracionFotos moderacion;
+    private final ServicioReportesChat reportesChat;
 
     public PreparadorMesa(ServicioInmuebles inmuebles, ServicioResenas resenas, ServicioInvitaciones invitaciones,
                           RepositorioUsuarios usuarios, ServicioSesion sesiones, ServicioArchivos archivos,
-                          ServicioGestionCuentas cuentas, ServicioModeracionFotos moderacion) {
+                          ServicioGestionCuentas cuentas, ServicioModeracionFotos moderacion,
+                          ServicioReportesChat reportesChat) {
         this.inmuebles = inmuebles;
         this.resenas = resenas;
         this.invitaciones = invitaciones;
@@ -39,13 +42,26 @@ public class PreparadorMesa {
         this.archivos = archivos;
         this.cuentas = cuentas;
         this.moderacion = moderacion;
+        this.reportesChat = reportesChat;
     }
 
-    public void preparar(String seccion, String estado, String consulta, Long cuenta, int pagina, Model modelo) {
+    public void preparar(String seccion, String estado, String consulta, Long cuenta, int pagina,
+                         Long reporte, boolean resueltos, Model modelo) {
         sesiones.exigirRol("ADMIN");
-        String activa = seccion != null && Set.of("anuncios", "contratos", "accesos", "cuentas").contains(seccion) ? seccion : "anuncios";
+        String activa = seccion != null && Set.of("anuncios", "contratos", "accesos", "cuentas", "reportes-chat").contains(seccion)
+                ? seccion : "anuncios";
         if (modelo.containsAttribute("errorAcreditacion") || modelo.containsAttribute("resultadoAcreditacion")) { activa = "contratos"; }
         modelo.addAttribute("seccionAdmin", activa);
+        modelo.addAttribute("reportesChatPendientes", reportesChat.contarPendientes());
+        if ("reportes-chat".equals(activa)) {
+            if (reporte == null) {
+                modelo.addAttribute("bandejaReportesChat", reportesChat.moderacion(resueltos, pagina));
+                modelo.addAttribute("reportesChatResueltos", resueltos);
+            } else {
+                modelo.addAttribute("expedienteChat", reportesChat.expediente(reporte));
+            }
+            return;
+        }
         String busqueda = consulta == null ? "" : consulta.strip();
         if (busqueda.length() > 120) { busqueda = busqueda.substring(0, 120); }
         modelo.addAttribute("consultaAdmin", busqueda);

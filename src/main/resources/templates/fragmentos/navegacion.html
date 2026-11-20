@@ -37,6 +37,10 @@
                         Agenda <span class="cuenta-nav" th:if="${cantidadCitasAgenda > 0}" th:text="${cantidadCitasAgenda}"></span>
                     </a>
                 </li>
+                <li class="nav-item" th:if="${rol == 'INQUILINO' or rol == 'PROPIETARIO'}">
+                    <a class="nav-link" th:href="@{/(vista='mensajes')}" th:classappend="${vistaActiva == 'mensajes' ? 'active' : ''}"
+                       th:attr="aria-current=${vistaActiva == 'mensajes' ? 'page' : null}">Mensajes</a>
+                </li>
                 <li class="nav-item" th:if="${usuarioActual != null}">
                     <a class="nav-link" href="/?vista=notificaciones" th:classappend="${vistaActiva == 'notificaciones' ? 'active' : ''}"
                        th:attr="aria-current=${vistaActiva == 'notificaciones' ? 'page' : null},aria-label=|Notificaciones: ${cantidadNotificacionesSinLeer} sin leer|">

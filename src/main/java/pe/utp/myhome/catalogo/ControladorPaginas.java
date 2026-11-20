@@ -1,6 +1,8 @@
 package pe.utp.myhome.catalogo;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
@@ -11,6 +13,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.util.UriUtils;
 import pe.utp.myhome.alquileres.ServicioAlquileres;
 import pe.utp.myhome.archivos.ServicioArchivos;
 import pe.utp.myhome.archivos.ServicioCotejoSustento;
@@ -25,6 +28,8 @@ import pe.utp.myhome.inmuebles.DatosUbicacion;
 import pe.utp.myhome.inmuebles.ServicioUbicacionInmueble;
 import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.ServicioInmuebles;
+import pe.utp.myhome.mensajes.ServicioChat;
+import pe.utp.myhome.mensajes.ServicioReportesChat;
 import pe.utp.myhome.resenas.ServicioResenas;
 import pe.utp.myhome.seguridad.ServicioSesion;
 import pe.utp.myhome.visitas.CalendarioVisitas;
@@ -50,12 +55,15 @@ public class ControladorPaginas {
     private final ServicioDisponibilidad horarios;
     private final ServicioModeracionFotos moderacion;
     private final ServicioCotejoSustento cotejo;
+    private final ServicioChat chat;
+    private final ServicioReportesChat reportesChat;
 
     public ControladorPaginas(ServicioCatalogo catalogo, ServicioInmuebles inmuebles, ServicioVisitas visitas,
                             ServicioResenas resenas, ServicioSesion sesiones, PreparadorMesa mesa, PreparadorPanel panel,
                             ServicioAlquileres alquileres, ServicioNotificaciones notificaciones,
                             ServicioUbicacionInmueble ubicaciones, ServicioArchivos archivos, ServicioDisponibilidad horarios,
-                            ServicioModeracionFotos moderacion, ServicioCotejoSustento cotejo) {
+                            ServicioModeracionFotos moderacion, ServicioCotejoSustento cotejo, ServicioChat chat,
+                            ServicioReportesChat reportesChat) {
         this.catalogo = catalogo;
         this.inmuebles = inmuebles;
         this.visitas = visitas;
@@ -70,6 +78,8 @@ public class ControladorPaginas {
         this.horarios = horarios;
         this.moderacion = moderacion;
         this.cotejo = cotejo;
+        this.chat = chat;
+        this.reportesChat = reportesChat;
     }
 
     @GetMapping("/")
@@ -95,12 +105,27 @@ public class ControladorPaginas {
                          @RequestParam(defaultValue = "1") int pagina,
                          @RequestParam(defaultValue = "false") boolean soloNoLeidas,
                          @RequestParam(required = false) String msg,
-                         @RequestParam(required = false) String err, HttpServletRequest solicitud, Model modelo) {
+                         @RequestParam(required = false) String err,
+                         @RequestParam(required = false) Long conversacion,
+                         @RequestParam(required = false) Long antes,
+                         @RequestParam(name = "historial", defaultValue = "false") boolean verHistorialChat,
+                         @RequestParam(required = false) Long reporte,
+                         @RequestParam(defaultValue = "false") boolean resueltos,
+                         HttpServletRequest solicitud, HttpServletResponse respuesta, Model modelo) {
         if (!Set.of("inicio", "buscar", "publicar", "agenda", "miscitas", "admin", "panel", "cuenta", "login", "registro", "nosotros",
-                "notificaciones", "historial-anuncio", "ubicacion", "archivos", "disponibilidad").contains(vista)) {
+                "notificaciones", "historial-anuncio", "ubicacion", "archivos", "disponibilidad", "mensajes").contains(vista)) {
             throw ExcepcionOperacion.noEncontrado();
         }
         Usuario usuario = sesiones.actual();
+        if (usuario != null && "buscar".equals(vista) && "chat".equals(accion)
+                && inmuebleObjetivo != null && inmuebleObjetivo > 0) {
+            return "redirect:" + ServicioChat.rutaInicio(inmuebleObjetivo);
+        }
+        if ("mensajes".equals(vista) && usuario == null) {
+            String destino = inmuebleObjetivo == null ? "" : "&regreso=" + UriUtils.encodeQueryParam(
+                    RutasCatalogo.retomar(null, inmuebleObjetivo, "chat"), StandardCharsets.UTF_8);
+            return "redirect:/?vista=login" + destino;
+        }
         if (usuario != null && Set.of("inicio", "login", "registro").contains(vista)) {
             if ("login".equals(vista) && aviso != null && aviso > 0) { return "redirect:/notificaciones/enlace?id=" + aviso; }
             String destinoPendiente = "inicio".equals(vista) ? null : RutasCatalogo.validarRegreso(regreso);
@@ -181,9 +206,27 @@ public class ControladorPaginas {
         } else if ("notificaciones".equals(vista)) {
             modelo.addAttribute("bandejaNotificaciones", notificaciones.listar(pagina, soloNoLeidas));
             modelo.addAttribute("soloNoLeidas", soloNoLeidas);
+        } else if ("mensajes".equals(vista)) {
+            respuesta.setHeader("Cache-Control", "no-store");
+            if (verHistorialChat) {
+                modelo.addAttribute("historialChat", reportesChat.historialPropio(pagina));
+            } else {
+                var hilo = conversacion != null ? chat.consultar(conversacion, antes)
+                        : inmuebleObjetivo == null ? null : chat.iniciar(inmuebleObjetivo);
+                if (conversacion == null && hilo != null && hilo.idConversacion() != null) {
+                    if (!modelo.containsAttribute("borradorChat") && !modelo.containsAttribute("mensajeError")) {
+                        return "redirect:" + ServicioChat.ruta(hilo.idConversacion());
+                    }
+                    hilo = chat.consultar(hilo.idConversacion(), null);
+                }
+                modelo.addAttribute("hiloChat", hilo);
+                modelo.addAttribute("bandejaChat", chat.bandeja(pagina));
+                modelo.addAttribute("motivosReporteChat", reportesChat.motivos());
+                modelo.addAttribute("cantidadNotificacionesSinLeer", notificaciones.contarSinLeer());
+            }
         } else if ("admin".equals(vista)) {
             mesa.preparar(solicitud.getParameter("seccion"), solicitud.getParameter("estado"),
-                    solicitud.getParameter("consulta"), cuentaAdministrada, pagina, modelo);
+                    solicitud.getParameter("consulta"), cuentaAdministrada, pagina, reporte, resueltos, modelo);
         } else if ("panel".equals(vista)) {
             panel.preparar("PROPIETARIO".equals(usuario.getRol()), ahora, modelo);
         } else if ("publicar".equals(vista)) {

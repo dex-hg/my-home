@@ -1,0 +1,69 @@
+<section th:fragment="contenido" class="superficie chat-expedientes" aria-labelledby="titulo-reportes-chat">
+    <h2 class="h4" id="titulo-reportes-chat">Reportes de mensajes</h2>
+    <th:block th:if="${bandejaReportesChat != null}">
+        <nav class="chat-pestanas" aria-label="Estado de los reportes">
+            <a th:href="@{/(vista='admin',seccion='reportes-chat')}"
+               th:attr="aria-current=${!reportesChatResueltos ? 'page' : null}">Pendientes</a>
+            <a th:href="@{/(vista='admin',seccion='reportes-chat',resueltos=true)}"
+               th:attr="aria-current=${reportesChatResueltos ? 'page' : null}">Resueltos</a>
+        </nav>
+        <p th:if="${bandejaReportesChat.empty}" class="estado-vacio mt-3 mb-0"
+           th:text="${reportesChatResueltos ? 'No hay reportes resueltos en esta página.' : 'No hay reportes pendientes en esta página.'}"></p>
+        <ul th:unless="${bandejaReportesChat.empty}" class="chat-registros mt-3">
+            <li th:each="reporte : ${bandejaReportesChat.content}">
+                <strong th:text="${reporte.titulo}"></strong>
+                <span class="sello" th:text="${reporte.estado.etiqueta}"></span>
+                <small th:text="|${reporte.motivo.etiqueta} · ${reporte.fechaVisible} (Lima)|"></small>
+                <a class="enlace-icono" th:href="@{/(vista='admin',seccion='reportes-chat',reporte=${reporte.idReporte})}"
+                   th:attr="aria-label=|Revisar reporte ${reporte.idReporte} de ${reporte.titulo}|">Ver reporte</a>
+            </li>
+        </ul>
+        <nav th:if="${bandejaReportesChat.hasPrevious() or bandejaReportesChat.hasNext()}" class="chat-paginacion"
+             aria-label="Páginas de reportes">
+            <a th:if="${bandejaReportesChat.hasPrevious()}"
+               th:href="@{/(vista='admin',seccion='reportes-chat',resueltos=${reportesChatResueltos},pagina=${bandejaReportesChat.number})}">Anterior</a>
+            <a th:if="${bandejaReportesChat.hasNext()}"
+               th:href="@{/(vista='admin',seccion='reportes-chat',resueltos=${reportesChatResueltos},pagina=${bandejaReportesChat.number + 2})}">Siguiente</a>
+        </nav>
+    </th:block>
+    <article th:if="${expedienteChat != null}"
+             th:with="reporte=${expedienteChat}, pendiente=${expedienteChat.estado.name() == 'PENDIENTE'}">
+        <a class="enlace-icono" th:href="@{/(vista='admin',seccion='reportes-chat',resueltos=${!pendiente})}">Volver a reportes</a>
+        <div class="chat-cabecera px-0">
+            <h3 class="h5 mb-0" th:text="${reporte.titulo}"></h3>
+            <span class="sello" th:text="${reporte.estado.etiqueta}"></span>
+        </div>
+        <dl class="row mb-3">
+            <dt class="col-sm-5">Motivo</dt>
+            <dd class="col-sm-7" th:text="${reporte.motivo.etiqueta}"></dd>
+            <dt class="col-sm-5">Remitente</dt>
+            <dd class="col-sm-7" th:text="${reporte.remitente}"></dd>
+            <dt class="col-sm-5">Reportado por</dt>
+            <dd class="col-sm-7" th:text="${reporte.denunciante}"></dd>
+            <dt class="col-sm-5">Fecha del reporte (Lima)</dt>
+            <dd class="col-sm-7" th:text="${reporte.fechaVisible}"></dd>
+            <th:block th:unless="${pendiente}">
+                <dt class="col-sm-5">Resuelto por</dt>
+                <dd class="col-sm-7" th:text="${reporte.moderador}"></dd>
+                <dt class="col-sm-5">Fecha de resolución (Lima)</dt>
+                <dd class="col-sm-7" th:text="${reporte.resolucionVisible}"></dd>
+            </th:block>
+        </dl>
+        <h4 class="h6">Mensaje reportado</h4>
+        <blockquote class="chat-evidencia chat-texto" th:text="${reporte.contenidoDenunciado}"></blockquote>
+        <div th:if="${pendiente}" class="d-flex flex-wrap gap-2">
+            <form method="post" th:action="@{/admin/reportes-chat/resolver}">
+                <input type="hidden" name="reporte" th:value="${reporte.idReporte}">
+                <input type="hidden" name="decision" value="desestimar">
+                <button type="submit" class="btn btn-outline-secondary">Desestimar reporte</button>
+            </form>
+            <form method="post" th:action="@{/admin/reportes-chat/resolver}"
+                  data-confirmar="Retirar mensaje" data-confirmar-peligro th:data-confirmar-objeto="${reporte.titulo}"
+                  data-confirmar-efecto="Ambos participantes verán que la Mesa retiró el mensaje. El texto quedará en este expediente.">
+                <input type="hidden" name="reporte" th:value="${reporte.idReporte}">
+                <input type="hidden" name="decision" value="retirar">
+                <button type="submit" class="btn btn-outline-danger">Retirar mensaje</button>
+            </form>
+        </div>
+    </article>
+</section>

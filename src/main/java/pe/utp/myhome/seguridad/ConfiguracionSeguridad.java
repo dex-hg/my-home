@@ -59,6 +59,7 @@ public class ConfiguracionSeguridad {
                         .requestMatchers(HttpMethod.POST, "/visitas/disponibilidad/semana", "/visitas/disponibilidad/excepcion").hasRole("PROPIETARIO")
                         .requestMatchers(HttpMethod.POST, "/alquileres/proponer", "/alquileres/retirar").hasRole("PROPIETARIO")
                         .requestMatchers(HttpMethod.POST, "/alquileres/aceptar", "/alquileres/rechazar").authenticated()
+                        .requestMatchers("/mensajes/**").hasAnyRole("INQUILINO", "PROPIETARIO")
                         .requestMatchers(HttpMethod.POST, "/notificaciones/abrir", "/notificaciones/leer", "/notificaciones/leer-todas").authenticated()
                         .requestMatchers(HttpMethod.POST, "/visitas/agendar", "/visitas/cancelar", "/resenas/publicar").authenticated()
                         .requestMatchers("/logout", "/cuenta/contrasena", "/cuenta/contacto", "/cuenta/seguridad/codigo",

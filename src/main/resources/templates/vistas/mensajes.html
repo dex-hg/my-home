@@ -1,0 +1,86 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'mensajes'}" class="marco pagina chat-pagina">
+    <header class="encabezado-pagina">
+        <h1 class="titulo-editorial titulo-pagina">Mensajes</h1>
+        <nav class="chat-pestanas" aria-label="Secciones de mensajes">
+            <a th:href="@{/(vista='mensajes')}" th:attr="aria-current=${historialChat == null ? 'page' : null}">Conversaciones</a>
+            <a th:href="@{/(vista='mensajes',historial=true)}"
+               th:attr="aria-current=${historialChat != null ? 'page' : null}">Historial de reportes</a>
+        </nav>
+    </header>
+    <section th:if="${historialChat != null}" class="superficie chat-historial" aria-labelledby="titulo-historial-chat">
+        <h2 class="h5" id="titulo-historial-chat">Reportes sobre tus mensajes</h2>
+        <p class="text-body-secondary">Consulta los reportes que recibieron tus mensajes y la decisión de la Mesa.</p>
+        <p th:if="${historialChat.empty}" class="estado-vacio mb-0">No hay reportes en esta página.</p>
+        <ul th:unless="${historialChat.empty}" class="chat-registros">
+            <li th:each="reporte : ${historialChat.content}">
+                <strong th:text="${reporte.titulo}"></strong>
+                <span class="sello" th:text="${reporte.estado.etiqueta}"></span>
+                <small th:text="|${reporte.motivo.etiqueta} · ${reporte.fechaVisible} (Lima)|"></small>
+            </li>
+        </ul>
+        <nav th:if="${historialChat.hasPrevious() or historialChat.hasNext()}" class="chat-paginacion" aria-label="Páginas de reportes">
+            <a th:if="${historialChat.hasPrevious()}" th:href="@{/(vista='mensajes',historial=true,pagina=${historialChat.number})}">Anterior</a>
+            <a th:if="${historialChat.hasNext()}" th:href="@{/(vista='mensajes',historial=true,pagina=${historialChat.number + 2})}">Siguiente</a>
+        </nav>
+    </section>
+    <div th:if="${bandejaChat != null}" class="chat-disposicion" th:classappend="${hiloChat != null ? 'chat-con-hilo' : ''}">
+        <aside class="superficie chat-bandeja" aria-labelledby="titulo-bandeja-chat">
+            <h2 class="h5" id="titulo-bandeja-chat">Conversaciones</h2>
+            <p th:if="${bandejaChat.empty}" class="estado-vacio mb-0">Aquí aparecerán tus conversaciones sobre inmuebles.</p>
+            <ul th:unless="${bandejaChat.empty}" class="chat-contactos">
+                <li th:each="conversacion : ${bandejaChat.content}">
+                    <a th:href="@{/(vista='mensajes',conversacion=${conversacion.idConversacion},pagina=${bandejaChat.number + 1})}"
+                       th:attr="aria-current=${hiloChat != null and conversacion.idConversacion == hiloChat.idConversacion() ? 'page' : null}">
+                        <strong th:text="${conversacion.contraparte}"></strong>
+                        <span th:text="${conversacion.titulo}"></span>
+                        <small th:text="${conversacion.fechaVisible}"></small>
+                        <small class="chat-novedad" th:if="${conversacion.sinLeer}">Sin leer</small>
+                    </a>
+                </li>
+            </ul>
+            <nav th:if="${bandejaChat.hasPrevious() or bandejaChat.hasNext()}" class="chat-paginacion" aria-label="Páginas de conversaciones">
+                <a th:if="${bandejaChat.hasPrevious()}" th:href="@{/(vista='mensajes',pagina=${bandejaChat.number})}">Anterior</a>
+                <a th:if="${bandejaChat.hasNext()}" th:href="@{/(vista='mensajes',pagina=${bandejaChat.number + 2})}">Siguiente</a>
+            </nav>
+            <a th:if="${bandejaChat.empty and hiloChat == null and bandejaChat.number == 0}" class="enlace-icono"
+               th:href="@{/(vista='buscar')}">Explorar viviendas</a>
+        </aside>
+        <section th:if="${hiloChat != null}" class="superficie chat-conversacion" aria-labelledby="titulo-hilo-chat"
+                 th:attr="data-chat-url=${hiloChat.idConversacion() != null and hiloChat.antes() == null}
+                     ? @{/mensajes/{id}/hilo(id=${hiloChat.idConversacion()})} : null">
+            <header class="chat-cabecera">
+                <a class="chat-volver enlace-icono" th:href="@{/(vista='mensajes')}">Volver a conversaciones</a>
+                <div>
+                    <h2 class="h5" id="titulo-hilo-chat" th:text="${hiloChat.contraparte()}"></h2>
+                    <p th:text="${hiloChat.titulo()}"></p>
+                </div>
+                <a th:if="${hiloChat.enlaceVisitas() != null}" class="btn btn-outline-primary btn-sm"
+                   th:href="${hiloChat.enlaceVisitas()}" th:text="${hiloChat.accionVisitas()}"></a>
+            </header>
+            <aside class="chat-convivencia" aria-label="Pautas de convivencia">
+                <strong>Conversa con respeto</strong>
+                <p>Protege tus datos personales y bancarios. Puedes reportar un mensaje para que la Mesa lo revise.</p>
+            </aside>
+            <div th:replace="~{fragmentos/chat-hilo :: mensajes}"></div>
+            <p class="chat-estado" data-chat-estado role="status" hidden></p>
+            <th:block th:if="${hiloChat.antes() == null}">
+                <p class="chat-estado" data-chat-cerrado th:hidden="${hiloChat.puedeEnviar()}">Esta conversación está disponible para consulta.</p>
+                <form class="chat-escribir" method="post" th:action="@{/mensajes/enviar}" data-chat-escribir th:hidden="${!hiloChat.puedeEnviar()}">
+                    <input th:if="${hiloChat.idConversacion() != null}" type="hidden" name="conversacion" th:value="${hiloChat.idConversacion()}">
+                    <input th:if="${hiloChat.idConversacion() == null}" type="hidden" name="inmueble" th:value="${hiloChat.idInmueble()}">
+                    <label for="contenido-chat" class="form-label">Tu mensaje</label>
+                    <textarea id="contenido-chat" name="contenido" class="form-control" rows="2" maxlength="1200"
+                              required aria-describedby="ayuda-chat" th:text="${borradorChat}"></textarea>
+                    <div class="chat-enviar">
+                        <small id="ayuda-chat">Hasta 1200 caracteres</small>
+                        <button type="submit" class="btn btn-primary">Enviar</button>
+                    </div>
+                </form>
+            </th:block>
+        </section>
+        <section th:if="${hiloChat == null and !bandejaChat.empty}" class="superficie chat-sin-seleccion">
+            <h2 class="h5">Elige una conversación</h2>
+            <p class="mb-0">Podrás leer los mensajes y responder desde aquí.</p>
+        </section>
+    </div>
+</div>

@@ -1,0 +1,93 @@
+package pe.utp.myhome.mensajes;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import pe.utp.myhome.compartido.ExcepcionOperacion;
+import pe.utp.myhome.compartido.FormulariosWeb;
+
+@Controller
+public class ControladorChat {
+    private final ServicioChat chat;
+    private final ServicioReportesChat reportes;
+
+    ControladorChat(ServicioChat chat, ServicioReportesChat reportes) {
+        this.chat = chat;
+        this.reportes = reportes;
+    }
+
+    @GetMapping("/mensajes/{conversacion}/hilo")
+    public String actualizar(@PathVariable Long conversacion, HttpServletResponse respuesta, Model modelo) {
+        respuesta.setHeader("Cache-Control", "no-store");
+        modelo.addAttribute("hiloChat", chat.consultar(conversacion, null));
+        modelo.addAttribute("motivosReporteChat", reportes.motivos());
+        return "fragmentos/chat-hilo :: mensajes";
+    }
+
+    @GetMapping("/mensajes/avisos/{mensaje}")
+    public String abrirAviso(@PathVariable Long mensaje) {
+        return "redirect:" + ServicioChat.ruta(chat.conversacionDeAviso(mensaje));
+    }
+
+    @PostMapping("/mensajes/enviar")
+    public String enviar(@RequestParam(required = false) Long conversacion, @RequestParam(required = false) Long inmueble,
+                         @RequestParam(required = false) String contenido, HttpServletRequest solicitud,
+                         RedirectAttributes redireccion) {
+        try {
+            return "redirect:" + ServicioChat.ruta(chat.enviar(conversacion, inmueble, contenido));
+        } catch (ExcepcionOperacion excepcion) {
+            avisarError(solicitud, redireccion, excepcion);
+            if (excepcion.getEstado() == HttpStatus.TOO_MANY_REQUESTS) {
+                redireccion.addFlashAttribute("borradorChat", contenido);
+            }
+            String regreso = conversacion != null || excepcion.getEstado() == HttpStatus.CONFLICT
+                    ? ServicioChat.ruta(conversacion) : ServicioChat.rutaInicio(inmueble);
+            return "redirect:" + regreso;
+        }
+    }
+
+    @PostMapping("/mensajes/reportar")
+    public String reportar(@RequestParam Long conversacion, @RequestParam Long mensaje,
+                           @RequestParam(required = false) String motivo, HttpServletRequest solicitud,
+                           RedirectAttributes redireccion) {
+        try {
+            reportes.reportar(conversacion, mensaje, motivo);
+            redireccion.addFlashAttribute("mensajeExito", "Recibimos tu reporte. La Mesa revisará el mensaje.");
+        } catch (ExcepcionOperacion excepcion) {
+            avisarError(solicitud, redireccion, excepcion);
+        }
+        return "redirect:" + ServicioChat.ruta(conversacion);
+    }
+
+    @PostMapping("/admin/reportes-chat/resolver")
+    public String resolver(@RequestParam Long reporte, @RequestParam String decision, HttpServletRequest solicitud,
+                           RedirectAttributes redireccion) {
+        try {
+            if (!"retirar".equals(decision) && !"desestimar".equals(decision)) {
+                throw ExcepcionOperacion.datosInvalidos("Selecciona cómo resolver el reporte.");
+            }
+            boolean retirar = "retirar".equals(decision);
+            reportes.resolver(reporte, retirar);
+            redireccion.addFlashAttribute("mensajeExito",
+                    retirar ? "Se retiró el mensaje de la conversación." : "Se desestimó el reporte.");
+        } catch (ExcepcionOperacion excepcion) {
+            avisarError(solicitud, redireccion, excepcion);
+        }
+        return "redirect:" + ServicioReportesChat.rutaMesa(reporte);
+    }
+
+    private void avisarError(HttpServletRequest solicitud, RedirectAttributes redireccion, ExcepcionOperacion excepcion) {
+        if (!FormulariosWeb.solicitaPagina(solicitud)
+                || excepcion.getEstado() == HttpStatus.NOT_FOUND || excepcion.getEstado() == HttpStatus.FORBIDDEN) {
+            throw excepcion;
+        }
+        redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
+    }
+}

@@ -17,7 +17,7 @@ public final class RutasCatalogo {
     private static final String BUSCADOR = "/?vista=buscar";
     private static final List<String> FILTROS = List.of("tipoOp", "zona", "presupuestoMax", "habitaciones",
             "perfilFamiliar", "cantidadHijos", "cantidadMascotas", "soloVerificados");
-    private static final Set<String> ACCIONES = Set.of("ficha", "visita", "resena");
+    private static final Set<String> ACCIONES = Set.of("ficha", "visita", "resena", "chat");
     private static final Set<String> ORDENES = Set.of("precio-asc", "precio-desc");
     private static final Set<String> CLAVES_RUTA = Set.of("vista", "inmueble", "accion", "modo", "orden");
 

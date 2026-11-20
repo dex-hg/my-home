@@ -1,0 +1,37 @@
+<div th:fragment="mensajes" class="chat-desplazamiento" data-chat-mensajes tabindex="0" role="region"
+     aria-label="Historial de la conversación" th:attr="data-puede-enviar=${hiloChat.puedeEnviar()}">
+    <nav class="chat-paginacion chat-paginacion-hilo" aria-label="Páginas de mensajes"
+         th:if="${hiloChat.antes() != null or hiloChat.anteriores() != null}">
+        <a th:if="${hiloChat.antes() != null}" th:href="@{/(vista='mensajes',conversacion=${hiloChat.idConversacion()})}">Más recientes</a>
+        <a th:if="${hiloChat.anteriores() != null}"
+           th:href="@{/(vista='mensajes',conversacion=${hiloChat.idConversacion()},antes=${hiloChat.anteriores()})}">Más antiguos</a>
+    </nav>
+    <p th:if="${hiloChat.mensajes().isEmpty()}" class="estado-vacio mb-0"
+       th:text="${hiloChat.antes() == null ? 'Escribe para iniciar la conversación.' : 'No hay mensajes en esta página.'}"></p>
+    <ol th:unless="${hiloChat.mensajes().isEmpty()}" class="chat-mensajes">
+        <li th:each="mensaje : ${hiloChat.mensajes()}" class="chat-mensaje"
+            th:classappend="${mensaje.propio() ? 'chat-mensaje-propio' : ''}"
+            th:attr="data-mensaje=${mensaje.id()},data-estado=${mensaje.contenido() == null ? 'retirado' : (mensaje.reportado() ? 'reportado' : 'visible')}">
+            <p class="chat-mensaje-meta">
+                <strong th:text="${mensaje.propio() ? 'Tú' : hiloChat.contraparte()}"></strong>
+                <span th:text="|${mensaje.fecha()} (Lima)|"></span>
+            </p>
+            <p class="chat-texto" th:if="${mensaje.contenido() != null}" th:text="${mensaje.contenido()}"></p>
+            <p class="chat-retirado" th:if="${mensaje.contenido() == null}">La Mesa retiró este mensaje.</p>
+            <small th:if="${!mensaje.propio() and mensaje.reportado() and mensaje.contenido() != null}" class="chat-reporte-hecho">Reportado</small>
+            <details th:if="${!mensaje.propio() and !mensaje.reportado() and mensaje.contenido() != null}" class="chat-reportar">
+                <summary th:attr="aria-label=|Reportar mensaje de ${hiloChat.contraparte()}, ${mensaje.fecha()}|">Reportar</summary>
+                <form method="post" th:action="@{/mensajes/reportar}">
+                    <input type="hidden" name="conversacion" th:value="${hiloChat.idConversacion()}">
+                    <input type="hidden" name="mensaje" th:value="${mensaje.id()}">
+                    <label class="form-label small" th:for="|motivo-chat-${mensaje.id()}|">Motivo del reporte</label>
+                    <select class="form-select form-select-sm" required name="motivo" th:id="|motivo-chat-${mensaje.id()}|">
+                        <option value="">Selecciona un motivo</option>
+                        <option th:each="motivo : ${motivosReporteChat}" th:value="${motivo.name()}" th:text="${motivo.etiqueta}"></option>
+                    </select>
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Enviar reporte</button>
+                </form>
+            </details>
+        </li>
+    </ol>
+</div>

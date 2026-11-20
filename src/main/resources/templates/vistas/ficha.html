@@ -1,7 +1,8 @@
 <div th:fragment="contenido" th:if="${vistaActiva == 'ficha'}" class="marco pagina ficha"
      th:attr="data-modal-inicial=${modalInicial}"
      th:with="inm=${ficha}, regresoVisita=|${urlBusqueda}&inmueble=${ficha.idInmueble}&accion=visita|,
-              regresoResena=|${urlBusqueda}&inmueble=${ficha.idInmueble}&accion=resena|">
+              regresoResena=|${urlBusqueda}&inmueble=${ficha.idInmueble}&accion=resena|,
+              regresoChat=|${urlBusqueda}&inmueble=${ficha.idInmueble}&accion=chat|">
     <nav aria-label="Volver a la búsqueda" class="ficha-volver">
         <a th:href="${urlBusqueda}" class="enlace-icono">
             <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#izquierda"></use></svg>
@@ -42,6 +43,14 @@
                 <p th:if="${usuarioActual != null and inm.esPropio(usuarioActual.idUsuario)}">
                     Este es tu anuncio. <a href="/?vista=agenda">Consulta tu agenda</a>.
                 </p>
+                <th:block th:if="${inm.visitable and (usuarioActual == null or
+                               ((usuarioActual.rol == 'INQUILINO' or usuarioActual.rol == 'PROPIETARIO')
+                                   and !inm.esPropio(usuarioActual.idUsuario)))}">
+                    <a class="btn btn-outline-primary" th:href="${usuarioActual == null}
+                        ? @{/(vista='login',regreso=${regresoChat})} : @{/(vista='mensajes',inmueble=${inm.idInmueble})}">
+                        Consultar al propietario
+                    </a>
+                </th:block>
             </div>
         </aside>
         <div class="ficha-datos">

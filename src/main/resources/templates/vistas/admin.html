@@ -12,6 +12,10 @@
                 <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#escudo"></use></svg>
                 <span>Contratos y reseñas<small>Acreditación y moderación</small></span>
             </a>
+            <a th:href="@{/(vista='admin',seccion='reportes-chat')}" th:attr="aria-current=${seccionAdmin == 'reportes-chat' ? 'page' : null}">
+                <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#lista"></use></svg>
+                <span>Reportes de mensajes<small th:text="|${reportesChatPendientes} pendientes|"></small></span>
+            </a>
             <a th:if="${usuarioActual.administradorPrincipal}" href="/?vista=admin&amp;seccion=accesos"
                th:attr="aria-current=${seccionAdmin == 'accesos' ? 'page' : null}">
                 <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#persona"></use></svg>
@@ -53,6 +57,9 @@
             </th:block>
             <th:block th:if="${seccionAdmin == 'contratos'}">
                 <section th:replace="~{fragmentos/admin-contratos :: contenido}"></section>
+            </th:block>
+            <th:block th:if="${seccionAdmin == 'reportes-chat'}">
+                <section th:replace="~{fragmentos/admin-reportes-chat :: contenido}"></section>
             </th:block>
             <th:block th:if="${seccionAdmin == 'accesos'}">
                 <section th:replace="~{fragmentos/admin-accesos :: contenido}"></section>

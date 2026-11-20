@@ -15,6 +15,8 @@
     <link th:if="${vistaActiva == 'admin' or vistaActiva == 'activar' or #strings.startsWith(vistaActiva, 'codigo-') or (usuarioActual != null and usuarioActual.rol == 'ADMIN')}" rel="stylesheet" th:href="@{/css/administracion.css}">
     <link th:if="${vistaActiva == 'cuenta'}" rel="stylesheet" th:href="@{/css/cuenta.css}">
     <link th:if="${vistaActiva == 'panel'}" rel="stylesheet" th:href="@{/css/panel.css}">
+    <link th:if="${vistaActiva == 'mensajes' or (vistaActiva == 'admin' and seccionAdmin == 'reportes-chat')}"
+          rel="stylesheet" th:href="@{/css/mensajes.css}">
     <link th:if="${editorPublicacion}" rel="stylesheet" th:href="@{/css/publicacion.css}">
     <link th:if="${vistaActiva == 'disponibilidad'}" rel="stylesheet" th:href="@{/css/disponibilidad.css}">
     <script th:src="@{/js/tema.js}"></script>
@@ -24,6 +26,7 @@
     <script defer th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
     <script th:if="${(vistaActiva == 'buscar' and modoMapa) or vistaActiva == 'ficha' or editorPublicacion or vistaActiva == 'ubicacion'}" defer th:src="@{/webjars/leaflet/1.9.4/dist/leaflet.js}"></script>
     <script defer th:src="@{/js/myhome.js}"></script>
+    <script th:if="${vistaActiva == 'mensajes'}" defer th:src="@{/js/mensajes.js}"></script>
     <script th:if="${vistaActiva == 'ficha' or vistaActiva == 'disponibilidad'}" defer th:src="@{/js/disponibilidad.js}"></script>
     <script th:if="${editorPublicacion or vistaActiva == 'ubicacion' or vistaActiva == 'buscar' or vistaActiva == 'ficha'}" defer th:src="@{/js/mapas.js}"></script>
     <script th:if="${editorPublicacion}" defer th:src="@{/js/publicacion.js}"></script>
@@ -61,6 +64,7 @@
     <th:block th:replace="~{vistas/panel :: contenido}"></th:block>
     <th:block th:replace="~{vistas/cuenta :: contenido}"></th:block>
     <th:block th:replace="~{vistas/notificaciones :: contenido}"></th:block>
+    <th:block th:replace="~{vistas/mensajes :: contenido}"></th:block>
     <th:block th:replace="~{vistas/historial-anuncio :: contenido}"></th:block>
     <th:block th:replace="~{vistas/activar :: contenido}"></th:block>
     <th:block th:replace="~{vistas/nosotros :: contenido}"></th:block>
