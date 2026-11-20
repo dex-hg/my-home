@@ -134,7 +134,7 @@ class MigracionesPostgresqlTest {
                         """);
             }
             String antes = huella(conexion);
-            assertThat(migrador.migrate().migrationsExecuted).isEqualTo(5);
+            assertThat(migrador.migrate().migrationsExecuted).isEqualTo(6);
             assertThat(huella(conexion)).isEqualTo(antes);
             assertThat(numero(conexion, "SELECT id_usuario FROM usuarios WHERE administrador_principal")).isEqualTo(103);
             assertThat(numero(conexion, "SELECT version_acceso FROM usuarios WHERE administrador_principal")).isEqualTo(1);
@@ -158,6 +158,9 @@ class MigracionesPostgresqlTest {
             assertThat(numero(conexion, "SELECT count(*) FROM propuestas_alquiler")).isEqualTo(2);
             assertThat(texto(conexion, "SELECT estado FROM propuestas_alquiler WHERE id_propuesta=501")).isEqualTo("PENDIENTE");
             assertThat(numero(conexion, "SELECT count(*) FROM envios_notificacion")).isZero();
+            assertThat(numero(conexion, "SELECT count(*) FROM conversaciones_chat")).isZero();
+            assertThat(numero(conexion, "SELECT count(*) FROM mensajes_chat")).isZero();
+            assertThat(numero(conexion, "SELECT count(*) FROM reportes_chat")).isZero();
             assertThat(numero(conexion, "SELECT count(*) FROM usuarios WHERE dos_pasos OR correo_verificado_en IS NOT NULL OR avisos_correo <> 0")).isZero();
             assertThat(migrador.migrate().migrationsExecuted).isZero();
             assertThat(numero(conexion, "SELECT count(*) FROM notificaciones")).isEqualTo(1);
@@ -198,7 +201,7 @@ class MigracionesPostgresqlTest {
         }
         String consultaCitas = "SELECT md5(string_agg((to_jsonb(c) - 'id_veto')::text, '' ORDER BY id_cita)) FROM citas_visita c";
         String citasAntes = texto(conexion, consultaCitas);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(8);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(9);
         assertThat(numero(conexion, "SELECT count(*) FROM disponibilidad_visitas")).isZero();
         assertThat(numero(conexion, "SELECT count(*) FROM franjas_visita")).isZero();
         assertThat(texto(conexion, consultaCitas)).isEqualTo(citasAntes);
