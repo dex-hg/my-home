@@ -86,7 +86,10 @@ def principal():
     if ruta_jdk is None:
         opciones.error("Configura JAVA_HOME o indica --jdk con el directorio de JDK 21.")
     ruta_jdk = ruta_jdk.resolve()
-    herramientas = {nombre: binarios / f"{nombre}{EXTENSION}" for nombre in ("initdb", "pg_ctl", "createdb", "postgres")}
+    herramientas = {
+        nombre: binarios / f"{nombre}{EXTENSION}"
+        for nombre in ("initdb", "pg_ctl", "createdb", "postgres", "psql")
+    }
     for ruta in (*herramientas.values(), ruta_jdk / "bin" / f"javac{EXTENSION}"):
         if not ruta.is_file():
             opciones.error(f"No se encontró el ejecutable {ruta}.")
@@ -119,9 +122,10 @@ def principal():
             iniciado = True
             for nombre in ("myhome_pruebas", "myhome_legado_pruebas", "myhome_conflicto_pruebas",
                            "myhome_mantenimiento_pruebas", "myhome_arranque_pruebas", "myhome_notificaciones_pruebas",
-                           "myhome_demostracion_pruebas"):
+                           "myhome_demostracion_pruebas", "myhome_seguridad_pruebas"):
                 ejecutar([herramientas["createdb"], "-h", "127.0.0.1", "-p", puerto,
                           "-U", "auditor_pruebas", nombre], registro, entorno)
+            preparar_esquema_privado(herramientas["psql"], puerto, registro, entorno)
             maven = [RAIZ / "mvnw.cmd"] if ES_WINDOWS else ["sh", RAIZ / "mvnw"]
             compilacion = directorio / "compilacion"
             # El IDE puede recompilar target/classes mientras cambia el contrato de un formulario.
@@ -151,6 +155,20 @@ def principal():
     if iniciado and not detenido:
         raise RuntimeError("No se pudo confirmar la detención del servidor temporal.")
     print("Pruebas PostgreSQL completadas.")
+
+
+def preparar_esquema_privado(psql, puerto, registro, entorno):
+    conexion = [psql, "-X", "-w", "-v", "ON_ERROR_STOP=1", "-h", "127.0.0.1", "-p", puerto,
+                "-d", "myhome_seguridad_pruebas"]
+    ejecutar([*conexion, "-U", "auditor_pruebas", "-c", """
+        CREATE ROLE administrador_db_pruebas LOGIN CREATEROLE;
+        ALTER DATABASE myhome_seguridad_pruebas OWNER TO administrador_db_pruebas;
+        CREATE ROLE anon;
+        CREATE ROLE authenticated;
+        CREATE ROLE service_role BYPASSRLS;
+    """], registro, entorno)
+    ejecutar([*conexion, "-U", "administrador_db_pruebas", "-f", RAIZ / "db/supabase/preparar_acceso.sql"],
+             registro, entorno)
 
 
 if __name__ == "__main__":
