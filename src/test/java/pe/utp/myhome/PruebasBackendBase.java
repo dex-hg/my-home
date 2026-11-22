@@ -123,6 +123,7 @@ public abstract class PruebasBackendBase {
         consultas.update("DELETE FROM revisiones_foto");
         consultas.update("DELETE FROM lotes_fotos");
         consultas.update("DELETE FROM cotejos_sustento");
+        consultas.update("DELETE FROM favoritos_inmueble");
         inmuebles.deleteAll();
         consultas.update("DELETE FROM fotos_inmueble");
         consultas.update("DELETE FROM sustentos_inmueble");
@@ -225,7 +226,7 @@ public abstract class PruebasBackendBase {
         MultiValueMap<String, String> datos = new LinkedMultiValueMap<>();
         String[][] campos = {{"titulo", "Departamento ficticio de publicación"}, {"zonaSjl", "Campoy"},
                 {"direccionReferencia", "Dirección ficticia para pruebas"}, {"precioMensualSoles", "1000.00"},
-                {"garantiaSoles", "1000.00"}, {"areaM2", "70"}, {"habitaciones", "2"},
+                {"garantiaSoles", "1000.00"}, {"areaM2", "70"}, {"habitaciones", "2"}, {"ficha.tipoVivienda", "DEPARTAMENTO"},
                 {"tipoAcreditacion", "Partida Registral SUNARP"}, {"codigoDocumento", "PRUEBA-FICTICIA"},
                 {"perfilFamiliar", "Familia con hijos, pareja o persona sola"}, {"cantidadMaxHijos", "2"},
                 {"cantidadMaxMascotas", "1"}, {"especiePermitida", "Perros y Gatos"},

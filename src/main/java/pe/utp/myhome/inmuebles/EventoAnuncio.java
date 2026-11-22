@@ -67,6 +67,10 @@ public class EventoAnuncio {
             case "REENVIADO" -> "Corrección enviada a revisión";
             case "UBICACION" -> "Ubicación enviada a revisión";
             case "ARCHIVOS" -> "Archivos actualizados por el propietario";
+            case "FICHA" -> "Datos de la vivienda actualizados";
+            case "PAUSA" -> "Anuncio pausado por el propietario";
+            case "REACTIVACION" -> "Anuncio reactivado por el propietario";
+            case "CONFIRMACION" -> "Disponibilidad confirmada por el propietario";
             default -> "Movimiento del anuncio";
         };
     }

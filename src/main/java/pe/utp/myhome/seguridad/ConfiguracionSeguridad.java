@@ -42,10 +42,11 @@ public class ConfiguracionSeguridad {
         var rutas = PathPatternRequestMatcher.withDefaults();
         var recuperacion = rutas.matcher("/recuperar-contrasena/**");
         var formularioRecuperacion = rutas.matcher(HttpMethod.POST, "/recuperar-contrasena/**");
+        var formularioFavoritos = rutas.matcher(HttpMethod.POST, "/favoritos/cambiar");
         return http
                 .securityContext(configuracion -> configuracion.securityContextRepository(contexto))
                 .csrf(configuracion -> configuracion.requireCsrfProtectionMatcher(solicitud ->
-                                formularioRecuperacion.matches(solicitud) || origen.requiereToken(solicitud))
+                                formularioRecuperacion.matches(solicitud) || formularioFavoritos.matches(solicitud) || origen.requiereToken(solicitud))
                         .csrfTokenRequestHandler(cargas))
                 .headers(configuracion -> configuracion.addHeaderWriter((solicitud, respuesta) -> {
                     if (recuperacion.matches(solicitud)) {
@@ -63,13 +64,14 @@ public class ConfiguracionSeguridad {
                         .requestMatchers(HttpMethod.GET, "/recuperar-contrasena/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/recuperar-contrasena", "/recuperar-contrasena/enlace",
                                 "/recuperar-contrasena/nueva").permitAll()
+                        .requestMatchers(formularioFavoritos).permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/inmuebles/*/fotos/*").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/inmuebles/*/fotos/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/inmuebles/*/sustentos/*").hasAnyRole("ADMIN", "PROPIETARIO")
                         .requestMatchers(HttpMethod.HEAD, "/inmuebles/*/sustentos/*").hasAnyRole("ADMIN", "PROPIETARIO")
                         .requestMatchers(HttpMethod.POST, "/publicar", "/inmuebles/reenviar", "/inmuebles/ubicacion",
-                                "/inmuebles/archivos").hasRole("PROPIETARIO")
+                                "/inmuebles/archivos", "/inmuebles/datos-ficha", "/inmuebles/vigencia").hasRole("PROPIETARIO")
                         .requestMatchers(HttpMethod.GET, "/ubicaciones/buscar").hasRole("PROPIETARIO")
                         .requestMatchers(HttpMethod.POST, "/visitas/disponibilidad/semana", "/visitas/disponibilidad/excepcion").hasRole("PROPIETARIO")
                         .requestMatchers(HttpMethod.POST, "/alquileres/proponer", "/alquileres/retirar").hasRole("PROPIETARIO")

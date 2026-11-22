@@ -91,6 +91,9 @@
                 <summary>Ver datos del anuncio</summary>
                 <dl class="datos-revision">
                     <dt>Dirección</dt><dd th:text="${item.direccionReferencia ?: 'Por completar'}"></dd>
+                    <dt>Tipo de vivienda</dt><dd th:text="${item.tipoViviendaVisible}"></dd>
+                    <dt>Área en m²</dt><dd th:text="${item.areaM2 ?: 'Por confirmar'}"></dd>
+                    <dt>Habitaciones</dt><dd th:text="${item.habitaciones ?: 'Por confirmar'}"></dd>
                     <dt>Garantía</dt><dd th:text="${item.garantiaSoles == null ? 'Por consultar' : 'S/ ' + item.garantiaSoles}"></dd>
                     <dt>Perfil familiar</dt><dd th:text="${item.perfilFamiliar}"></dd>
                     <dt>Hijos</dt><dd th:text="${item.cantidadMaxHijos}"></dd>

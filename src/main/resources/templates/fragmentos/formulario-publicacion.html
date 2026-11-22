@@ -26,11 +26,11 @@
                 <label for="publicacion-tipoOperacion" class="form-label">Modalidad de alquiler</label>
                 <select name="tipoOperacion" id="publicacion-tipoOperacion" class="form-select" required>
                     <option value="Alquiler" th:selected="${publicacionPrevia?.tipoOperacion() == 'Alquiler'}">Alquiler mensual</option>
-                    <option value="Alquiler Temporal" th:selected="${publicacionPrevia?.tipoOperacion() == 'Alquiler Temporal'}">Estudio o temporal</option>
+                    <option value="Alquiler Temporal" th:selected="${publicacionPrevia?.tipoOperacion() == 'Alquiler Temporal'}">Alquiler temporal</option>
                 </select>
             </div>
             <div class="col-sm-6 col-lg-3">
-                <label for="publicacion-precioMensualSoles" class="form-label">Precio mensual (S/)</label>
+                <label for="publicacion-precioMensualSoles" class="form-label">Renta mensual (S/)</label>
                 <input type="number" min="0.01" max="99999999.99" step="0.01" name="precioMensualSoles"
                        id="publicacion-precioMensualSoles" th:value="${publicacionPrevia?.precioMensualSoles()}" class="form-control" required>
             </div>
@@ -39,17 +39,8 @@
                 <input type="number" min="0" max="99999999.99" step="0.01" name="garantiaSoles" id="publicacion-garantiaSoles"
                        th:value="${publicacionPrevia?.garantiaSoles()}" class="form-control" required>
             </div>
-            <div class="col-sm-6 col-lg-3">
-                <label for="publicacion-areaM2" class="form-label">Área (m²)</label>
-                <input type="number" min="20" max="500" name="areaM2" id="publicacion-areaM2"
-                       th:value="${publicacionPrevia?.areaM2()}" class="form-control" required>
-            </div>
-            <div class="col-sm-6 col-lg-3">
-                <label for="publicacion-habitaciones" class="form-label">Habitaciones</label>
-                <input type="number" min="1" max="10" name="habitaciones" id="publicacion-habitaciones"
-                       th:value="${publicacionPrevia?.habitaciones()}" class="form-control" required>
-            </div>
         </div>
+        <div th:replace="~{fragmentos/datos-ficha :: campos(${publicacionPrevia}, ${inmuebleEdicion == null})}"></div>
     </section>
 
     <section class="publicacion-paso" aria-labelledby="titulo-paso-ubicacion" data-paso-publicacion>

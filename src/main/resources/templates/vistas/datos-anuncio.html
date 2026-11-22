@@ -1,0 +1,19 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'datos-anuncio'}" class="marco pagina publicacion-editor">
+    <header class="encabezado-pagina">
+        <a href="/?vista=publicar" class="enlace-icono mb-3">
+            <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#izquierda"></use></svg> Mis publicaciones
+        </a>
+        <h1 class="titulo-editorial titulo-pagina">Editar ficha del anuncio</h1>
+        <p th:text="${inmuebleFicha.titulo}"></p>
+    </header>
+    <form th:action="@{/inmuebles/datos-ficha}" method="post" class="superficie publicacion-formulario">
+        <input type="hidden" name="idInmueble" th:value="${inmuebleFicha.idInmueble}">
+        <input type="hidden" name="versionInmueble" th:value="${versionFichaPrevia ?: inmuebleFicha.version}">
+        <p class="text-body-secondary mb-0">Si cambias el tipo de vivienda, el área o las habitaciones, el anuncio vuelve a la Mesa de Validación.</p>
+        <div th:replace="~{fragmentos/datos-ficha :: campos(${editorFicha}, false)}"></div>
+        <div class="publicacion-acciones">
+            <a class="btn btn-outline-secondary" href="/?vista=publicar">Cancelar</a>
+            <button class="btn btn-primary" type="submit">Guardar ficha</button>
+        </div>
+    </form>
+</div>

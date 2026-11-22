@@ -95,7 +95,41 @@ function prepararPasosPublicacion(formulario) {
     mostrarPaso(0, false);
 }
 
+function prepararDatosFicha(grupo) {
+    const tipo = grupo.querySelector('[data-tipo-vivienda]');
+    const area = grupo.querySelector('[data-area-vivienda]');
+    const habitaciones = grupo.querySelector('[data-habitaciones-vivienda]');
+    const camposCuarto = grupo.querySelector('[data-campos-cuarto]');
+    const actualizarTipo = () => {
+        const cuarto = tipo.value === 'CUARTO';
+        area.min = tipo.selectedOptions[0]?.dataset.minimoArea || '20';
+        habitaciones.max = cuarto ? '1' : '10';
+        camposCuarto.hidden = !cuarto;
+        camposCuarto.querySelectorAll('input, select').forEach(campo => {
+            campo.required = cuarto;
+            campo.disabled = !cuarto;
+        });
+    };
+    tipo.addEventListener('change', actualizarTipo);
+    actualizarTipo();
+
+    grupo.querySelectorAll('[data-servicio-vivienda]').forEach(servicio => {
+        const modo = servicio.querySelector('select');
+        const cargo = servicio.querySelector('[data-cargo-fijo]');
+        const importe = cargo.querySelector('input');
+        const actualizarCobro = () => {
+            const fijo = modo.value === 'FIJO';
+            cargo.hidden = !fijo;
+            importe.required = fijo;
+            importe.disabled = !fijo;
+        };
+        modo.addEventListener('change', actualizarCobro);
+        actualizarCobro();
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-datos-ficha]').forEach(prepararDatosFicha);
     const formulario = document.querySelector('[data-publicacion-por-pasos]');
     if (formulario) prepararPasosPublicacion(formulario);
 });

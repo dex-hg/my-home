@@ -1,0 +1,84 @@
+<div th:fragment="campos(datos, tipoObligatorio)" th:with="ficha=${datos?.ficha()}" class="row g-3 mt-1" data-datos-ficha>
+    <div class="col-sm-6 col-lg-3">
+        <label for="ficha-tipo" class="form-label">Tipo de vivienda</label>
+        <select id="ficha-tipo" name="ficha.tipoVivienda" class="form-select" th:required="${tipoObligatorio}" data-tipo-vivienda>
+            <option value="" th:text="${tipoObligatorio ? 'Selecciona el tipo' : 'Por confirmar'}"></option>
+            <option th:each="tipo : ${tiposVivienda}" th:value="${tipo.name()}" th:text="${tipo.etiqueta}"
+                    th:selected="${ficha?.tipoVivienda() == tipo.name()}" th:data-minimo-area="${tipo.areaMinima}"></option>
+        </select>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <label for="publicacion-areaM2" class="form-label">Área que alquilas (m²)</label>
+        <input id="publicacion-areaM2" name="areaM2" type="number" min="5" max="500" required
+               th:value="${datos?.areaM2()}" class="form-control" aria-describedby="ficha-ayuda-area" data-area-vivienda>
+        <p id="ficha-ayuda-area" class="form-text mb-0">Mínimo de 5 m² para un cuarto, 12 m² para un estudio y 20 m² para una casa o departamento.</p>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <label for="publicacion-habitaciones" class="form-label">Habitaciones</label>
+        <input id="publicacion-habitaciones" name="habitaciones" type="number" min="1" max="10" required
+               th:value="${datos?.habitaciones()}" class="form-control" data-habitaciones-vivienda>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <label for="ficha-banos" class="form-label">Baños disponibles</label>
+        <input id="ficha-banos" name="ficha.banos" type="number" min="1" max="10" th:value="${ficha?.banos()}"
+               class="form-control" placeholder="Por confirmar">
+    </div>
+    <fieldset class="col-12" data-campos-cuarto>
+        <legend class="h6">Si alquilas un cuarto</legend>
+        <div class="row g-3">
+            <div class="col-sm-5">
+                <label for="ficha-bano-cuarto" class="form-label">Baño del cuarto</label>
+                <select id="ficha-bano-cuarto" name="ficha.banoCuarto" class="form-select">
+                    <option value="">Selecciona una opción</option>
+                    <option value="PRIVADO" th:selected="${ficha?.banoCuarto() == 'PRIVADO'}">Privado</option>
+                    <option value="COMPARTIDO" th:selected="${ficha?.banoCuarto() == 'COMPARTIDO'}">Compartido</option>
+                </select>
+            </div>
+            <div class="col-sm-7">
+                <label for="ficha-espacios" class="form-label">Espacios compartidos</label>
+                <input id="ficha-espacios" name="ficha.espaciosCompartidos" class="form-control" maxlength="220" minlength="3"
+                       th:value="${ficha?.espaciosCompartidos()}" placeholder="Ej. Cocina y lavandería, o ninguno">
+            </div>
+        </div>
+    </fieldset>
+    <div class="col-sm-6 col-lg-4">
+        <label for="ficha-mantenimiento" class="form-label">Mantenimiento mensual (S/)</label>
+        <input id="ficha-mantenimiento" name="ficha.mantenimientoSoles" type="number" min="0" max="99999999.99" step="0.01"
+               th:value="${ficha?.mantenimientoSoles()}" class="form-control" placeholder="Por confirmar" aria-describedby="ficha-ayuda-importes">
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <label for="ficha-adelanto" class="form-label">Adelanto (S/)</label>
+        <input id="ficha-adelanto" name="ficha.adelantoSoles" type="number" min="0" max="99999999.99" step="0.01"
+               th:value="${ficha?.adelantoSoles()}" class="form-control" placeholder="Por confirmar" aria-describedby="ficha-ayuda-importes">
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <label for="ficha-fecha" class="form-label">Disponible para mudarse desde</label>
+        <input id="ficha-fecha" name="ficha.fechaDisponible" type="date" min="1900-01-01" max="9999-12-31"
+               th:value="${ficha?.fechaDisponible()}" class="form-control">
+    </div>
+    <p id="ficha-ayuda-importes" class="col-12 form-text my-0">Escribe 0 si el cobro no aplica. Deja en blanco lo que quede por confirmar.</p>
+    <fieldset class="col-12">
+        <legend class="h6">Servicios y forma de cobro</legend>
+        <p class="form-text mt-0">Completa el importe solo cuando el servicio tenga un cargo fijo mensual.</p>
+        <div class="row g-3">
+            <div th:replace="~{fragmentos/datos-ficha :: servicio('Agua', 'Agua', ${ficha?.cobroAgua()}, ${ficha?.importeAgua()})}"></div>
+            <div th:replace="~{fragmentos/datos-ficha :: servicio('Luz', 'Luz', ${ficha?.cobroLuz()}, ${ficha?.importeLuz()})}"></div>
+            <div th:replace="~{fragmentos/datos-ficha :: servicio('Internet', 'Internet', ${ficha?.cobroInternet()}, ${ficha?.importeInternet()})}"></div>
+            <div th:replace="~{fragmentos/datos-ficha :: servicio('Gas', 'Gas', ${ficha?.cobroGas()}, ${ficha?.importeGas()})}"></div>
+        </div>
+    </fieldset>
+</div>
+
+<div th:fragment="servicio(clave, nombre, seleccionado, importe)" class="col-md-6" data-servicio-vivienda>
+    <label th:for="|ficha-cobro${clave}|" class="form-label" th:text="${nombre}"></label>
+    <select th:id="|ficha-cobro${clave}|" th:name="|ficha.cobro${clave}|" class="form-select">
+        <option value="">Por confirmar</option>
+        <option th:each="modo : ${modosCobroServicios}" th:value="${modo.name()}" th:text="${modo.etiqueta}"
+                th:selected="${seleccionado == modo.name()}"></option>
+    </select>
+    <div class="mt-2" data-cargo-fijo>
+        <label th:for="|ficha-importe${clave}|" class="form-label" th:text="|Importe mensual de ${#strings.toLowerCase(nombre)} (S/)|"></label>
+        <input th:id="|ficha-importe${clave}|" th:name="|ficha.importe${clave}|" type="number" min="0.01" max="99999999.99"
+               step="0.01" th:value="${importe}" class="form-control">
+    </div>
+</div>

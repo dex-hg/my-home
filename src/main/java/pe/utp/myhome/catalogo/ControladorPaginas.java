@@ -22,12 +22,16 @@ import pe.utp.myhome.notificaciones.ServicioNotificaciones;
 import pe.utp.myhome.notificaciones.CategoriaAvisoCorreo;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.cuenta.Usuario;
+import pe.utp.myhome.favoritos.ServicioFavoritos;
 import pe.utp.myhome.inmuebles.DatosInmuebleVista;
 import pe.utp.myhome.inmuebles.DatosPublicacion;
 import pe.utp.myhome.inmuebles.DatosUbicacion;
 import pe.utp.myhome.inmuebles.ServicioUbicacionInmueble;
 import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.ServicioInmuebles;
+import pe.utp.myhome.inmuebles.ServicioFichaVivienda;
+import pe.utp.myhome.inmuebles.ServicioVivienda;
+import pe.utp.myhome.inmuebles.TipoVivienda;
 import pe.utp.myhome.mensajes.ServicioChat;
 import pe.utp.myhome.mensajes.ServicioReportesChat;
 import pe.utp.myhome.resenas.ServicioResenas;
@@ -57,13 +61,15 @@ public class ControladorPaginas {
     private final ServicioCotejoSustento cotejo;
     private final ServicioChat chat;
     private final ServicioReportesChat reportesChat;
+    private final ServicioFichaVivienda fichas;
+    private final ServicioFavoritos favoritos;
 
     public ControladorPaginas(ServicioCatalogo catalogo, ServicioInmuebles inmuebles, ServicioVisitas visitas,
                             ServicioResenas resenas, ServicioSesion sesiones, PreparadorMesa mesa, PreparadorPanel panel,
                             ServicioAlquileres alquileres, ServicioNotificaciones notificaciones,
                             ServicioUbicacionInmueble ubicaciones, ServicioArchivos archivos, ServicioDisponibilidad horarios,
                             ServicioModeracionFotos moderacion, ServicioCotejoSustento cotejo, ServicioChat chat,
-                            ServicioReportesChat reportesChat) {
+                            ServicioReportesChat reportesChat, ServicioFichaVivienda fichas, ServicioFavoritos favoritos) {
         this.catalogo = catalogo;
         this.inmuebles = inmuebles;
         this.visitas = visitas;
@@ -80,18 +86,20 @@ public class ControladorPaginas {
         this.cotejo = cotejo;
         this.chat = chat;
         this.reportesChat = reportesChat;
+        this.fichas = fichas;
+        this.favoritos = favoritos;
     }
 
     @GetMapping("/")
     public String inicio(@RequestParam(defaultValue = "inicio") String vista,
                          @RequestParam(defaultValue = "TODOS") String tipoOp,
+                         @RequestParam(required = false) String tipoVivienda,
                          @RequestParam(defaultValue = "TODAS") String zona,
                          @RequestParam(required = false) Double presupuestoMax,
                          @RequestParam(required = false) Integer habitaciones,
                          @RequestParam(defaultValue = "TODOS") String perfilFamiliar,
                          @RequestParam(required = false) Integer cantidadHijos,
                          @RequestParam(required = false) Integer cantidadMascotas,
-                         @RequestParam(required = false) Boolean soloVerificados,
                          @RequestParam(required = false) String modo,
                          @RequestParam(required = false) String orden,
                          @RequestParam(required = false) String perfil,
@@ -113,7 +121,7 @@ public class ControladorPaginas {
                          @RequestParam(defaultValue = "false") boolean resueltos,
                          HttpServletRequest solicitud, HttpServletResponse respuesta, Model modelo) {
         if (!Set.of("inicio", "buscar", "publicar", "agenda", "miscitas", "admin", "panel", "cuenta", "login", "registro", "nosotros",
-                "notificaciones", "historial-anuncio", "ubicacion", "archivos", "disponibilidad", "mensajes").contains(vista)) {
+                "notificaciones", "historial-anuncio", "ubicacion", "archivos", "disponibilidad", "mensajes", "datos-anuncio", "favoritos").contains(vista)) {
             throw ExcepcionOperacion.noEncontrado();
         }
         Usuario usuario = sesiones.actual();
@@ -132,7 +140,7 @@ public class ControladorPaginas {
             return "redirect:" + (destinoPendiente == null ? sesiones.destinoInicial() : destinoPendiente);
         }
         if (Set.of("publicar", "agenda", "miscitas", "admin", "panel", "cuenta", "notificaciones", "historial-anuncio",
-                "ubicacion", "archivos", "disponibilidad").contains(vista) && usuario == null) {
+                "ubicacion", "archivos", "disponibilidad", "datos-anuncio", "favoritos").contains(vista) && usuario == null) {
             return "redirect:/?vista=login";
         }
         if (Set.of("publicar", "agenda", "disponibilidad").contains(vista)) { sesiones.exigirRol("PROPIETARIO"); }
@@ -147,14 +155,15 @@ public class ControladorPaginas {
         if (!modelo.containsAttribute("mensajeError")) { modelo.addAttribute("mensajeError", err); }
         OffsetDateTime ahora = CalendarioVisitas.ahora();
         prepararAgenda(vista, usuario, ahora, modelo);
+        modelo.addAttribute("tiposVivienda", TipoVivienda.values());
 
         if ("buscar".equals(vista)) {
             List<Inmueble> publicos = catalogo.listarPublicos();
-            boolean verificados = Boolean.TRUE.equals(soloVerificados);
             boolean mapa = "mapa".equals(modo);
             String ordenSeleccionado = RutasCatalogo.ordenValido(orden) ? orden : "";
-            List<Inmueble> filtrados = catalogo.filtrar(publicos, tipoOp, zona, presupuestoMax,
-                    habitaciones, perfilFamiliar, cantidadHijos, cantidadMascotas, verificados);
+            TipoVivienda tipoViviendaSeleccionado = TipoVivienda.leer(tipoVivienda);
+            List<Inmueble> filtrados = catalogo.filtrar(publicos, tipoOp, tipoViviendaSeleccionado, zona, presupuestoMax,
+                    habitaciones, perfilFamiliar, cantidadHijos, cantidadMascotas);
             if (!ordenSeleccionado.isEmpty()) {
                 Comparator<Inmueble> porPrecio = Comparator.comparing(Inmueble::getPrecioMensualSoles);
                 filtrados = filtrados.stream().sorted("precio-asc".equals(ordenSeleccionado)
@@ -162,13 +171,13 @@ public class ControladorPaginas {
             }
             modelo.addAttribute("totalInmuebles", publicos.size());
             modelo.addAttribute("tipoOpSel", tipoOp);
+            modelo.addAttribute("tipoViviendaSel", tipoViviendaSeleccionado);
             modelo.addAttribute("zonaSel", zona);
             modelo.addAttribute("presupuestoSel", presupuestoMax);
             modelo.addAttribute("habitacionesSel", habitaciones);
             modelo.addAttribute("perfilSel", perfilFamiliar);
             modelo.addAttribute("hijosSel", cantidadHijos);
             modelo.addAttribute("mascotasSel", cantidadMascotas);
-            modelo.addAttribute("soloVerificadosSel", verificados);
             modelo.addAttribute("modoMapa", mapa);
             modelo.addAttribute("ordenSel", ordenSeleccionado);
             String busqueda = RutasCatalogo.busqueda(solicitud, mapa, ordenSeleccionado);
@@ -177,6 +186,7 @@ public class ControladorPaginas {
             modelo.addAttribute("urlMapa", RutasCatalogo.modo(busqueda, true));
             modelo.addAttribute("urlSinFiltros", RutasCatalogo.sinFiltros(busqueda));
             modelo.addAttribute("filtrosActivos", RutasCatalogo.filtrosActivos(busqueda));
+            modelo.addAttribute("favoritosGuardados", usuario == null ? Set.of() : favoritos.identificarGuardados());
             prepararBusqueda(filtrados, usuario, inmuebleObjetivo, accion, mapa, ahora, modelo);
         } else if ("ubicacion".equals(vista)) {
             Inmueble inmueble = ubicaciones.consultar(inmuebleObjetivo);
@@ -206,6 +216,10 @@ public class ControladorPaginas {
         } else if ("notificaciones".equals(vista)) {
             modelo.addAttribute("bandejaNotificaciones", notificaciones.listar(pagina, soloNoLeidas));
             modelo.addAttribute("soloNoLeidas", soloNoLeidas);
+        } else if ("favoritos".equals(vista)) {
+            respuesta.setHeader("Cache-Control", "no-store");
+            modelo.addAttribute("tituloPagina", "Favoritos");
+            modelo.addAttribute("bandejaFavoritos", favoritos.listar(pagina));
         } else if ("mensajes".equals(vista)) {
             respuesta.setHeader("Cache-Control", "no-store");
             if (verHistorialChat) {
@@ -230,7 +244,14 @@ public class ControladorPaginas {
         } else if ("panel".equals(vista)) {
             panel.preparar("PROPIETARIO".equals(usuario.getRol()), ahora, modelo);
         } else if ("publicar".equals(vista)) {
+            modelo.addAttribute("modosCobroServicios", ServicioVivienda.Cobro.values());
             prepararPublicaciones(nuevo, editar, modelo);
+        } else if ("datos-anuncio".equals(vista)) {
+            Inmueble inmueble = fichas.consultar(inmuebleObjetivo);
+            modelo.addAttribute("tituloPagina", "Editar ficha del anuncio");
+            modelo.addAttribute("inmuebleFicha", inmueble);
+            modelo.addAttribute("modosCobroServicios", ServicioVivienda.Cobro.values());
+            if (!modelo.containsAttribute("editorFicha")) { modelo.addAttribute("editorFicha", ServicioFichaVivienda.Edicion.desde(inmueble)); }
         } else if ("login".equals(vista) || "registro".equals(vista)) {
             modelo.addAttribute("regreso", RutasCatalogo.validarRegreso(regreso));
             if ("login".equals(vista) && aviso != null && aviso > 0) { modelo.addAttribute("avisoIngreso", aviso); }

@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Map;
 import java.util.Set;
+import java.util.HashSet;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -21,6 +22,10 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
             "miercoles.inicios", "miercoles.fines", "jueves.inicios", "jueves.fines", "viernes.inicios", "viernes.fines",
             "sabado.inicios", "sabado.fines", "domingo.inicios", "domingo.fines");
     private static final Set<String> FRANJAS_EXCEPCION = Set.of("franjas.inicios", "franjas.fines");
+    private static final Set<String> CAMPOS_FICHA = Set.of("ficha.tipoVivienda", "ficha.banos", "ficha.banoCuarto",
+            "ficha.espaciosCompartidos", "ficha.mantenimientoSoles", "ficha.adelantoSoles", "ficha.fechaDisponible",
+            "ficha.cobroAgua", "ficha.importeAgua", "ficha.cobroLuz", "ficha.importeLuz", "ficha.cobroInternet",
+            "ficha.importeInternet", "ficha.cobroGas", "ficha.importeGas");
     private static final Map<String, Set<String>> CAMPOS = Map.ofEntries(
             entry("/admin/aprobar", Set.of("idInmueble", "versionInmueble", "sello")),
             entry("/admin/rechazar", Set.of("idInmueble", "versionInmueble", "motivo")),
@@ -60,11 +65,14 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
             entry("/notificaciones/abrir", Set.of("idNotificacion")),
             entry("/notificaciones/leer", Set.of("idNotificacion", "soloNoLeidas", "pagina")),
             entry("/notificaciones/leer-todas", Set.of("soloNoLeidas")),
-            entry("/publicar", Set.of("titulo", "zonaSjl", "direccionReferencia", "precioMensualSoles", "garantiaSoles",
+            entry("/inmuebles/datos-ficha", conFicha("idInmueble", "versionInmueble", "areaM2", "habitaciones")),
+            entry("/inmuebles/vigencia", Set.of("idInmueble", "versionInmueble", "operacion", "regreso")),
+            entry("/favoritos/cambiar", Set.of("idInmueble", "guardar", "regreso")),
+            entry("/publicar", conFicha("titulo", "zonaSjl", "direccionReferencia", "precioMensualSoles", "garantiaSoles",
                     "areaM2", "habitaciones", "propietarioNombre", "tipoAcreditacion", "codigoDocumento",
                     "perfilFamiliar", "cantidadMaxHijos", "cantidadMaxMascotas", "especiePermitida",
                     "tipoOperacion", "imagenUrl", "reglaAreasComunes", "latitud", "longitud", "confirmarUbicacion", "portadaFoto")),
-            entry("/inmuebles/reenviar", Set.of("idInmueble", "versionInmueble", "titulo", "zonaSjl", "direccionReferencia",
+            entry("/inmuebles/reenviar", conFicha("idInmueble", "versionInmueble", "titulo", "zonaSjl", "direccionReferencia",
                     "precioMensualSoles", "garantiaSoles", "areaM2", "habitaciones", "tipoAcreditacion", "codigoDocumento",
                     "perfilFamiliar", "cantidadMaxHijos", "cantidadMaxMascotas", "especiePermitida", "tipoOperacion",
                     "imagenUrl", "reglaAreasComunes", "latitud", "longitud", "confirmarUbicacion", "retirarFoto", "portadaFoto")),
@@ -76,6 +84,12 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
             entry("/resenas/publicar", Set.of("idInmueble", "tituloInmueble", "nombreAutor", "codigoContratoCerrado",
                     "ptsComunicacion", "ptsVeracidadFotos", "ptsTratoMascotas", "ptsInstalaciones",
                     "ptsSeguridadRuidoSjl", "ptsCumplimiento", "comentario", "regreso")));
+
+    private static Set<String> conFicha(String... otros) {
+        var campos = new HashSet<>(CAMPOS_FICHA);
+        campos.addAll(Set.of(otros));
+        return Set.copyOf(campos);
+    }
 
     @Override
     public void addInterceptors(InterceptorRegistry registro) { registro.addInterceptor(this); }
