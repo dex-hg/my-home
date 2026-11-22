@@ -40,6 +40,11 @@
                 <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#lista"></use></svg>
             </a>
         </li>
+        <li>
+            <a class="panel-indicador" th:href="@{/(vista='favoritos')}">
+                <span>Favoritos</span><strong th:text="${totalFavoritosPanel}"></strong>
+            </a>
+        </li>
     </ul>
 
     <div class="panel-actividad">
@@ -48,14 +53,17 @@
                 <h2 id="titulo-publicaciones-panel">Mis publicaciones</h2>
                 <a th:href="@{/(vista='publicar')}" class="enlace-icono">Ver todas</a>
             </header>
+            <p th:if="${publicacionesPorConfirmar > 0}" class="alert alert-warning mt-3 mb-0 py-2"
+               th:text="${publicacionesPorConfirmar == 1 ? 'Confirma la disponibilidad de 1 anuncio.' : 'Confirma la disponibilidad de ' + publicacionesPorConfirmar + ' anuncios.'}"></p>
             <p th:if="${publicacionesPanel.isEmpty()}" class="panel-vacio">Todavía no tienes publicaciones.</p>
             <ul th:unless="${publicacionesPanel.isEmpty()}" class="list-unstyled panel-registros">
-                <li th:each="anuncio : ${publicacionesPanel}" class="panel-registro">
+                <li th:each="anuncio : ${publicacionesPanel}" class="panel-registro flex-wrap">
                     <div>
                         <p class="panel-registro-titulo" th:text="${anuncio.titulo}"></p>
                         <span class="panel-estado"
                               th:classappend="${anuncio.alquilado ? '' : (anuncio.rechazado ? 'panel-estado-rechazado' : (anuncio.verificado ? 'panel-estado-aprobado' : 'panel-estado-revision'))}"
                               th:text="${anuncio.alquilado ? 'Alquilado' : anuncio.estadoRevision}"></span>
+                        <span th:if="${anuncio.pausado}" class="panel-estado">Pausado</span>
                     </div>
                     <a th:if="${anuncio.rechazado and !anuncio.alquilado}" class="btn btn-sm btn-outline-primary"
                        th:href="@{/(vista='publicar',editar=${anuncio.idInmueble})}"
@@ -63,6 +71,10 @@
                     <a th:unless="${anuncio.rechazado and !anuncio.alquilado}" class="btn btn-sm btn-outline-secondary"
                        th:href="@{/(vista='historial-anuncio',inmueble=${anuncio.idInmueble})}"
                        th:attr="aria-label=|Ver historial de ${anuncio.titulo}|">Historial</a>
+                    <div th:if="${anuncio.vigenciaEditable}" class="w-100">
+                        <p th:replace="~{fragmentos/vigencia-anuncio :: recencia(${anuncio}, ${ahora})}"></p>
+                        <div th:replace="~{fragmentos/vigencia-anuncio :: acciones(${anuncio}, 'panel')}"></div>
+                    </div>
                 </li>
             </ul>
         </section>

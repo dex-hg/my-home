@@ -1,0 +1,32 @@
+<div th:fragment="acciones(anuncio, regreso)" th:if="${anuncio.vigenciaEditable}" class="d-flex flex-wrap align-items-center gap-2">
+    <form th:if="${anuncio.pausado}" th:action="@{/inmuebles/vigencia}" method="post">
+        <input type="hidden" name="idInmueble" th:value="${anuncio.idInmueble}">
+        <input type="hidden" name="versionInmueble" th:value="${anuncio.version}">
+        <input type="hidden" name="regreso" th:value="${regreso}">
+        <input type="hidden" name="operacion" value="REACTIVAR">
+        <button class="btn btn-sm btn-outline-primary" type="submit" th:aria-label="|Reactivar ${anuncio.titulo}|">Reactivar</button>
+    </form>
+    <th:block th:unless="${anuncio.pausado}">
+        <form th:action="@{/inmuebles/vigencia}" method="post">
+            <input type="hidden" name="idInmueble" th:value="${anuncio.idInmueble}">
+            <input type="hidden" name="versionInmueble" th:value="${anuncio.version}">
+            <input type="hidden" name="regreso" th:value="${regreso}">
+            <input type="hidden" name="operacion" value="CONFIRMAR">
+            <button class="btn btn-sm btn-outline-primary" type="submit"
+                    th:aria-label="|Confirmar disponibilidad de ${anuncio.titulo}|">Confirmar disponibilidad</button>
+        </form>
+        <form th:action="@{/inmuebles/vigencia}" method="post" data-confirmar="Pausar anuncio" th:data-confirmar-objeto="${anuncio.titulo}"
+              data-confirmar-efecto="El anuncio saldrá del catálogo y dejará de recibir visitas y conversaciones nuevas. Las citas, propuestas y conversaciones existentes se conservan.">
+            <input type="hidden" name="idInmueble" th:value="${anuncio.idInmueble}">
+            <input type="hidden" name="versionInmueble" th:value="${anuncio.version}">
+            <input type="hidden" name="regreso" th:value="${regreso}">
+            <input type="hidden" name="operacion" value="PAUSAR">
+            <button class="btn btn-sm btn-outline-secondary" type="submit" th:aria-label="|Pausar ${anuncio.titulo}|">Pausar</button>
+        </form>
+    </th:block>
+</div>
+
+<p th:fragment="recencia(anuncio, momento)" th:if="${anuncio.vigenciaEditable and !anuncio.pausado}" class="small text-body-secondary mb-2">
+    <strong th:if="${anuncio.requiereConfirmarDisponibilidad(momento)}" class="d-block">Confirma que sigue disponible.</strong>
+    <span th:if="${anuncio.ultimaConfirmacionVisible != null}" th:text="|Última confirmación el ${anuncio.ultimaConfirmacionVisible}.|"></span>
+</p>
