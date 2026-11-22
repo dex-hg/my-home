@@ -93,10 +93,10 @@ class VetosCuentaWebTest extends PruebasBackendBase {
         var futuraComoVisitante = visita(propiedad(otroTitular), vetada, 3);
         var anterior = visita(anuncio, visitante, -1);
         actuarComo(vetada);
-        var pendiente = alquileres.proponer(anterior.getIdCita(), anuncio.getVersion());
+        var pendiente = alquileres.proponer(anterior.getIdCita(), anuncio.getVersion(), acuerdoDePrueba());
         var alquilado = propiedad(vetada);
         var citaAlquiler = visita(alquilado, visitante, -2);
-        var aceptada = alquileres.proponer(citaAlquiler.getIdCita(), alquilado.getVersion());
+        var aceptada = alquileres.proponer(citaAlquiler.getIdCita(), alquilado.getVersion(), acuerdoDePrueba());
         actuarComo(visitante);
         alquileres.aceptar(aceptada.getIdPropuesta());
         SecurityContextHolder.clearContext();

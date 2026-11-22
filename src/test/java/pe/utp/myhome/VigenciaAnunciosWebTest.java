@@ -74,7 +74,7 @@ class VigenciaAnunciosWebTest extends PruebasBackendBase {
         var futura = agenda.reservar(new DatosReserva(inmueble.getIdInmueble(), "999111222", turno(30), "No", "No", 0, "No", 0));
         long hilo = mensajes.enviar(null, inmueble.getIdInmueble(), "Consulta por la vivienda");
         actuarComo(propietario);
-        var propuesta = alquileres.proponer(anterior.getIdCita(), inmueble.getVersion());
+        var propuesta = alquileres.proponer(anterior.getIdCita(), inmueble.getVersion(), acuerdoDePrueba());
 
         navegador.perform(vigencia(propietario, inmueble, "PAUSAR")).andExpect(status().is3xxRedirection());
         assertThat(citas.findById(futura.getIdCita()).orElseThrow().getEstadoCita()).isEqualTo("CONFIRMADA");

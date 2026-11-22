@@ -15,11 +15,13 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import pe.utp.myhome.PruebasBackendBase;
+import pe.utp.myhome.catalogo.ProcesadorCoincidencias;
 import pe.utp.myhome.correo.CapturaCorreoPruebas;
 import pe.utp.myhome.correo.CapturaCorreoPruebas.BuzonPruebas;
 import pe.utp.myhome.correo.CapturaCorreoPruebas.RelojPruebas;
 import pe.utp.myhome.cuenta.Usuario;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -33,9 +35,75 @@ class AvisosCorreoTest extends PruebasBackendBase {
     @Autowired private BuzonPruebas buzon;
     @Autowired private RelojPruebas reloj;
     @Autowired private PlatformTransactionManager transacciones;
+    @Autowired private ProcesadorCoincidencias coincidencias;
 
     @BeforeEach
     void preparar() { buzon.limpiar(); reloj.reiniciar(); }
+
+    @Test
+    void dosBusquedasCoincidentesEncolanUnSoloCorreoYElEnlaceEsPrivado() throws Exception {
+        var interesada = cuenta("Suscriptora de coincidencias", "INQUILINO");
+        var titular = cuenta("Titular del anuncio coincidente", "PROPIETARIO");
+        var anuncio = propiedad(titular);
+        activarCorreoDeBusquedas(interesada);
+        guardarBusqueda(interesada, "Campoy", "/?vista=buscar&zona=Campoy");
+        guardarBusqueda(interesada, "Presupuesto", "/?vista=buscar&presupuestoMax=1200&habitaciones=2");
+        coincidencias.procesar();
+        coincidencias.procesar();
+
+        var aviso = notificaciones.findAll().getFirst();
+        assertThat(notificaciones.count()).isEqualTo(1);
+        assertThat(aviso.getTipo()).isEqualTo(TipoNotificacion.COINCIDENCIA_BUSQUEDA);
+        assertThat(aviso.getContenido()).contains("2 de tus búsquedas");
+        reloj.avanzar(Duration.ofSeconds(1));
+        procesador.procesar();
+        assertThat(buzon.recibidos()).hasSize(1);
+        assertThat(buzon.ultimo().texto()).contains("2 de tus búsquedas",
+                "/notificaciones/enlace?id=" + aviso.getIdNotificacion());
+        navegador.perform(get("/notificaciones/enlace").param("id", aviso.getIdNotificacion().toString()).with(como(interesada)))
+                .andExpect(redirectedUrl("/?vista=buscar&inmueble=" + anuncio.getIdInmueble() + "&accion=ficha"));
+        navegador.perform(get("/notificaciones/enlace").param("id", aviso.getIdNotificacion().toString()).with(como(titular)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void elCorreoSeOmiteSiYaNoEstaPublicadoONoHayBusquedaActiva() throws Exception {
+        var primera = cuenta("Suscriptora primera", "INQUILINO");
+        var segunda = cuenta("Suscriptora segunda", "INQUILINO");
+        var titular = cuenta("Titular de anuncios", "PROPIETARIO");
+        var anuncio = propiedad(titular);
+        var otro = propiedad(titular);
+        otro.setZonaSjl("Bayóvar");
+        inmuebles.saveAndFlush(otro);
+        activarCorreoDeBusquedas(primera);
+        activarCorreoDeBusquedas(segunda);
+        guardarBusqueda(primera, "Para pausar", "/?vista=buscar&zona=Campoy");
+        guardarBusqueda(segunda, "Para desactivar", "/?vista=buscar&zona=Bay%C3%B3var");
+        coincidencias.procesar();
+        anuncio.marcarAlquilado();
+        inmuebles.saveAndFlush(anuncio);
+        Long id = consultas.queryForObject("SELECT id_busqueda FROM busquedas_guardadas WHERE id_cuenta=?", Long.class, segunda.getIdUsuario());
+        navegador.perform(post("/busquedas/alertas").with(como(segunda)).with(csrf())
+                .param("idBusqueda", id.toString()).param("alertas", "false")).andExpect(redirectedUrl("/?vista=busquedas"));
+        reloj.avanzar(Duration.ofSeconds(1));
+        procesador.procesar();
+        procesador.procesar();
+        assertThat(buzon.recibidos()).isEmpty();
+        assertThat(consultas.queryForList("SELECT estado FROM envios_notificacion", String.class))
+                .containsExactlyInAnyOrder("OMITIDO", "OMITIDO");
+    }
+
+    private void activarCorreoDeBusquedas(Usuario cuenta) throws Exception {
+        consultas.update("UPDATE usuarios SET correo_verificado_en = CURRENT_TIMESTAMP WHERE id_usuario = ?", cuenta.getIdUsuario());
+        navegador.perform(post("/cuenta/avisos-correo").with(como(cuenta)).header("Origin", "http://localhost")
+                .param("busquedas", "true")).andExpect(redirectedUrl("/?vista=cuenta#avisos-correo"));
+    }
+
+    private void guardarBusqueda(Usuario cuenta, String nombre, String ruta) throws Exception {
+        navegador.perform(post("/busquedas/guardar").with(como(cuenta)).with(csrf())
+                .param("nombre", nombre).param("ruta", ruta).param("alertas", "true"))
+                .andExpect(redirectedUrl("/?vista=busquedas"));
+    }
 
     @Test
     void seRequiereCorreoVerificadoYSeRespetaCadaCategoria() throws Exception {

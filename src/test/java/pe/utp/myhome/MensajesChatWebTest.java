@@ -216,7 +216,7 @@ class MensajesChatWebTest extends PruebasBackendBase {
         var cita = iniciarVisita(visitas.reservar(new DatosReserva(inmueble.getIdInmueble(), "999111222", turno,
                 "No", "No", 0, "No", 0)));
         actuarComo(propietario);
-        var propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion());
+        var propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion(), acuerdoDePrueba());
         actuarComo(inquilino);
         alquileres.aceptar(propuesta.getIdPropuesta());
         assertThat(pagina("/?vista=miscitas", inquilino)).contains("Consultar al propietario");

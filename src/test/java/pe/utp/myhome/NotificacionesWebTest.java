@@ -39,7 +39,7 @@ class NotificacionesWebTest extends PruebasBackendBase {
         var cita = iniciarVisita(visitas.reservar(datos(0)));
         notificaciones.deleteAll(); // El aviso inicial de reserva se verifica en AvisosActividadWebTest.
         actuarComo(propietario);
-        propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion());
+        propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion(), acuerdoDePrueba());
         identificador = notificaciones.findAll().getFirst().getIdNotificacion();
     }
 
@@ -137,7 +137,7 @@ class NotificacionesWebTest extends PruebasBackendBase {
         inmueble = inmuebles.saveAndFlush(inmueble);
         Long idCita = propuesta.getIdCita();
         for (int indice = 0; indice < 10; indice++) {
-            var nueva = alquileres.proponer(idCita, inmueble.getVersion());
+            var nueva = alquileres.proponer(idCita, inmueble.getVersion(), acuerdoDePrueba());
             alquileres.retirar(nueva.getIdPropuesta());
         }
         String bandeja = pagina(inquilino, false, 1);

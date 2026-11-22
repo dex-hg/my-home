@@ -50,7 +50,8 @@ class AlquileresWebTest extends PruebasBackendBase {
         assertThat(pagina("agenda", propietario)).contains("Podrás proponer el alquiler desde el inicio", "15:30")
                 .doesNotContain("Enviar propuesta al inquilino");
         navegador.perform(post("/alquileres/proponer").with(como(propietario)).header("Origin", "http://localhost")
-                        .param("idCita", cita.getIdCita().toString()).param("versionInmueble", inmueble.getVersion().toString()))
+                        .param("idCita", cita.getIdCita().toString()).param("versionInmueble", inmueble.getVersion().toString())
+                        .params(formularioAcuerdo()))
                 .andExpect(status().isConflict());
         assertThat(propuestas.count()).isZero();
         iniciarVisita(cita);
@@ -62,17 +63,19 @@ class AlquileresWebTest extends PruebasBackendBase {
         String agenda = pagina("agenda", propietario);
         assertThat(agenda).contains("Proponer alquiler", "Enviar propuesta al inquilino", "versionInmueble");
         navegador.perform(post("/alquileres/proponer").with(como(propietario)).header("Origin", "http://localhost")
-                        .param("idCita", cita.getIdCita().toString()).param("versionInmueble", inmueble.getVersion().toString()))
+                        .param("idCita", cita.getIdCita().toString()).param("versionInmueble", inmueble.getVersion().toString())
+                        .params(formularioAcuerdo()))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/?vista=agenda#propuestas-alquiler"));
         var propuesta = propuestas.findAll().getFirst();
         assertThat(pagina("agenda", propietario)).contains("Pendiente de respuesta del inquilino", "Retirar propuesta")
                 .doesNotContain("Enviar propuesta al inquilino");
-        assertThat(pagina("miscitas", inquilino)).contains("Propietario de la propuesta privada", "1,000.00", "Confirmar alquiler por estos importes");
+        assertThat(pagina("miscitas", inquilino)).contains("Propietario de la propuesta privada", "1,000.00",
+                "Aceptar propuesta de alquiler", "Inicio acordado", "Condiciones", acuerdoDePrueba().detalle());
         navegador.perform(post("/alquileres/aceptar").with(como(inquilino)).header("Origin", "http://localhost")
                         .param("idPropuesta", propuesta.getIdPropuesta().toString()))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/?vista=miscitas#propuestas-alquiler"));
         assertThat(pagina("miscitas", inquilino)).contains("Alquiler confirmado por ambas partes")
-                .doesNotContain("Confirmar alquiler por estos importes");
+                .contains("Ver registro del alquiler").doesNotContain("Aceptar propuesta de alquiler");
         assertThat(pagina("agenda", propietario)).contains("Alquiler confirmado por ambas partes").doesNotContain("Retirar propuesta");
         assertThat(pagina("publicar", propietario)).contains("Alquilado · sin nuevas visitas");
         String enlace = "/?vista=buscar&inmueble=" + inmueble.getIdInmueble();
@@ -88,7 +91,7 @@ class AlquileresWebTest extends PruebasBackendBase {
                 .withHour(10).withMinute(30).withSecond(0).withNano(0).toString();
         var futura = visitas.reservar(new DatosReserva(inmueble.getIdInmueble(), "999111222", turno, "No", "No", 0, "No", 0));
         actuarComo(propietario);
-        var propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion());
+        var propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion(), acuerdoDePrueba());
 
         String panelInquilino = pagina("panel", inquilino);
         assertThat(panelInquilino).contains("vista=miscitas#visita-" + futura.getIdCita(),
@@ -103,7 +106,7 @@ class AlquileresWebTest extends PruebasBackendBase {
     @Test
     void noExponePropuestasAUsuariosAjenosNiPermiteResolverlas() throws Exception {
         actuarComo(propietario);
-        var propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion());
+        var propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion(), acuerdoDePrueba());
         assertThat(pagina("miscitas", ajeno)).contains("Todavía no has recibido propuestas de alquiler.")
                 .doesNotContain("Propietario de la propuesta privada", "Inquilino de la propuesta privada", "idPropuesta");
         for (String accion : new String[]{"aceptar", "rechazar"}) {
@@ -141,7 +144,7 @@ class AlquileresWebTest extends PruebasBackendBase {
                         .param("idCita", cita.getIdCita().toString()).param("versionInmueble", inmueble.getVersion().toString()))
                 .andExpect(status().isForbidden());
         actuarComo(propietario);
-        var propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion());
+        var propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion(), acuerdoDePrueba());
         for (String accion : new String[]{"aceptar", "rechazar", "retirar"}) {
             navegador.perform(get("/alquileres/" + accion).with(como(inquilino))
                             .param("idPropuesta", propuesta.getIdPropuesta().toString()))
@@ -156,12 +159,21 @@ class AlquileresWebTest extends PruebasBackendBase {
     @Test
     void elErrorDeNegocioVuelveAlPanelConUnMensaje() throws Exception {
         actuarComo(propietario);
-        var propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion());
+        var propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion(), acuerdoDePrueba());
         alquileres.retirar(propuesta.getIdPropuesta());
         navegador.perform(post("/alquileres/aceptar").with(como(inquilino)).header("Origin", "http://localhost")
                         .header("Accept", "text/html").param("idPropuesta", propuesta.getIdPropuesta().toString()))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/?vista=miscitas#propuestas-alquiler"))
                 .andExpect(flash().attribute("mensajeError", "Esta propuesta ya fue resuelta. Actualiza la página."));
+    }
+
+    private org.springframework.util.MultiValueMap<String, String> formularioAcuerdo() {
+        var acuerdo = acuerdoDePrueba();
+        var formulario = new org.springframework.util.LinkedMultiValueMap<String, String>();
+        formulario.add("fechaInicio", acuerdo.inicio().toString());
+        formulario.add("fechaFin", acuerdo.fin().toString());
+        formulario.add("condiciones", acuerdo.detalle());
+        return formulario;
     }
 
     private String pagina(String vista, Usuario usuario) throws Exception {

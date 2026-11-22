@@ -32,6 +32,7 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import pe.utp.myhome.cuenta.RepositorioRoles;
 import pe.utp.myhome.alquileres.RepositorioAlquileres;
+import pe.utp.myhome.alquileres.CondicionesAlquiler;
 import pe.utp.myhome.notificaciones.RepositorioNotificaciones;
 import pe.utp.myhome.cuenta.RepositorioUsuarios;
 import pe.utp.myhome.cuenta.Usuario;
@@ -110,6 +111,8 @@ public abstract class PruebasBackendBase {
         movimientos.deleteAll();
         consultas.update("DELETE FROM envios_notificacion");
         notificaciones.deleteAll();
+        consultas.update("DELETE FROM contratos_alquiler");
+        consultas.update("DELETE FROM alquileres");
         propuestas.deleteAll();
         consultas.update("DELETE FROM reportes_chat");
         consultas.update("DELETE FROM mensajes_chat");
@@ -124,6 +127,7 @@ public abstract class PruebasBackendBase {
         consultas.update("DELETE FROM lotes_fotos");
         consultas.update("DELETE FROM cotejos_sustento");
         consultas.update("DELETE FROM favoritos_inmueble");
+        consultas.update("DELETE FROM busquedas_guardadas");
         inmuebles.deleteAll();
         consultas.update("DELETE FROM fotos_inmueble");
         consultas.update("DELETE FROM sustentos_inmueble");
@@ -177,6 +181,11 @@ public abstract class PruebasBackendBase {
     protected CitaVisita iniciarVisita(CitaVisita cita) {
         cita.setInicioVisita(CalendarioVisitas.ahora().minusDays(1));
         return citas.saveAndFlush(cita);
+    }
+
+    protected CondicionesAlquiler acuerdoDePrueba() {
+        var inicio = CalendarioVisitas.ahora().toLocalDate().plusDays(1);
+        return new CondicionesAlquiler(inicio, inicio.plusMonths(6), "La renta y la garantía corresponden a esta propuesta.");
     }
 
     protected Inmueble propiedad(Usuario propietario) {

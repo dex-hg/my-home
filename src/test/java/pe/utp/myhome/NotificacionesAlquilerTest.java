@@ -143,7 +143,7 @@ class NotificacionesAlquilerTest extends PruebasBackendBase {
     void unaTransaccionFallidaNoDejaPropuestasNiAvisosHuerfanos() {
         actuarComo(propietario);
         assertThatThrownBy(() -> new TransactionTemplate(transacciones).executeWithoutResult(estado -> {
-            alquileres.proponer(elegida.getIdCita(), inmueble.getVersion());
+            alquileres.proponer(elegida.getIdCita(), inmueble.getVersion(), acuerdoDePrueba());
             throw new IllegalStateException("Fallo controlado antes de confirmar la transacción.");
         })).isInstanceOf(IllegalStateException.class);
         assertThat(propuestas.count()).isZero();
@@ -176,7 +176,7 @@ class NotificacionesAlquilerTest extends PruebasBackendBase {
 
     private PropuestaAlquiler proponer() {
         actuarComo(propietario);
-        return alquileres.proponer(elegida.getIdCita(), inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getVersion());
+        return alquileres.proponer(elegida.getIdCita(), inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getVersion(), acuerdoDePrueba());
     }
 
     private DatosReserva datos(int semana) {

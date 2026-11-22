@@ -101,7 +101,7 @@ class AlquileresProtegidosTest extends PruebasBackendBase {
         assertThatThrownBy(() -> alquileres.rechazar(propuesta.getIdPropuesta())).isInstanceOf(ExcepcionOperacion.class);
         actuarComo(cuenta("Otro propietario", "PROPIETARIO"));
         assertThatThrownBy(() -> alquileres.retirar(propuesta.getIdPropuesta())).isInstanceOf(ExcepcionOperacion.class);
-        assertThatThrownBy(() -> alquileres.proponer(elegida.getIdCita(), inmueble.getVersion())).isInstanceOf(ExcepcionOperacion.class);
+        assertThatThrownBy(() -> alquileres.proponer(elegida.getIdCita(), inmueble.getVersion(), acuerdoDePrueba())).isInstanceOf(ExcepcionOperacion.class);
         assertThat(propuestas.findById(propuesta.getIdPropuesta()).orElseThrow().isPendiente()).isTrue();
     }
 
@@ -109,8 +109,8 @@ class AlquileresProtegidosTest extends PruebasBackendBase {
     void unaPropuestaPendienteImpideOtraYElReenvioNoDuplica() {
         CitaVisita otra = reservar(otroInquilino, inmueble, 1);
         PropuestaAlquiler propuesta = proponer();
-        assertThat(alquileres.proponer(elegida.getIdCita(), inmueble.getVersion()).getIdPropuesta()).isEqualTo(propuesta.getIdPropuesta());
-        assertThatThrownBy(() -> alquileres.proponer(otra.getIdCita(), inmueble.getVersion())).isInstanceOf(ExcepcionOperacion.class);
+        assertThat(alquileres.proponer(elegida.getIdCita(), inmueble.getVersion(), acuerdoDePrueba()).getIdPropuesta()).isEqualTo(propuesta.getIdPropuesta());
+        assertThatThrownBy(() -> alquileres.proponer(otra.getIdCita(), inmueble.getVersion(), acuerdoDePrueba())).isInstanceOf(ExcepcionOperacion.class);
         assertThat(propuestas.count()).isEqualTo(1);
     }
 
@@ -137,7 +137,7 @@ class AlquileresProtegidosTest extends PruebasBackendBase {
         assertThatThrownBy(() -> alquileres.aceptar(propuesta.getIdPropuesta())).isInstanceOf(ExcepcionOperacion.class);
         actuarComo(propietario);
         alquileres.retirar(propuesta.getIdPropuesta());
-        assertThatThrownBy(() -> alquileres.proponer(elegida.getIdCita(), inmueble.getVersion())).isInstanceOf(ExcepcionOperacion.class);
+        assertThatThrownBy(() -> alquileres.proponer(elegida.getIdCita(), inmueble.getVersion(), acuerdoDePrueba())).isInstanceOf(ExcepcionOperacion.class);
         assertThat(inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().estaDisponible()).isTrue();
     }
 
@@ -169,7 +169,7 @@ class AlquileresProtegidosTest extends PruebasBackendBase {
         assertThatThrownBy(() -> alquileres.rechazar(propuesta.getIdPropuesta())).isInstanceOf(ExcepcionOperacion.class);
         actuarComo(propietario);
         assertThatThrownBy(() -> alquileres.retirar(propuesta.getIdPropuesta())).isInstanceOf(ExcepcionOperacion.class);
-        assertThatThrownBy(() -> alquileres.proponer(elegida.getIdCita(), inmueble.getVersion())).isInstanceOf(ExcepcionOperacion.class);
+        assertThatThrownBy(() -> alquileres.proponer(elegida.getIdCita(), inmueble.getVersion(), acuerdoDePrueba())).isInstanceOf(ExcepcionOperacion.class);
     }
 
     @Test
@@ -193,13 +193,13 @@ class AlquileresProtegidosTest extends PruebasBackendBase {
         inmueble.setPrecioMensualSoles(new BigDecimal("1200.00"));
         inmueble = inmuebles.saveAndFlush(inmueble);
         actuarComo(propietario);
-        assertThatThrownBy(() -> alquileres.proponer(elegida.getIdCita(), versionAnterior)).isInstanceOf(ExcepcionOperacion.class);
+        assertThatThrownBy(() -> alquileres.proponer(elegida.getIdCita(), versionAnterior, acuerdoDePrueba())).isInstanceOf(ExcepcionOperacion.class);
         assertThat(propuestas.count()).isZero();
     }
 
     private PropuestaAlquiler proponer() {
         actuarComo(propietario);
-        return alquileres.proponer(elegida.getIdCita(), inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getVersion());
+        return alquileres.proponer(elegida.getIdCita(), inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getVersion(), acuerdoDePrueba());
     }
 
     private PropuestaAlquiler propuestaAnteriorALaRegla() {

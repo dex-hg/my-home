@@ -182,7 +182,7 @@ class UbicacionesInmueblesTest extends PruebasBackendBase {
         var cita = visitas.reservar(new DatosReserva(inmueble.getIdInmueble(), "912345678", turno.toString(), "No", "No", 0, "No", 0));
         iniciarVisita(cita);
         actuarComo(propietario);
-        var propuesta = alquileres.proponer(cita.getIdCita(), actual().getVersion());
+        var propuesta = alquileres.proponer(cita.getIdCita(), actual().getVersion(), acuerdoDePrueba());
         assertThatThrownBy(() -> ubicaciones.actualizar(inmueble.getIdInmueble(), actual().getVersion(), new DatosUbicacion(-11.986, -76.995, true)))
                 .isInstanceOf(ExcepcionOperacion.class).hasMessageContaining("propuesta");
         assertThat(actual().getLatitud()).isEqualTo(-12.0165);

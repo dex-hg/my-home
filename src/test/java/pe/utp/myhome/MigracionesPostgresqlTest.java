@@ -184,7 +184,7 @@ class MigracionesPostgresqlTest {
         }
         String claves = "SELECT string_agg(clave_envio::text, ',' ORDER BY id_notificacion) FROM envios_notificacion";
         String antes = texto(conexion, claves);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(5);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(8);
         assertThat(texto(conexion, claves)).isEqualTo(antes);
         assertThat(texto(conexion, "SELECT detalle_correo FROM envios_notificacion WHERE intentos = 0"))
                 .isEqualTo(texto(conexion, "SELECT titulo FROM inmuebles WHERE id_inmueble = 201"));
@@ -230,10 +230,62 @@ class MigracionesPostgresqlTest {
         }
         String consultaCitas = "SELECT md5(string_agg((to_jsonb(c) - 'id_veto')::text, '' ORDER BY id_cita)) FROM citas_visita c";
         String citasAntes = texto(conexion, consultaCitas);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(14);
+        var hastaFavoritos = Flyway.configure().dataSource(conexion.getMetaData().getURL(), "auditor_pruebas", "")
+                .target(MigrationVersion.fromVersion("25")).load();
+        assertThat(hastaFavoritos.migrate().migrationsExecuted).isEqualTo(14);
         assertThat(numero(conexion, "SELECT count(*) FROM disponibilidad_visitas")).isZero();
         assertThat(numero(conexion, "SELECT count(*) FROM franjas_visita")).isZero();
         assertThat(texto(conexion, consultaCitas)).isEqualTo(citasAntes);
+        ensayarRegistrosAlquiler(conexion, migrador);
+    }
+
+    private void ensayarRegistrosAlquiler(Connection conexion, Flyway migrador) throws Exception {
+        try (var sentencia = conexion.createStatement()) {
+            sentencia.execute("""
+                    INSERT INTO propuestas_alquiler(id_propuesta,id_inmueble,id_cita,id_propietario,id_inquilino,
+                        titulo_inmueble,nombre_propietario,nombre_inquilino,precio_mensual_soles,garantia_soles,
+                        estado,fecha_propuesta,fecha_respuesta)
+                    VALUES (501,201,302,102,101,'Anuncio histórico','Propietario ficticio','Inquilino ficticio',1000,1000,
+                        'ACEPTADA',CURRENT_TIMESTAMP - INTERVAL '1 day',CURRENT_TIMESTAMP),
+                        (502,202,303,102,104,'Otra propuesta','Propietario ficticio','Otra persona ficticia',1000,1000,
+                        'PENDIENTE',CURRENT_TIMESTAMP,NULL)
+                    """);
+        }
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(3);
+        assertThat(numero(conexion, """
+                SELECT count(*) FROM alquileres a JOIN propuestas_alquiler p USING (id_propuesta)
+                WHERE a.id_propuesta=501 AND a.estado='ACTIVO' AND a.fecha_inicio IS NULL AND a.fecha_fin IS NULL
+                    AND a.confirmado_en=p.fecha_respuesta AND p.estado='ACEPTADA'
+                """)).isEqualTo(1);
+        assertThat(numero(conexion, "SELECT count(*) FROM alquileres")).isEqualTo(1);
+        assertThat(texto(conexion, "SELECT estado FROM propuestas_alquiler WHERE id_propuesta=502")).isEqualTo("PENDIENTE");
+        assertThat(texto(conexion, "SELECT estado_disponibilidad FROM inmuebles WHERE id_inmueble=201")).isEqualTo("ALQUILADO");
+        assertThat(numero(conexion, """
+                SELECT count(*) FROM pg_indexes
+                WHERE indexname IN ('uq_myhome_alquiler_activo', 'uq_myhome_propuesta_pendiente')
+                """)).isEqualTo(2);
+        assertThat(numero(conexion, "SELECT count(*) FROM pg_indexes WHERE indexname='uq_myhome_alquiler_vigente'")).isZero();
+        try (var sentencia = conexion.createStatement()) {
+            assertThatThrownBy(() -> sentencia.execute("""
+                    INSERT INTO alquileres(id_propuesta,id_inmueble,confirmado_en,estado)
+                    VALUES (502,202,CURRENT_TIMESTAMP,'ACTIVO')
+                    """)).isInstanceOfSatisfying(java.sql.SQLException.class,
+                    excepcion -> assertThat(excepcion.getSQLState()).isEqualTo("23503"));
+            sentencia.execute("""
+                    INSERT INTO propuestas_alquiler(id_propuesta,id_inmueble,id_cita,id_propietario,id_inquilino,
+                        titulo_inmueble,nombre_propietario,nombre_inquilino,precio_mensual_soles,garantia_soles,
+                        estado,fecha_propuesta,fecha_respuesta)
+                    SELECT 503,id_inmueble,id_cita,id_propietario,id_inquilino,titulo_inmueble,nombre_propietario,
+                        nombre_inquilino,precio_mensual_soles,garantia_soles,estado,fecha_propuesta,fecha_respuesta
+                    FROM propuestas_alquiler WHERE id_propuesta=501
+                    """);
+            assertThatThrownBy(() -> sentencia.execute("""
+                    INSERT INTO alquileres(id_propuesta,id_inmueble,confirmado_en,estado)
+                    VALUES (503,201,CURRENT_TIMESTAMP,'ACTIVO')
+                    """)).isInstanceOfSatisfying(java.sql.SQLException.class,
+                    excepcion -> assertThat(excepcion.getSQLState()).isEqualTo("23505"));
+            sentencia.execute("DELETE FROM propuestas_alquiler WHERE id_propuesta=503");
+        }
     }
 
     private Flyway migrador(String url) {
