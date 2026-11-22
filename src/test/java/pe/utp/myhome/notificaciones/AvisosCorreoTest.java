@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @EnabledIfEnvironmentVariable(named = "MYHOME_PRUEBAS_URL", matches = "jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/myhome_pruebas")
 @Import(CapturaCorreoPruebas.class)
-@TestPropertySource(properties = "myhome.correo.intervalo-avisos=PT1H")
+@TestPropertySource(properties = {"myhome.correo.intervalo-avisos=PT1H", "myhome.correo.soporte=soporte@example.invalid"})
 class AvisosCorreoTest extends PruebasBackendBase {
     @Autowired private ServicioNotificaciones avisos;
     @Autowired private ProcesadorCorreoNotificaciones procesador;
@@ -53,8 +53,9 @@ class AvisosCorreoTest extends PruebasBackendBase {
         assertThat(notificaciones.count()).isEqualTo(3);
         assertThat(buzon.recibidos()).hasSize(1);
         assertThat(buzon.ultimo().destinatario()).isEqualTo(cuenta.getCorreo());
-        assertThat(buzon.ultimo().asunto()).contains("Nueva visita reservada");
+        assertThat(buzon.ultimo().asunto()).isEqualTo("Tienes una nueva visita agendada");
         assertThat(buzon.ultimo().texto()).doesNotContain("Detalle interno");
+        assertThat(buzon.ultimo().html()).contains("Abrir mi agenda").doesNotContain("Detalle interno");
     }
 
     @Test
@@ -81,16 +82,65 @@ class AvisosCorreoTest extends PruebasBackendBase {
     void elEnvioReintentaConLaMismaClaveYSeDetieneEnCuatroIntentos() throws Exception {
         var cuenta = cuenta("Titular de avisos", "PROPIETARIO");
         activarAvisosVisitas(cuenta);
-        guardar(cuenta, TipoNotificacion.VISITA_RESERVADA, 101L, null);
+        guardar(cuenta, TipoNotificacion.VISITA_RESERVADA, 101L, null, "21/11/2026 a las 14:30");
         reloj.avanzar(Duration.ofSeconds(1));
         for (int intento = 0; intento < 4; intento++) {
             buzon.responder(HttpStatus.SERVICE_UNAVAILABLE);
             procesador.procesar();
+            consultas.update("UPDATE envios_notificacion SET detalle_correo = 'Detalle cambiado'");
             reloj.avanzar(Duration.ofMinutes(5));
         }
         procesador.procesar();
-        assertThat(buzon.recibidos()).hasSize(4).extracting(CapturaCorreoPruebas.Mensaje::clave).containsOnly(buzon.ultimo().clave());
+        assertThat(buzon.recibidos()).hasSize(4).containsOnly(buzon.ultimo());
+        assertThat(buzon.ultimo().texto()).contains("21/11/2026 a las 14:30 (hora de Lima)", "Abrir mi agenda");
+        assertThat(buzon.ultimo().html()).contains("21/11/2026 a las 14:30 (hora de Lima)", "Abrir mi agenda");
+        assertThat(consultas.queryForObject("SELECT version_plantilla FROM envios_notificacion", Integer.class)).isEqualTo(1);
         assertThat(consultas.queryForObject("SELECT estado FROM envios_notificacion", String.class)).isEqualTo("FALLIDO");
+    }
+
+    @Test
+    void conservaFormatoYClaveDeAvisosIntentadosAntesDeLasPlantillas() throws Exception {
+        var cuenta = cuenta("Titular de avisos", "PROPIETARIO");
+        activarAvisosVisitas(cuenta);
+        guardar(cuenta, TipoNotificacion.VISITA_RESERVADA, 101L, null);
+        consultas.update("UPDATE envios_notificacion SET intentos = 1");
+        String clave = consultas.queryForObject("SELECT clave_envio::text FROM envios_notificacion", String.class);
+        Long id = notificaciones.findAll().getFirst().getIdNotificacion();
+        reloj.avanzar(Duration.ofSeconds(1));
+        procesador.procesar();
+
+        assertThat(buzon.ultimo().clave()).isEqualTo("aviso/" + clave);
+        assertThat(buzon.ultimo().asunto()).isEqualTo("Nueva visita reservada | My Home");
+        assertThat(buzon.ultimo().texto()).isEqualTo("Nueva visita reservada\n\nInicia sesión en My Home para ver el detalle.\n"
+                + "http://127.0.0.1:9010/notificaciones/enlace?id=" + id);
+        assertThat(buzon.ultimo().html()).isNull();
+        assertThat(consultas.queryForObject("SELECT version_plantilla FROM envios_notificacion", Integer.class)).isZero();
+    }
+
+    @Test
+    void protegeElDetalleDelExpedienteYEscapaElTituloPublicadoYElMotivoDelVeto() throws Exception {
+        var cuenta = cuenta("Titular de avisos", "PROPIETARIO");
+        activarAvisosVisitas(cuenta);
+        consultas.update("UPDATE usuarios SET avisos_correo = 2 WHERE id_usuario = ?", cuenta.getIdUsuario());
+        Long inmueble = propiedad(cuenta).getIdInmueble();
+        guardar(cuenta, TipoNotificacion.ANUNCIO_APROBADO, 201L, inmueble, "Vivienda <amplia> & luminosa");
+        guardar(cuenta, TipoNotificacion.ANUNCIO_RECHAZADO, 202L, inmueble);
+        new TransactionTemplate(transacciones).executeWithoutResult(estado -> avisos.registrar(cuenta.getIdUsuario(),
+                TipoNotificacion.CUENTA_VETADA, 301L, "Veto hasta el 21/11/2026 a las 18:30 (hora de Lima). Motivo: <motivo> & revisión"));
+        reloj.avanzar(Duration.ofSeconds(1));
+        procesador.procesar();
+
+        assertThat(buzon.recibidos()).hasSize(3);
+        var aprobado = buzon.recibidos().getFirst();
+        assertThat(aprobado.texto()).contains("Vivienda <amplia> & luminosa", "Ver mi publicación").doesNotContain("Detalle interno");
+        assertThat(aprobado.html()).contains("Vivienda &lt;amplia&gt; &amp; luminosa", "Ver mi publicación").doesNotContain("<amplia>");
+        var rechazado = buzon.recibidos().get(1);
+        assertThat(rechazado.texto()).doesNotContain("Detalle interno");
+        assertThat(rechazado.html()).doesNotContain("Detalle interno");
+        var veto = buzon.ultimo();
+        assertThat(veto.texto()).contains("Motivo: <motivo> & revisión", "hora de Lima", "mailto:soporte@example.invalid");
+        assertThat(veto.html()).contains("Motivo: &lt;motivo&gt; &amp; revisión", "hora de Lima", "mailto:soporte@example.invalid")
+                .doesNotContain("<motivo>");
     }
 
     @Test
@@ -142,7 +192,11 @@ class AvisosCorreoTest extends PruebasBackendBase {
     }
 
     private void guardar(Usuario usuario, TipoNotificacion tipo, Long referencia, Long inmueble) {
+        guardar(usuario, tipo, referencia, inmueble, null);
+    }
+
+    private void guardar(Usuario usuario, TipoNotificacion tipo, Long referencia, Long inmueble, String detalle) {
         new TransactionTemplate(transacciones).executeWithoutResult(estado ->
-                avisos.registrar(usuario.getIdUsuario(), tipo, referencia, inmueble, "Detalle interno"));
+                avisos.registrar(usuario.getIdUsuario(), tipo, referencia, inmueble, "Detalle interno", detalle));
     }
 }

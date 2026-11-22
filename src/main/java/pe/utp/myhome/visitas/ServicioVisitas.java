@@ -95,9 +95,9 @@ public class ServicioVisitas {
         nueva.setDetalleMascotaInquilino("Pareja: " + (afirmativo(datos.conPareja()) ? "Sí" : "No")
                 + " | Hijos: " + hijos + " | Mascotas: " + mascotas);
         CitaVisita reserva = citas.saveAndFlush(nueva);
-        notificaciones.registrar(inmueble.getIdPropietario(), TipoNotificacion.VISITA_RESERVADA, reserva.getIdCita(),
+        notificaciones.registrar(inmueble.getIdPropietario(), TipoNotificacion.VISITA_RESERVADA, reserva.getIdCita(), null,
                 reserva.getNombreInquilino() + " reservó una visita a «" + reserva.getTituloInmueble()
-                        + "» para " + reserva.getHorarioVisible() + ". Consulta los detalles en tu agenda.");
+                        + "» para " + reserva.getHorarioVisible() + ". Consulta los detalles en tu agenda.", reserva.getHorarioVisible());
         return reserva;
     }
 

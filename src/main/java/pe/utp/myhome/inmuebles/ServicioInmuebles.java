@@ -288,7 +288,7 @@ public class ServicioInmuebles {
                     rechazado ? TipoNotificacion.ANUNCIO_RECHAZADO : TipoNotificacion.ANUNCIO_APROBADO,
                     evento.getIdEvento(), inmueble.getIdInmueble(), "Tu anuncio «" + inmueble.getTitulo() + "» fue "
                             + (rechazado ? "rechazado. Consulta el motivo y su seguimiento en el historial."
-                                         : "aprobado. Consulta la decisión en el historial."));
+                                         : "aprobado. Consulta la decisión en el historial."), rechazado ? null : inmueble.getTitulo());
         }
     }
 

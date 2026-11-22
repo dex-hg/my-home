@@ -22,11 +22,7 @@ class ProcesadorCorreoNotificaciones {
         for (int indice = 0; indice < 10; indice++) {
             var tarea = envios.tomar();
             if (tarea == null) { return; }
-            String texto = tarea.detalleVeto() == null
-                    ? tarea.asunto() + "\n\nInicia sesión en My Home para ver el detalle.\n"
-                            + correo.enlace("/notificaciones/enlace?id=" + tarea.id())
-                    : tarea.detalleVeto();
-            envios.terminar(tarea, correo.enviar(tarea.destino(), tarea.asunto() + " | My Home", texto, tarea.clave()));
+            envios.terminar(tarea, correo.enviar(tarea.mensaje()));
         }
     }
 }

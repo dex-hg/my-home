@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.correo.CorreoTransaccional;
+import pe.utp.myhome.correo.PlantillasCorreo;
 import pe.utp.myhome.cuenta.RepositorioUsuarios;
 import static pe.utp.myhome.notificaciones.EnvioNotificacion.Estado.*;
 
@@ -15,22 +16,24 @@ class ServicioEnviosNotificacion {
     private final RepositorioEnviosNotificacion envios;
     private final RepositorioNotificaciones avisos;
     private final RepositorioUsuarios usuarios;
+    private final PlantillasAvisos plantillas;
     private final Clock reloj;
 
-    record Tarea(Long id, int intento, String clave, String destino, String asunto, String detalleVeto) { }
+    record Tarea(Long id, int intento, CorreoTransaccional.Envio mensaje) { }
 
     ServicioEnviosNotificacion(RepositorioEnviosNotificacion envios, RepositorioNotificaciones avisos,
-                               RepositorioUsuarios usuarios, @Qualifier("relojCorreo") Clock reloj) {
+                               RepositorioUsuarios usuarios, PlantillasAvisos plantillas, @Qualifier("relojCorreo") Clock reloj) {
         this.envios = envios;
         this.avisos = avisos;
         this.usuarios = usuarios;
+        this.plantillas = plantillas;
         this.reloj = reloj;
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    void registrar(Notificacion aviso) {
+    void registrar(Notificacion aviso, String detalleCorreo) {
         usuarios.findById(aviso.getIdDestinatario()).filter(aviso.getTipo()::autorizaCorreo)
-                .ifPresent(cuenta -> envios.save(new EnvioNotificacion(aviso, cuenta)));
+                .ifPresent(cuenta -> envios.save(new EnvioNotificacion(aviso, cuenta, detalleCorreo)));
     }
 
     @Transactional
@@ -47,9 +50,14 @@ class ServicioEnviosNotificacion {
             envio.resolver(OMITIDO);
             return null;
         }
+        var mensaje = envio.mensajeFijado();
+        if (mensaje == null) {
+            boolean legado = envio.intentos() > 0;
+            mensaje = legado ? plantillas.legado(aviso, envio) : plantillas.preparar(aviso, envio);
+            envio.fijarMensaje(legado ? 0 : PlantillasCorreo.VERSION, mensaje);
+        }
         envio.tomar(ahora);
-        String detalleVeto = aviso.getTipo() == TipoNotificacion.CUENTA_VETADA ? aviso.getContenido() : null;
-        return new Tarea(envio.id(), envio.intentos(), envio.clave(), envio.destino(), aviso.getTitulo(), detalleVeto);
+        return new Tarea(envio.id(), envio.intentos(), mensaje);
     }
 
     @Transactional

@@ -32,6 +32,12 @@ public class ServicioNotificaciones {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void registrar(Long destinatario, TipoNotificacion tipo, Long referencia, Long inmueble, String contenido) {
+        registrar(destinatario, tipo, referencia, inmueble, contenido, null);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registrar(Long destinatario, TipoNotificacion tipo, Long referencia, Long inmueble,
+                          String contenido, String detalleCorreo) {
         Validaciones.identificador(destinatario);
         Validaciones.identificador(referencia);
         if (tipo == null) { throw ExcepcionOperacion.datosInvalidos("El tipo de notificación no es válido."); }
@@ -40,9 +46,11 @@ public class ServicioNotificaciones {
         }
         if (inmueble != null) { Validaciones.identificador(inmueble); }
         String texto = Validaciones.texto(contenido, 1, 500, "notificación");
+        String detalle = detalleCorreo == null || detalleCorreo.isBlank() ? null
+                : Validaciones.texto(detalleCorreo, 1, 160, "detalle del correo");
         if (!notificaciones.existeEvento(destinatario, tipo, referencia)) {
             var aviso = notificaciones.save(new Notificacion(destinatario, tipo, referencia, inmueble, texto, CalendarioVisitas.ahora()));
-            envios.registrar(aviso);
+            envios.registrar(aviso, detalle);
         }
     }
 
