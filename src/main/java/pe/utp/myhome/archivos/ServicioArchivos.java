@@ -13,10 +13,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
-import pe.utp.myhome.cuenta.RepositorioUsuarios;
 import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.RepositorioInmuebles;
-import pe.utp.myhome.inmuebles.ServicioInmuebles;
 import pe.utp.myhome.seguridad.ServicioSesion;
 
 @Service
@@ -24,17 +22,15 @@ public class ServicioArchivos {
     private final RepositorioFotos fotos;
     private final RepositorioSustentos sustentos;
     private final RepositorioInmuebles inmuebles;
-    private final RepositorioUsuarios usuarios;
     private final ServicioSesion sesiones;
     private final ServicioModeracionFotos moderacion;
 
     public ServicioArchivos(RepositorioFotos fotos, RepositorioSustentos sustentos,
-                            RepositorioInmuebles inmuebles, RepositorioUsuarios usuarios, ServicioSesion sesiones,
+                            RepositorioInmuebles inmuebles, ServicioSesion sesiones,
                             ServicioModeracionFotos moderacion) {
         this.fotos = fotos;
         this.sustentos = sustentos;
         this.inmuebles = inmuebles;
-        this.usuarios = usuarios;
         this.sesiones = sesiones;
         this.moderacion = moderacion;
     }
@@ -123,7 +119,7 @@ public class ServicioArchivos {
     }
 
     private boolean galeriaPublica(Inmueble inmueble) {
-        return ServicioInmuebles.habilitadoParaVisitas(inmueble) && !usuarios.estaVetada(inmueble.getIdPropietario());
+        return inmuebles.estaPublicado(inmueble.getIdInmueble());
     }
     private boolean accesoPrivado(Inmueble inmueble) {
         var usuario = sesiones.actual();

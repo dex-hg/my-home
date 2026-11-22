@@ -194,14 +194,14 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
     }
 
     @Test
-    void catalogoPublicoOcultaSustentoInclusoDeUnAnuncioPendiente() throws Exception {
+    void catalogoPublicoOcultaAnunciosPendientesYTodoSuSustento() throws Exception {
         var inmueble = propiedad(cuenta("Propietario", "PROPIETARIO"));
         inmueble.setSelloVerificacion("PENDIENTE DE VALIDACIÓN");
         inmuebles.saveAndFlush(inmueble);
         String html = navegador.perform(get("/?vista=buscar")).andExpect(status().isOk()).andReturn()
                 .getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
-        assertThat(html).contains(inmueble.getTitulo(), "Pendiente de validación")
-                .doesNotContain(inmueble.getCodigoDocumento(), "1x1");
+        assertThat(html).contains("Aún no hay inmuebles publicados")
+                .doesNotContain(inmueble.getTitulo(), inmueble.getCodigoDocumento(), "1x1");
         String verificados = navegador.perform(get("/?vista=buscar").param("soloVerificados", "true"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(verificados).doesNotContain(inmueble.getTitulo());

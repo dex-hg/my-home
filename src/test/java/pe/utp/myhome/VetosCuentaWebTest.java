@@ -145,7 +145,7 @@ class VetosCuentaWebTest extends PruebasBackendBase {
         var suspendida = cuenta("Cuenta pendiente de recuperación", "PROPIETARIO");
         var anuncio = propiedad(suspendida);
         consultas.update("UPDATE usuarios SET estado_cuenta='REQUIERE_RESTABLECIMIENTO' WHERE id_usuario=?", suspendida.getIdUsuario());
-        assertThat(pagina("/?vista=buscar", null)).contains(anuncio.getTitulo());
+        assertThat(pagina("/?vista=buscar", null)).doesNotContain(anuncio.getTitulo());
         for (Usuario objetivo : new Usuario[]{visitante, suspendida}) {
             navegador.perform(veto(principal, objetivo)).andExpect(redirectedUrl(detalle(objetivo)));
             consultas.update("UPDATE vetos_cuenta SET aplicado_en=?, vence_en=? WHERE id_cuenta=?",
@@ -153,7 +153,7 @@ class VetosCuentaWebTest extends PruebasBackendBase {
             consultas.update("UPDATE usuarios SET vetado_hasta=? WHERE id_usuario=?", OffsetDateTime.now().minusHours(1), objetivo.getIdUsuario());
             assertThat(pagina(detalle(objetivo), principal)).contains("Vencido");
         }
-        assertThat(pagina("/?vista=buscar", null)).contains(anuncio.getTitulo());
+        assertThat(pagina("/?vista=buscar", null)).doesNotContain(anuncio.getTitulo());
         navegador.perform(ingreso(visitante)).andExpect(redirectedUrl("/?vista=panel"));
         navegador.perform(ingreso(suspendida)).andExpect(redirectedUrlPattern("/?vista=login&err=*"));
     }

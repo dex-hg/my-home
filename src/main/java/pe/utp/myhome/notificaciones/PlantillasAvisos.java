@@ -35,9 +35,10 @@ class PlantillasAvisos {
                     "Administración canceló una visita por un veto de cuenta. Consulta el registro en Mis visitas.");
             case VISITA_UBICACION_CORREGIDA -> new Aviso("Cambió la ubicación de una de tus visitas", "Revisar mis visitas",
                     "La Mesa actualizó la ubicación aprobada de una visita. Revisa la nueva dirección en Mis visitas.");
-            case ANUNCIO_APROBADO -> new Aviso("Tu anuncio ya está publicado", "Ver mi publicación",
-                    envio.detalleCorreo() == null ? "La Mesa aprobó tu anuncio y ya está publicado en My Home."
-                            : "La Mesa aprobó tu anuncio «" + envio.detalleCorreo() + "». Ya está publicado en My Home.");
+            case ANUNCIO_APROBADO -> new Aviso("Tu anuncio fue aprobado", "Ver mi publicación",
+                    envio.detalleCorreo() == null ? "La Mesa aprobó tu anuncio en My Home."
+                            : "La Mesa aprobó tu anuncio «" + envio.detalleCorreo() + "».",
+                    "Consulta su estado y gestiona la disponibilidad desde Mis publicaciones.");
             case ANUNCIO_RECHAZADO -> new Aviso("La Mesa rechazó tu anuncio", "Revisar la decisión",
                     "La Mesa registró su decisión. Abre el historial de tu anuncio para ver el motivo y su seguimiento.");
             case PROPUESTA_RECIBIDA -> new Aviso("Tienes una propuesta de alquiler", "Revisar propuesta",

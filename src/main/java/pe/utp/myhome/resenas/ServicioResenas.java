@@ -41,7 +41,7 @@ public class ServicioResenas {
                 datos.ptsInstalaciones(), datos.ptsSeguridadRuidoSjl(), datos.ptsCumplimiento()};
         for (Integer nota : notas) { Validaciones.numero(nota, 1, 5, "calificación"); }
         Inmueble inmueble = inmuebles.buscarBloqueado(datos.idInmueble()).orElseThrow(ExcepcionOperacion::noEncontrado);
-        if (!ServicioInmuebles.aprobado(inmueble)) { throw ExcepcionOperacion.conflicto("El inmueble no está habilitado."); }
+        if (!inmuebles.estaPublicado(inmueble.getIdInmueble())) { throw ExcepcionOperacion.conflicto("El inmueble no está publicado."); }
         if (autor.getIdUsuario().equals(inmueble.getIdPropietario())
                 || !acreditaciones.existe(inmueble.getIdInmueble(), autor.getIdUsuario(), codigo)) {
             throw ExcepcionOperacion.prohibido();

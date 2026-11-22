@@ -100,8 +100,9 @@ public class ControladorInmuebles {
                           @RequestParam(required = false) String sello,
                           HttpServletRequest solicitud, RedirectAttributes redireccion) {
         try {
-            inmuebles.aprobar(idInmueble, sello, versionInmueble);
-            redireccion.addFlashAttribute("mensajeExito", "Anuncio aprobado. Ya puede recibir visitas.");
+            boolean publicado = inmuebles.aprobar(idInmueble, sello, versionInmueble);
+            redireccion.addFlashAttribute("mensajeExito", publicado ? "Anuncio aprobado. Ya puede recibir visitas."
+                    : "Anuncio aprobado. Consulta su disponibilidad y la cuenta titular para verificar si puede publicarse.");
         } catch (ExcepcionOperacion excepcion) {
             if (!FormulariosWeb.solicitaPagina(solicitud)) { throw excepcion; }
             redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());

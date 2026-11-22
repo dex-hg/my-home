@@ -61,7 +61,7 @@ public class ServicioVisitas {
         var cuentas = sesiones.bloquearCuentas(visitante, propietario);
         sesiones.exigirSesionVigente(cuentas.primera());
         OffsetDateTime ahora = CalendarioVisitas.ahora();
-        if (cuentas.segunda().estaVetado(ahora)) {
+        if (!ServicioInmuebles.titularHabilitado(cuentas.segunda(), ahora)) {
             throw ExcepcionOperacion.conflicto("El inmueble no está habilitado para recibir visitas.");
         }
         int hijos = cantidad(datos.tieneHijos(), datos.cantidadHijosCita(), 8, "hijos");
@@ -195,7 +195,8 @@ public class ServicioVisitas {
 
     @Transactional(readOnly = true)
     public List<DiaDisponible> disponibilidad(Inmueble inmueble, Long visitante, OffsetDateTime ahora) {
-        if (!ServicioInmuebles.habilitadoParaVisitas(inmueble) || visitante.equals(inmueble.getIdPropietario())) {
+        if (!ServicioInmuebles.habilitadoParaVisitas(inmueble) || visitante.equals(inmueble.getIdPropietario())
+                || !inmuebles.estaPublicado(inmueble.getIdInmueble())) {
             return null;
         }
         OffsetDateTime inicioVentana = CalendarioVisitas.enLima(ahora);

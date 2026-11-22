@@ -52,7 +52,9 @@ public class ServicioAlquileres {
         Long idInmueble = citas.buscarIdInmueble(idCita).orElseThrow(ExcepcionOperacion::noEncontrado);
         Inmueble inmueble = bloquearInmueble(idInmueble);
         if (!propietario.getIdUsuario().equals(inmueble.getIdPropietario())) { throw ExcepcionOperacion.prohibido(); }
-        exigirDisponible(inmueble);
+        if (!ServicioInmuebles.habilitadoParaVisitas(inmueble)) {
+            throw ExcepcionOperacion.conflicto("El inmueble debe estar publicado para enviar una nueva propuesta.");
+        }
         CitaVisita cita = exigirCitaElegible(idCita, inmueble);
         if (propietario.getIdUsuario().equals(cita.getIdInquilino())) { throw ExcepcionOperacion.prohibido(); }
         var cuentas = sesiones.bloquearCuentas(propietario.getIdUsuario(), cita.getIdInquilino());
@@ -204,7 +206,7 @@ public class ServicioAlquileres {
     }
 
     private void exigirDisponible(Inmueble inmueble) {
-        if (!ServicioInmuebles.habilitadoParaVisitas(inmueble)) {
+        if (!ServicioInmuebles.ofertaAprobada(inmueble)) {
             throw ExcepcionOperacion.conflicto("El inmueble debe estar aprobado y disponible para concretar el alquiler.");
         }
     }

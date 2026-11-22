@@ -129,7 +129,8 @@ public class ServicioChat {
         Usuario interesado = participantes.segunda();
         sesiones.exigirSesionVigente(titular.equals(remitente) ? propietario : interesado);
         OffsetDateTime ahora = CalendarioVisitas.ahora();
-        if (!puedeEnviar(inmueble, propietario, interesado, ahora)) {
+        if (conversacion == null) { conversacion = buscarConversacion(inmueble, titular, visitante).orElse(null); }
+        if (!puedeEnviar(inmueble, propietario, interesado, conversacion != null, ahora)) {
             throw ExcepcionOperacion.conflicto("Por el momento esta conversación solo está disponible para consulta.");
         }
         if (mensajes.countByIdRemitenteAndEnviadoEnGreaterThan(remitente, ahora.minusMinutes(1)) >= ENVIOS_POR_MINUTO) {
@@ -137,8 +138,7 @@ public class ServicioChat {
                     "Llegaste al límite de 10 mensajes por minuto. Espera un momento y vuelve a intentarlo.");
         }
         if (conversacion == null) {
-            conversacion = buscarConversacion(inmueble, titular, visitante)
-                    .orElseGet(() -> conversaciones.save(new ConversacionChat(objetivo, titular, visitante, ahora)));
+            conversacion = conversaciones.save(new ConversacionChat(objetivo, titular, visitante, ahora));
         }
         conversacion.registrarActividad(ahora);
         var mensaje = mensajes.save(new MensajeChat(conversacion.id(), remitente, texto, ahora));
@@ -171,9 +171,10 @@ public class ServicioChat {
     private Hilo prepararHilo(Long conversacion, Inmueble inmueble, Usuario propietario, Usuario interesado,
                               boolean vistaPropietario, List<Mensaje> contenido, Long antes, Long anteriores) {
         Long idInmueble = inmueble.getIdInmueble();
+        OffsetDateTime ahora = CalendarioVisitas.ahora();
         boolean visitaDisponible = ServicioInmuebles.habilitadoParaVisitas(inmueble)
                 && propietario.getIdUsuario().equals(inmueble.getIdPropietario())
-                && propietario.accesoDisponible(CalendarioVisitas.ahora());
+                && ServicioInmuebles.titularHabilitado(propietario, ahora);
         String enlace = null;
         String accion = null;
         if (visitaDisponible) {
@@ -182,16 +183,19 @@ public class ServicioChat {
         }
         return new Hilo(conversacion, idInmueble, inmueble.getTitulo(),
                 (vistaPropietario ? interesado : propietario).getNombreCompleto(),
-                puedeEnviar(inmueble, propietario, interesado, CalendarioVisitas.ahora()), enlace, accion,
+                puedeEnviar(inmueble, propietario, interesado, conversacion != null, ahora), enlace, accion,
                 contenido, antes, anteriores);
     }
 
-    private boolean puedeEnviar(Inmueble inmueble, Usuario propietario, Usuario interesado, OffsetDateTime fecha) {
-        return propietario.getIdUsuario().equals(inmueble.getIdPropietario()) && "PROPIETARIO".equals(propietario.getRol())
-                && puedeParticipar(interesado) && propietario.accesoDisponible(fecha) && interesado.accesoDisponible(fecha)
-                && (ServicioInmuebles.habilitadoParaVisitas(inmueble)
-                    || alquileres.existsByIdInmuebleAndIdPropietarioAndIdInquilinoAndEstado(inmueble.getIdInmueble(),
-                            propietario.getIdUsuario(), interesado.getIdUsuario(), PropuestaAlquiler.ACEPTADA));
+    private boolean puedeEnviar(Inmueble inmueble, Usuario propietario, Usuario interesado, boolean existente, OffsetDateTime fecha) {
+        if (!propietario.getIdUsuario().equals(inmueble.getIdPropietario()) || !ServicioInmuebles.titularHabilitado(propietario, fecha)
+                || !puedeParticipar(interesado) || !interesado.accesoDisponible(fecha) || !ServicioInmuebles.aprobado(inmueble)) {
+            return false;
+        }
+        if (inmueble.isPausado()) { return existente; }
+        return ServicioInmuebles.habilitadoParaVisitas(inmueble)
+                || alquileres.existsByIdInmuebleAndIdPropietarioAndIdInquilinoAndEstado(inmueble.getIdInmueble(),
+                        propietario.getIdUsuario(), interesado.getIdUsuario(), PropuestaAlquiler.ACEPTADA);
     }
 
     private static boolean puedeParticipar(Usuario cuenta) {
