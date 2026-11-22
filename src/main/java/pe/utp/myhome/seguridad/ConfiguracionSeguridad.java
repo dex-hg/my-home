@@ -43,10 +43,17 @@ public class ConfiguracionSeguridad {
         var recuperacion = rutas.matcher("/recuperar-contrasena/**");
         var formularioRecuperacion = rutas.matcher(HttpMethod.POST, "/recuperar-contrasena/**");
         var formularioFavoritos = rutas.matcher(HttpMethod.POST, "/favoritos/cambiar");
+        var formulariosBusquedas = rutas.matcher(HttpMethod.POST, "/busquedas/**");
+        var finalizarAlquiler = rutas.matcher(HttpMethod.POST, "/alquileres/finalizar");
+        var fechasAlquiler = rutas.matcher(HttpMethod.POST, "/alquileres/fechas");
+        var cargaContrato = rutas.matcher(HttpMethod.POST, ProteccionCargas.RUTA_CONTRATO);
         return http
                 .securityContext(configuracion -> configuracion.securityContextRepository(contexto))
                 .csrf(configuracion -> configuracion.requireCsrfProtectionMatcher(solicitud ->
-                                formularioRecuperacion.matches(solicitud) || formularioFavoritos.matches(solicitud) || origen.requiereToken(solicitud))
+                                formularioRecuperacion.matches(solicitud) || formularioFavoritos.matches(solicitud)
+                                        || formulariosBusquedas.matches(solicitud) || finalizarAlquiler.matches(solicitud)
+                                        || fechasAlquiler.matches(solicitud) || cargaContrato.matches(solicitud)
+                                        || origen.requiereToken(solicitud))
                         .csrfTokenRequestHandler(cargas))
                 .headers(configuracion -> configuracion.addHeaderWriter((solicitud, respuesta) -> {
                     if (recuperacion.matches(solicitud)) {
@@ -65,6 +72,7 @@ public class ConfiguracionSeguridad {
                         .requestMatchers(HttpMethod.POST, "/recuperar-contrasena", "/recuperar-contrasena/enlace",
                                 "/recuperar-contrasena/nueva").permitAll()
                         .requestMatchers(formularioFavoritos).permitAll()
+                        .requestMatchers(formulariosBusquedas).authenticated()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/inmuebles/*/fotos/*").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/inmuebles/*/fotos/*").permitAll()
@@ -76,6 +84,10 @@ public class ConfiguracionSeguridad {
                         .requestMatchers(HttpMethod.POST, "/visitas/disponibilidad/semana", "/visitas/disponibilidad/excepcion").hasRole("PROPIETARIO")
                         .requestMatchers(HttpMethod.POST, "/alquileres/proponer", "/alquileres/retirar").hasRole("PROPIETARIO")
                         .requestMatchers(HttpMethod.POST, "/alquileres/aceptar", "/alquileres/rechazar").authenticated()
+                        .requestMatchers(finalizarAlquiler, fechasAlquiler).hasRole("PROPIETARIO")
+                        .requestMatchers(cargaContrato).authenticated()
+                        .requestMatchers(HttpMethod.GET, "/alquileres/contrato").authenticated()
+                        .requestMatchers(HttpMethod.HEAD, "/alquileres/contrato").authenticated()
                         .requestMatchers("/mensajes/**").hasAnyRole("INQUILINO", "PROPIETARIO")
                         .requestMatchers(HttpMethod.POST, "/notificaciones/abrir", "/notificaciones/leer", "/notificaciones/leer-todas").authenticated()
                         .requestMatchers(HttpMethod.POST, "/visitas/agendar", "/visitas/cancelar", "/resenas/publicar").authenticated()

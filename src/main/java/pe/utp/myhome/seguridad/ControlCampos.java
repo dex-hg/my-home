@@ -47,7 +47,7 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
             entry("/cuenta/seguridad/codigo/iniciar", Set.of("accion", "actual", "nuevoCorreo")),
             entry("/cuenta/seguridad/codigo", Set.of("codigo")),
             entry("/cuenta/seguridad/codigo/reenviar", Set.of()),
-            entry("/cuenta/avisos-correo", Set.of("visitas", "anuncios", "alquileres")),
+            entry("/cuenta/avisos-correo", Set.of("visitas", "anuncios", "alquileres", "busquedas")),
             entry("/cuenta/contrasena", Set.of("actual", "nueva", "confirmacion")),
             entry("/cuenta/contacto", Set.of("telefono")),
             entry("/inmuebles/ubicacion", Set.of("idInmueble", "versionInmueble", "latitud", "longitud", "confirmarUbicacion", "direccionReferencia")),
@@ -55,10 +55,13 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
             entry("/admin/sustentos/cotejar", Set.of("idInmueble")),
             entry("/inmuebles/archivos", Set.of("idInmueble", "versionInmueble", "retirarFoto", "portadaFoto")),
             entry("/registro", Set.of("correo", "password", "dni", "rol", "regreso")),
-            entry("/alquileres/proponer", Set.of("idCita", "versionInmueble")),
+            entry("/alquileres/proponer", Set.of("idCita", "versionInmueble", "fechaInicio", "fechaFin", "condiciones")),
             entry("/alquileres/aceptar", Set.of("idPropuesta")),
             entry("/alquileres/rechazar", Set.of("idPropuesta")),
             entry("/alquileres/retirar", Set.of("idPropuesta")),
+            entry("/alquileres/finalizar", Set.of("idPropuesta")),
+            entry("/alquileres/fechas", Set.of("idPropuesta", "fechaInicio", "fechaFin")),
+            entry(ProteccionCargas.RUTA_CONTRATO, Set.of("idPropuesta")),
             entry("/mensajes/enviar", Set.of("inmueble", "conversacion", "contenido")),
             entry("/mensajes/reportar", Set.of("conversacion", "mensaje", "motivo")),
             entry("/admin/reportes-chat/resolver", Set.of("reporte", "decision")),
@@ -68,6 +71,9 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
             entry("/inmuebles/datos-ficha", conFicha("idInmueble", "versionInmueble", "areaM2", "habitaciones")),
             entry("/inmuebles/vigencia", Set.of("idInmueble", "versionInmueble", "operacion", "regreso")),
             entry("/favoritos/cambiar", Set.of("idInmueble", "guardar", "regreso")),
+            entry("/busquedas/guardar", Set.of("idBusqueda", "versionBusqueda", "nombre", "ruta", "alertas")),
+            entry("/busquedas/alertas", Set.of("idBusqueda", "alertas")),
+            entry("/busquedas/eliminar", Set.of("idBusqueda")),
             entry("/publicar", conFicha("titulo", "zonaSjl", "direccionReferencia", "precioMensualSoles", "garantiaSoles",
                     "areaM2", "habitaciones", "propietarioNombre", "tipoAcreditacion", "codigoDocumento",
                     "perfilFamiliar", "cantidadMaxHijos", "cantidadMaxMascotas", "especiePermitida",
@@ -117,10 +123,13 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
             var multipart = WebUtils.getNativeRequest(solicitud, MultipartHttpServletRequest.class);
             if (multipart != null) {
                 multipart.getMultiFileMap().forEach((nombre, archivos) -> {
-                    int maximo = !ProteccionCargas.RUTAS.contains(ruta) ? 0
+                    boolean contrato = ProteccionCargas.RUTA_CONTRATO.equals(ruta);
+                    int maximo = contrato ? ("contrato".equals(nombre) ? 1 : 0)
+                            : !ProteccionCargas.RUTAS_ANUNCIOS.contains(ruta) ? 0
                             : "sustento".equals(nombre) ? 1 : "fotos".equals(nombre) ? ArchivosPreparados.MAXIMO_FOTOS : 0;
                     if (archivos.size() > maximo) {
-                        throw ExcepcionOperacion.datosInvalidos("Adjunta como máximo un PDF y seis fotografías en los campos indicados.");
+                        throw ExcepcionOperacion.datosInvalidos(contrato ? "Adjunta un solo PDF en el campo Contrato."
+                                : "Adjunta como máximo un PDF y seis fotografías en los campos indicados.");
                     }
                 });
             }

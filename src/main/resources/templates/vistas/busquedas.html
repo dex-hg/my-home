@@ -1,0 +1,40 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'busquedas'}" class="marco pagina">
+    <header class="encabezado-pagina panel-cabecera">
+        <h1 class="titulo-editorial titulo-pagina mb-0">Búsquedas guardadas</h1>
+        <a class="btn btn-outline-primary" th:href="@{/(vista='buscar')}">Explorar viviendas</a>
+    </header>
+    <p th:if="${#lists.isEmpty(busquedasGuardadas)}" class="estado-vacio">Aplica tus filtros en el catálogo y guarda la búsqueda para repetirla.</p>
+    <p th:unless="${#lists.isEmpty(busquedasGuardadas)}">
+        Para recibir coincidencias en tu bandeja de correo, activa Búsquedas guardadas en
+        <a th:href="@{/(vista='cuenta')} + '#avisos-correo'">Avisos por correo</a>.
+    </p>
+    <ul th:unless="${#lists.isEmpty(busquedasGuardadas)}" class="list-unstyled d-grid gap-3" aria-label="Búsquedas guardadas">
+        <li th:each="busqueda : ${busquedasGuardadas}" class="superficie p-3 p-md-4">
+            <article class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div class="text-break">
+                    <h2 class="h5 mb-1" th:text="${busqueda.nombre}"></h2>
+                    <p class="mb-1 text-body-secondary" th:text="${busqueda.alertas ? 'Alertas activadas' : 'Alertas desactivadas'}"></p>
+                    <p class="mb-0" th:if="${#lists.isEmpty(busqueda.filtros)}">Todos los anuncios</p>
+                    <ul class="d-flex flex-wrap list-unstyled gap-2 mb-0" aria-label="Filtros guardados">
+                        <li th:each="filtro : ${busqueda.filtros}" class="badge text-bg-light border" th:text="${filtro.etiqueta()}"></li>
+                    </ul>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:href="${busqueda.ruta}" class="btn btn-sm btn-primary" th:aria-label="|Ver resultados de ${busqueda.nombre}|">Ver resultados</a>
+                    <a th:href="${busqueda.rutaEdicion}" class="btn btn-sm btn-outline-primary" th:aria-label="|Editar ${busqueda.nombre}|">Editar</a>
+                    <form th:action="@{/busquedas/alertas}" method="post">
+                        <input type="hidden" name="idBusqueda" th:value="${busqueda.idBusqueda}">
+                        <input type="hidden" name="alertas" th:value="${!busqueda.alertas}">
+                        <button class="btn btn-sm btn-outline-secondary" type="submit"
+                                th:text="${busqueda.alertas ? 'Desactivar alertas' : 'Activar alertas'}"
+                                th:aria-label="|${busqueda.alertas ? 'Desactivar' : 'Activar'} alertas de ${busqueda.nombre}|"></button>
+                    </form>
+                    <form th:action="@{/busquedas/eliminar}" method="post">
+                        <input type="hidden" name="idBusqueda" th:value="${busqueda.idBusqueda}">
+                        <button class="btn btn-sm btn-outline-secondary" type="submit" th:aria-label="|Eliminar ${busqueda.nombre}|">Eliminar</button>
+                    </form>
+                </div>
+            </article>
+        </li>
+    </ul>
+</div>

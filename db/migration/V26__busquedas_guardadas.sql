@@ -1,0 +1,22 @@
+CREATE TABLE busquedas_guardadas (
+    id_busqueda BIGSERIAL PRIMARY KEY,
+    id_cuenta BIGINT NOT NULL REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+    nombre VARCHAR(80) NOT NULL CHECK (length(trim(nombre)) > 0),
+    ruta VARCHAR(2400) NOT NULL,
+    alertas BOOLEAN NOT NULL DEFAULT FALSE,
+    version BIGINT NOT NULL DEFAULT 0
+);
+
+CREATE INDEX ix_myhome_busquedas_cuenta ON busquedas_guardadas(id_cuenta, id_busqueda);
+CREATE INDEX ix_myhome_busquedas_alertas ON busquedas_guardadas(id_cuenta) WHERE alertas;
+
+ALTER TABLE usuarios DROP CONSTRAINT usuarios_avisos_correo_check,
+    ADD CONSTRAINT usuarios_avisos_correo_check CHECK (avisos_correo BETWEEN 0 AND 15);
+
+ALTER TABLE notificaciones DROP CONSTRAINT ck_myhome_tipo_notificacion;
+ALTER TABLE notificaciones ADD CONSTRAINT ck_myhome_tipo_notificacion CHECK (tipo IN (
+    'PROPUESTA_RECIBIDA', 'PROPUESTA_ACEPTADA', 'PROPUESTA_RECHAZADA', 'PROPUESTA_RETIRADA',
+    'VISITA_CANCELADA_POR_ALQUILER', 'ANUNCIO_APROBADO', 'ANUNCIO_RECHAZADO', 'VISITA_RESERVADA',
+    'VISITA_CANCELADA_AL_PROPIETARIO', 'VISITA_CANCELADA_AL_VISITANTE', 'VISITA_CANCELADA_POR_RECHAZO',
+    'CUENTA_VETADA', 'VISITA_VETO_AGENDA', 'VISITA_VETO_VISITANTE', 'PROPUESTA_VETO_DUENO', 'PROPUESTA_VETO_INQUILINO',
+    'VISITA_UBICACION_CORREGIDA', 'MENSAJE_CHAT', 'REPORTE_CHAT', 'CONTRASENA_RESTABLECIDA', 'COINCIDENCIA_BUSQUEDA'));
