@@ -24,6 +24,11 @@
 - [V23, datos y costos de vivienda](migration/V23__datos_y_costos_de_vivienda.sql). Añade los datos de ficha con importes exactos y deja sin completar los campos que no existen en los anuncios heredados.
 - [V24, vigencia de anuncios](migration/V24__vigencia_de_anuncios.sql). Registra la pausa, la última confirmación de disponibilidad y sus movimientos. La pausa es independiente del estado del alquiler.
 - [V25, favoritos de inmuebles](migration/V25__favoritos_de_inmuebles.sql). Guarda una relación única por cuenta e inmueble y conserva el título que la persona conoció al guardar el favorito.
+- [V26, búsquedas guardadas](migration/V26__busquedas_guardadas.sql). Guarda filtros y preferencias para las alertas de coincidencias.
+- [V27, registro de alquileres](migration/V27__registro_de_alquileres.sql). Conserva las condiciones pactadas y registra el cierre y la reapertura.
+- [V28, contratos privados](migration/V28__contratos_privados_de_alquiler.sql). Guarda los contratos y sus versiones.
+- [V29, retiro de contraseñas en claro](migration/V29__retirar_contrasenas_en_claro.sql). Elimina la columna antigua después de comprobar que no quedan valores heredados.
+- [V30, acceso al esquema privado](migration/V30__restringir_acceso_al_esquema.sql). Aplica RLS y los permisos del backend en el esquema `myhome`.
 - [Datos ficticios para pruebas visuales](DATOS-PRUEBA.md). Carga SQL opcional con cuentas y escenarios para recorrer el sistema.
 - [Esquema original de PostgreSQL 16](legado/script_bd_myhome_postgresql16.sql). Contiene las siete definiciones de tablas recuperadas del historial. Se usa para probar la migración desde el esquema anterior y se comparte sin registros ni credenciales.
 
@@ -88,7 +93,7 @@ Usa la línea base 0 solo para bases heredadas sin historial.
 
 V1 agrega las relaciones de propiedad, visitas y reseñas sin deducir identidades a partir de nombres, DNI ni correo. Conserva las opiniones antiguas fuera de publicación cuando carecen de autor por ID. También conserva el promedio anterior en `promedio_resenas_legado` y los detalles históricos de visitas y mascotas.
 
-Si Flyway detecta correos normalizados repetidos o turnos activos duplicados, la transacción de V1 se revierte. Revisa el error y concilia los datos en la copia de ensayo. PostgreSQL puede emitir avisos informativos por las tablas o columnas que V1 encuentra al usar `IF NOT EXISTS`. Comprueba que la salida termine con la versión vigente aplicada, actualmente V25.
+Si Flyway detecta correos normalizados repetidos o turnos activos duplicados, la transacción de V1 se revierte. Revisa el error y concilia los datos en la copia de ensayo. PostgreSQL puede emitir avisos informativos por las tablas o columnas que V1 encuentra al usar `IF NOT EXISTS`. Comprueba que la salida termine con la versión vigente aplicada, actualmente V30.
 
 Al ensayar V11 → V12 sobre una copia, ejecuta [la consulta de solapamientos](auditar_solapamientos_visitas.sql). Devuelve los identificadores, horarios de Lima y el recurso compartido de cada par de visitas confirmadas que se cruzan. La columna `hay_visita_futura` permite priorizar las citas aún programadas. V12 conserva los cruces heredados y la aplicación tiene en cuenta sus horas al ofrecer nuevas reservas. Las reservas de la aplicación bloquean el inmueble y las dos cuentas antes de comprobar los intervalos. [Bloqueos por fila en PostgreSQL](https://www.postgresql.org/docs/18/explicit-locking.html#LOCKING-ROWS)
 
