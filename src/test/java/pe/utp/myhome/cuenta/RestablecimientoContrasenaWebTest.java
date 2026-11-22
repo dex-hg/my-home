@@ -184,7 +184,7 @@ class RestablecimientoContrasenaWebTest extends PruebasBackendBase {
     }
 
     @Test
-    void falloTemporalDeResendReintentaConLaMismaClaveYContenido() throws Exception {
+    void falloTemporalDeCorreoReintentaConLaMismaClaveYContenido() throws Exception {
         buzon.responder(HttpStatus.SERVICE_UNAVAILABLE);
         emitir(verificada());
         reloj.avanzar(Duration.ofSeconds(16));

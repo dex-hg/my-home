@@ -2,27 +2,48 @@ package pe.utp.myhome.correo;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeBodyPart;
+import jakarta.mail.internet.MimeMultipart;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.UUID;
+import java.util.regex.Pattern;
+import org.eclipse.angus.mail.smtp.SMTPAddressFailedException;
+import org.eclipse.angus.mail.smtp.SMTPSendFailedException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.mail.MailAuthenticationException;
+import org.springframework.mail.MailException;
+import org.springframework.mail.MailSendException;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import tools.jackson.databind.JsonNode;
 
 @Component
 public class CorreoTransaccional {
-    private static final URI API_RESEND = URI.create("https://api.resend.com/emails");
-    private final String clave;
+    private static final Logger REGISTRO = LoggerFactory.getLogger(CorreoTransaccional.class);
+    private static final Pattern CUOTA_GMAIL = Pattern.compile("^550[ -]5\\.4\\.5\\b");
+    private static final String REMITENTE_CAPTURA = "My Home <captura@example.invalid>";
     private final String remitente;
     private final URI origenAplicacion;
-    private final URI destinoEnvio;
-    private final RestClient cliente;
+    private final URI destinoCaptura;
+    private final RestClient clienteCaptura;
+    private final JavaMailSenderImpl clienteSmtp;
 
     public enum Resultado { ENVIADO, REINTENTAR, RECHAZADO }
 
@@ -41,44 +62,101 @@ public class CorreoTransaccional {
     }
 
     @Autowired
-    public CorreoTransaccional(@Value("${myhome.resend.api.key:}") String clave,
-                              @Value("${myhome.resend.remitente:}") String remitente,
-                              @Value("${myhome.correo.url-publica:}") String origenAplicacion,
-                              @Value("${myhome.correo.captura-url:}") String captura) {
-        this(clave, remitente, origenAplicacion, captura, crearCliente());
+    public CorreoTransaccional(@Value("${myhome.correo.url-publica:}") String origenAplicacion,
+                              @Value("${myhome.correo.captura-url:}") String captura,
+                              ObjectProvider<JavaMailSenderImpl> clienteSmtp) {
+        this(origenAplicacion, captura, clienteSmtp.getIfAvailable(), crearClienteCaptura());
     }
 
-    CorreoTransaccional(String clave, String remitente, String origenAplicacion, String captura, RestClient cliente) {
-        boolean capturaActiva = !captura.isBlank();
-        this.clave = capturaActiva ? "" : clave.strip();
-        this.remitente = remitente.strip();
+    CorreoTransaccional(String origenAplicacion, String captura, JavaMailSenderImpl clienteSmtp, RestClient clienteCaptura) {
         this.origenAplicacion = origenAplicacion.isBlank() ? null : origen(origenAplicacion, false);
-        this.destinoEnvio = capturaActiva ? origen(captura, true).resolve("/emails") : API_RESEND;
-        this.cliente = cliente;
+        this.destinoCaptura = captura.isBlank() ? null : origen(captura, true).resolve("/emails");
+        this.clienteCaptura = clienteCaptura;
+        this.clienteSmtp = clienteSmtp;
+        this.remitente = destinoCaptura != null ? REMITENTE_CAPTURA : remitenteSmtp(clienteSmtp);
     }
 
     public boolean disponible() {
-        return origenAplicacion != null && !remitente.isEmpty() && (!API_RESEND.equals(destinoEnvio) || !clave.isEmpty());
+        return origenAplicacion != null && (destinoCaptura != null
+                || clienteSmtp != null && !remitente.isEmpty() && StringUtils.hasText(clienteSmtp.getPassword()));
     }
 
     public String enlace(String ruta) { return origenAplicacion.resolve(ruta).toASCIIString(); }
 
     public Envio preparar(String destino, Contenido contenido, String identificador) {
-        int inicio = remitente.lastIndexOf('<');
-        String direccion = inicio >= 0 && remitente.endsWith(">")
-                ? remitente.substring(inicio + 1, remitente.length() - 1).strip() : remitente;
-        return new Envio("My Home <" + direccion + ">", destino, contenido, identificador);
+        return new Envio(remitente, destino, contenido, identificador);
     }
 
     public Envio prepararReintentoLegado(String destino, String asunto, String texto, String identificador) {
-        return new Envio(remitente, destino, new Contenido(asunto, texto, null), identificador);
+        return preparar(destino, new Contenido(asunto, texto, null), identificador);
     }
 
     public Resultado enviar(Envio envio) {
         if (!disponible()) { return Resultado.REINTENTAR; }
+        return destinoCaptura == null ? enviarPorSmtp(envio) : enviarACaptura(envio);
+    }
+
+    private Resultado enviarPorSmtp(Envio envio) {
         try {
-            return cliente.post().uri(destinoEnvio).contentType(MediaType.APPLICATION_JSON)
-                    .headers(cabeceras -> { if (!clave.isEmpty()) { cabeceras.setBearerAuth(clave); } })
+            String codificacion = StandardCharsets.UTF_8.name();
+            var mensaje = clienteSmtp.createMimeMessage();
+            var constructor = new MimeMessageHelper(mensaje, codificacion);
+            // Los avisos pendientes pueden tener guardado el remitente del proveedor anterior.
+            constructor.setFrom(remitente);
+            constructor.setTo(direccionSimple(envio.destino()));
+            constructor.setSubject(envio.contenido().asunto());
+            if (envio.contenido().html() == null) {
+                constructor.setText(envio.contenido().texto());
+            } else {
+                var texto = new MimeBodyPart();
+                texto.setText(envio.contenido().texto(), codificacion);
+                var html = new MimeBodyPart();
+                html.setText(envio.contenido().html(), codificacion, "html");
+                var formatos = new MimeMultipart("alternative");
+                formatos.addBodyPart(texto);
+                formatos.addBodyPart(html);
+                mensaje.setContent(formatos);
+            }
+            var identificador = UUID.nameUUIDFromBytes(envio.clave().getBytes(StandardCharsets.UTF_8));
+            String cuenta = clienteSmtp.getUsername();
+            mensaje.setHeader("Message-ID", "<" + identificador + cuenta.substring(cuenta.lastIndexOf('@')) + ">");
+            clienteSmtp.send(mensaje);
+            return Resultado.ENVIADO;
+        } catch (MessagingException excepcion) {
+            return Resultado.RECHAZADO;
+        } catch (MailAuthenticationException excepcion) {
+            REGISTRO.warn("Gmail rechazó la autenticación SMTP. Revisa MYHOME_CORREO_SMTP_USUARIO y MYHOME_CORREO_SMTP_CONTRASENA.");
+            return Resultado.REINTENTAR;
+        } catch (MailSendException excepcion) {
+            return resultadoSmtp(excepcion);
+        } catch (MailException excepcion) {
+            return Resultado.REINTENTAR;
+        }
+    }
+
+    private static Resultado resultadoSmtp(MailSendException excepcion) {
+        var fallos = excepcion.getMessageExceptions();
+        // Cada llamada envía un solo mensaje a un solo destinatario.
+        for (Throwable causa = fallos.length == 0 ? excepcion.getCause() : fallos[0];
+                causa != null; causa = causa.getCause()) {
+            int codigo = switch (causa) {
+                case SMTPAddressFailedException fallo -> fallo.getReturnCode();
+                case SMTPSendFailedException fallo -> fallo.getReturnCode();
+                default -> 0;
+            };
+            if (codigo >= 400) {
+                REGISTRO.debug("Gmail respondió con el código SMTP {}.", codigo);
+                String respuesta = causa.getMessage();
+                boolean cuotaAgotada = respuesta != null && CUOTA_GMAIL.matcher(respuesta).find();
+                return codigo >= 500 && !cuotaAgotada ? Resultado.RECHAZADO : Resultado.REINTENTAR;
+            }
+        }
+        return Resultado.REINTENTAR;
+    }
+
+    private Resultado enviarACaptura(Envio envio) {
+        try {
+            return clienteCaptura.post().uri(destinoCaptura).contentType(MediaType.APPLICATION_JSON)
                     .header("Idempotency-Key", envio.clave())
                     .body(new Mensaje(envio.remitente(), List.of(envio.destino()), envio.contenido().asunto(),
                             envio.contenido().texto(), envio.contenido().html()))
@@ -93,9 +171,25 @@ public class CorreoTransaccional {
                                 ? Resultado.REINTENTAR : Resultado.RECHAZADO;
                     });
         } catch (RestClientException excepcion) {
-            // El proveedor puede incluir el cuerpo o datos de la solicitud en su error.
             return Resultado.REINTENTAR;
         }
+    }
+
+    private static String remitenteSmtp(JavaMailSenderImpl clienteSmtp) {
+        if (clienteSmtp == null || !StringUtils.hasText(clienteSmtp.getUsername())) { return ""; }
+        String usuario = clienteSmtp.getUsername();
+        try {
+            return "My Home <" + direccionSimple(usuario).getAddress() + ">";
+        } catch (AddressException excepcion) {
+            throw new IllegalArgumentException("MYHOME_CORREO_SMTP_USUARIO debe ser la dirección completa de la cuenta de Gmail.");
+        }
+    }
+
+    private static InternetAddress direccionSimple(String valor) throws AddressException {
+        var direccion = new InternetAddress(valor, true);
+        direccion.validate();
+        if (direccion.isGroup() || !valor.equals(direccion.getAddress())) { throw new AddressException(); }
+        return direccion;
     }
 
     private static URI origen(String valor, boolean esCaptura) {
@@ -116,12 +210,12 @@ public class CorreoTransaccional {
         } catch (IllegalArgumentException ignorada) { }
         throw new IllegalArgumentException(esCaptura
                 ? "myhome.correo.captura-url (MYHOME_CORREO_CAPTURA_URL) debe ser un origen HTTP en 127.0.0.1, "
-                        + "como http://127.0.0.1:9011. Déjala vacía para usar Resend."
+                        + "como http://127.0.0.1:9011. Déjala vacía para usar Gmail."
                 : "myhome.correo.url-publica (MYHOME_CORREO_URL_PUBLICA) debe ser el origen HTTPS de My Home "
                         + "o una dirección HTTP local, como http://localhost:8080. Escribe solo esquema, host y puerto.");
     }
 
-    private static RestClient crearCliente() {
+    private static RestClient crearClienteCaptura() {
         var http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).followRedirects(HttpClient.Redirect.NEVER).build();
         var solicitudes = new JdkClientHttpRequestFactory(http);
         solicitudes.setReadTimeout(Duration.ofSeconds(5));

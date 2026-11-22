@@ -34,8 +34,8 @@ public class CapturaCorreoPruebas {
 
     @Bean @Primary
     CorreoTransaccional correoCapturado(BuzonPruebas buzon) {
-        return new CorreoTransaccional("", "My Home <captura@example.invalid>", "http://127.0.0.1:9010",
-                "http://127.0.0.1:9011", RestClient.builder().requestFactory((uri, metodo) -> new MockClientHttpRequest(metodo, uri) {
+        return new CorreoTransaccional("http://127.0.0.1:9010", "http://127.0.0.1:9011", null,
+                RestClient.builder().requestFactory((uri, metodo) -> new MockClientHttpRequest(metodo, uri) {
                     @Override
                     protected org.springframework.http.client.ClientHttpResponse executeInternal() {
                         assertThat(uri).isEqualTo(URI.create("http://127.0.0.1:9011/emails"));
