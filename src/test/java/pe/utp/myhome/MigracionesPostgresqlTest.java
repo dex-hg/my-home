@@ -184,13 +184,16 @@ class MigracionesPostgresqlTest {
         }
         String claves = "SELECT string_agg(clave_envio::text, ',' ORDER BY id_notificacion) FROM envios_notificacion";
         String antes = texto(conexion, claves);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(2);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(5);
         assertThat(texto(conexion, claves)).isEqualTo(antes);
         assertThat(texto(conexion, "SELECT detalle_correo FROM envios_notificacion WHERE intentos = 0"))
                 .isEqualTo(texto(conexion, "SELECT titulo FROM inmuebles WHERE id_inmueble = 201"));
         assertThat(numero(conexion, "SELECT count(*) FROM envios_notificacion WHERE estado = 'PENDIENTE' AND version_plantilla IS NULL"))
                 .isEqualTo(2);
         assertThat(numero(conexion, "SELECT count(*) FROM restablecimientos_contrasena")).isZero();
+        assertThat(numero(conexion, "SELECT count(*) FROM favoritos_inmueble")).isZero();
+        assertThat(numero(conexion, "SELECT count(*) FROM inmuebles WHERE tipo_vivienda IS NOT NULL OR pausado_en IS NOT NULL"
+                + " OR disponibilidad_confirmada_en IS NOT NULL")).isZero();
     }
 
     private void ensayarDisponibilidad(Connection conexion, Flyway migrador) throws Exception {
@@ -227,7 +230,7 @@ class MigracionesPostgresqlTest {
         }
         String consultaCitas = "SELECT md5(string_agg((to_jsonb(c) - 'id_veto')::text, '' ORDER BY id_cita)) FROM citas_visita c";
         String citasAntes = texto(conexion, consultaCitas);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(11);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(14);
         assertThat(numero(conexion, "SELECT count(*) FROM disponibilidad_visitas")).isZero();
         assertThat(numero(conexion, "SELECT count(*) FROM franjas_visita")).isZero();
         assertThat(texto(conexion, consultaCitas)).isEqualTo(citasAntes);
