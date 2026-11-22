@@ -34,16 +34,13 @@ public class ServicioPerfil {
     public void cambiarContrasena(String actual, String nueva, String confirmacion) {
         String claveNueva = Validaciones.contrasena(nueva);
         Validaciones.contrasena(actual);
-        if (!claveNueva.equals(confirmacion)) {
-            throw ExcepcionOperacion.datosInvalidos("Las contraseñas nuevas no coinciden.");
-        }
+        Validaciones.confirmarContrasena(claveNueva, confirmacion);
         var usuario = sesiones.bloquearUsuario();
         sesiones.comprobarContrasena(usuario, actual);
         if (codificador.matches(claveNueva, usuario.getContrasenaHash())) {
             throw ExcepcionOperacion.datosInvalidos("Elige una contraseña diferente de la actual.");
         }
-        usuario.setContrasenaHash(codificador.encode(claveNueva));
-        usuario.renovarAcceso();
+        usuario.actualizarContrasena(codificador.encode(claveNueva));
         usuarios.saveAndFlush(usuario);
     }
 }

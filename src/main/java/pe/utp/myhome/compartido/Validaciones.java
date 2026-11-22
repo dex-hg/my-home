@@ -32,6 +32,12 @@ public final class Validaciones {
         return valor;
     }
 
+    public static void confirmarContrasena(String contrasena, String confirmacion) {
+        if (!contrasena.equals(confirmacion)) {
+            throw ExcepcionOperacion.datosInvalidos("Las contraseñas nuevas no coinciden.");
+        }
+    }
+
     public static String opcion(String valor, Set<String> permitidas, String campo) {
         if (valor == null || !permitidas.contains(valor)) {
             throw ExcepcionOperacion.datosInvalidos("Selecciona una opción válida de " + campo + ".");

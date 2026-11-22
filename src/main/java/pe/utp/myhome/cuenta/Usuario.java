@@ -64,6 +64,10 @@ public class Usuario {
     }
     public String getContrasenaHash() { return contrasenaHash; }
     public void setContrasenaHash(String contrasenaHash) { this.contrasenaHash = contrasenaHash; }
+    void actualizarContrasena(String codificada) {
+        contrasenaHash = codificada;
+        renovarAcceso();
+    }
     public String getDni() { return dni; }
     public void setDni(String dni) { this.dni = dni; }
     public String getTelefono() { return telefono; }

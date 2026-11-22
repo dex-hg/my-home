@@ -1,12 +1,6 @@
 package pe.utp.myhome.cuenta;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.OffsetDateTime;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
@@ -22,7 +16,6 @@ import static pe.utp.myhome.cuenta.VerificacionCorreo.Finalidad.*;
 
 @Service
 public class ServicioInvitaciones {
-    private static final SecureRandom ALEATORIO = new SecureRandom();
     private final RepositorioInvitaciones invitaciones;
     private final RepositorioUsuarios usuarios;
     private final ServicioCuenta cuentas;
@@ -63,9 +56,7 @@ public class ServicioInvitaciones {
         exigirCorreoLibre(normalizado);
         OffsetDateTime ahora = OffsetDateTime.now();
         invitaciones.revocarPendientes(normalizado, ahora);
-        byte[] bytes = new byte[32];
-        ALEATORIO.nextBytes(bytes);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        String token = TokensAcceso.generar();
         var invitacion = new InvitacionAdministrativa();
         invitacion.setCorreo(normalizado);
         invitacion.setHashToken(huella(token));
@@ -184,13 +175,8 @@ public class ServicioInvitaciones {
     }
 
     private String huella(String token) {
-        if (token == null || !token.matches("[A-Za-z0-9_-]{43}")) { throw enlaceInvalido(); }
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(token.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException excepcion) {
-            throw new IllegalStateException("SHA-256 no está disponible.", excepcion);
-        }
+        if (!TokensAcceso.formatoValido(token)) { throw enlaceInvalido(); }
+        return TokensAcceso.huella(token);
     }
 
     private ExcepcionOperacion enlaceInvalido() {
