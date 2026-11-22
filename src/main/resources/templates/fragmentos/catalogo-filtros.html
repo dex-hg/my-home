@@ -13,6 +13,7 @@
         <form method="get" action="/" id="formularioFiltros" class="filtros-formulario">
             <input type="hidden" name="vista" value="buscar">
             <input type="hidden" name="modo" value="mapa" th:if="${modoMapa}">
+            <input th:if="${busquedaEnEdicion != null}" type="hidden" name="editarBusqueda" th:value="${busquedaEnEdicion.idBusqueda}">
             <div>
                 <label class="form-label" for="filtroZona">Zona</label>
                 <select name="zona" id="filtroZona" class="form-select">
@@ -57,6 +58,22 @@
                     <option value="Alquiler Temporal" th:selected="${#strings.equalsIgnoreCase(tipoOpSel, 'Alquiler Temporal')}">Alquiler temporal</option>
                 </select>
             </div>
+            <details class="filtros-adicionales" th:open="${estacionMetroSel != null}">
+                <summary>Cerca del metro</summary>
+                <div>
+                    <label class="form-label" for="filtroEstacion">Estación de la Línea 1</label>
+                    <select name="estacion" id="filtroEstacion" class="form-select">
+                        <option value="">Cualquiera</option>
+                        <option th:each="estacion : ${estacionesMetro}" th:value="${estacion.name()}"
+                                th:selected="${estacion == estacionMetroSel}" th:text="${estacion.nombre}"></option>
+                    </select>
+                    <label class="form-label" for="filtroRadio">Radio en metros</label>
+                    <input id="filtroRadio" class="form-control" name="radio" type="number" min="100" max="5000"
+                           inputmode="numeric" step="1" th:value="${radioMetroSel}" aria-describedby="ayudaRadio">
+                    <p class="form-text mb-0" id="ayudaRadio">Distancia en línea recta. Estaciones de
+                        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
+                </div>
+            </details>
             <details class="filtros-adicionales"
                      th:open="${!#strings.equalsIgnoreCase(perfilSel, 'TODOS') or hijosSel != null or mascotasSel != null}">
                 <summary>Familia y mascotas</summary>

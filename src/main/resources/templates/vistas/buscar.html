@@ -11,6 +11,29 @@
         </aside>
 
         <section class="catalogo-resultados" aria-labelledby="titulo-resultados">
+            <section th:if="${usuarioActual != null}" class="superficie p-3 mb-3" aria-label="Guardar filtros">
+                <details th:open="${busquedaEnEdicion != null}">
+                    <summary th:text="${busquedaEnEdicion == null ? 'Guardar esta búsqueda' : 'Editar búsqueda guardada'}"></summary>
+                    <form class="d-grid gap-2 mt-3" th:action="@{/busquedas/guardar}" method="post">
+                        <input type="hidden" name="ruta" th:value="${urlBusqueda}">
+                        <th:block th:if="${busquedaEnEdicion != null}">
+                            <input type="hidden" name="idBusqueda" th:value="${busquedaEnEdicion.idBusqueda}">
+                            <input type="hidden" name="versionBusqueda" th:value="${busquedaEnEdicion.version}">
+                            <p class="small text-body-secondary mb-0">Aplica los cambios en Filtros antes de actualizar la búsqueda.</p>
+                        </th:block>
+                        <label for="nombreBusqueda" class="form-label mb-0">Nombre de la búsqueda</label>
+                        <input id="nombreBusqueda" name="nombre" class="form-control" maxlength="80" required
+                               th:value="${busquedaEnEdicion?.nombre}">
+                        <label class="form-check mb-0">
+                            <input type="checkbox" name="alertas" value="true" class="form-check-input"
+                                   th:checked="${busquedaEnEdicion?.alertas}"> Avísame cuando haya coincidencias
+                        </label>
+                        <div><button type="submit" class="btn btn-primary"
+                                     th:text="${busquedaEnEdicion == null ? 'Guardar búsqueda' : 'Actualizar búsqueda'}"></button></div>
+                    </form>
+                </details>
+                <a class="small d-inline-block mt-2" th:href="@{/(vista='busquedas')}">Mis búsquedas guardadas</a>
+            </section>
             <div class="resultados-cabecera">
                 <h2 id="titulo-resultados" class="resultados-cantidad">
                     <span th:text="${totalFiltrados == 1 ? '1 inmueble' : totalFiltrados + ' inmuebles'}"></span>
@@ -57,7 +80,9 @@
                         <p th:if="${!#lists.isEmpty(inmueblesMapa)}" th:text="|${#lists.size(inmueblesMapa)} de ${totalFiltrados} inmuebles con ubicación confirmada y anuncio aprobado. Acerca el mapa para separar puntos cercanos.|"></p>
                         <p th:if="${#lists.isEmpty(inmueblesMapa)}">Estos resultados todavía no tienen ubicaciones confirmadas y aprobadas para el mapa. Puedes consultar sus fichas en la lista.</p>
                     </header>
-                    <div th:unless="${#lists.isEmpty(inmueblesMapa)}" id="mapaSjl" th:attr="data-busqueda=${urlBusqueda},data-baldosas-url=${urlBaldosasMapas}" aria-label="Mapa de ubicaciones confirmadas de inmuebles"></div>
+                    <div th:unless="${#lists.isEmpty(inmueblesMapa)}" id="mapaSjl"
+                         th:attr="data-busqueda=${urlBusqueda},data-baldosas-url=${urlBaldosasMapas},data-estacion=${estacionMetroSel?.nombre}"
+                         aria-label="Mapa de ubicaciones confirmadas de inmuebles"></div>
                     <p class="mapa-aviso" id="avisoMapa" role="status" hidden>El mapa base no está disponible. Puedes usar los marcadores o consultar la lista.</p>
                     <script th:unless="${#lists.isEmpty(inmueblesMapa)}" id="datosMapa" type="application/json" th:inline="javascript">/*[[${inmueblesMapa}]]*/ []</script>
                     <noscript><p class="mapa-aviso">Para usar el mapa, activa JavaScript. La lista de inmuebles sigue disponible.</p></noscript>

@@ -26,6 +26,8 @@
             <span th:text="|${inm.zonaSjl}, SJL|"></span>
         </p>
         <p th:unless="${inm.ubicacionPublica}" class="estado-ubicacion" th:text="${inm.estadoUbicacion}"></p>
+        <p th:if="${inm.distanciaEstacionMetros != null}" class="estado-ubicacion"
+           th:text="|${inm.distanciaEstacionMetros} m en línea recta a ${estacionMetroSel.nombre}|"></p>
         <ul class="tarjeta-caracteristicas list-unstyled">
             <li th:text="${inm.tipoViviendaVisible == 'Por confirmar' ? 'Tipo por confirmar' : inm.tipoViviendaVisible}"></li>
             <li>

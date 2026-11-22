@@ -1,4 +1,4 @@
-function contenidoMarcador(inmuebles, busqueda) {
+function contenidoMarcador(inmuebles, busqueda, estacion) {
     const contenido = document.createElement('section');
     const titulo = document.createElement('h4');
     titulo.className = 'h6 fw-bold';
@@ -18,6 +18,12 @@ function contenidoMarcador(inmuebles, busqueda) {
         precio.className = 'd-block text-body-secondary';
         precio.textContent = 'Renta de S/ ' + formato.format(inmueble.precioMensualSoles) + ' al mes';
         fila.append(enlace, precio);
+        if (estacion && Number.isInteger(inmueble.distanciaEstacionMetros)) {
+            const distancia = document.createElement('span');
+            distancia.className = 'd-block text-body-secondary';
+            distancia.textContent = inmueble.distanciaEstacionMetros + ' m en línea recta a ' + estacion;
+            fila.append(distancia);
+        }
         lista.append(fila);
     }
     contenido.append(titulo, lista);
@@ -58,7 +64,8 @@ async function prepararMapaCatalogo() {
             const icono = L.divIcon({ className: 'mapa-marcador' + (agrupado ? ' mapa-agrupado' : ''),
                 html: agrupado ? String(grupo.length) : '<span aria-hidden="true">●</span>', iconSize: [36, 36] });
             const marcador = L.marker([latitud, longitud], { icon: icono, title: etiqueta })
-                .addTo(marcadores).bindPopup(contenidoMarcador(grupo, contenedor.dataset.busqueda), { maxHeight: 240 });
+                .addTo(marcadores)
+                .bindPopup(contenidoMarcador(grupo, contenedor.dataset.busqueda, contenedor.dataset.estacion), { maxHeight: 240 });
             marcador.getElement()?.setAttribute('aria-label', etiqueta);
         }
     }

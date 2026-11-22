@@ -13,11 +13,18 @@ public final class DatosInmuebleVista {
     private static final ZoneId LIMA = ZoneId.of("America/Lima");
     private final Inmueble inmueble;
     private final CostosAlquiler costos;
+    private final Long distanciaEstacionMetros;
 
     public DatosInmuebleVista(Inmueble inmueble) {
+        this(inmueble, null);
+    }
+
+    public DatosInmuebleVista(Inmueble inmueble, Double distanciaEstacion) {
         this.inmueble = inmueble;
         costos = CostosAlquiler.de(inmueble);
+        distanciaEstacionMetros = distanciaEstacion == null ? null : Math.round(distanciaEstacion);
     }
+    public Long getDistanciaEstacionMetros() { return distanciaEstacionMetros; }
     public Long getIdInmueble() { return inmueble.getIdInmueble(); }
     public String getTitulo() { return inmueble.getTitulo(); }
     public String getZonaSjl() { return inmueble.getZonaSjl(); }
@@ -35,7 +42,10 @@ public final class DatosInmuebleVista {
     }
     @JsonIgnore public boolean isUbicacionConfirmada() { return inmueble.isUbicacionConfirmada(); }
     @JsonIgnore public boolean isUbicacionPublica() {
-        return inmueble.isUbicacionConfirmada() && isVisitable()
+        return ubicacionPublica(inmueble);
+    }
+    public static boolean ubicacionPublica(Inmueble inmueble) {
+        return inmueble.isUbicacionConfirmada() && ServicioInmuebles.habilitadoParaVisitas(inmueble)
                 && inmueble.getLatitud() != null && inmueble.getLongitud() != null
                 && Double.isFinite(inmueble.getLatitud()) && Double.isFinite(inmueble.getLongitud())
                 && Math.abs(inmueble.getLatitud()) <= 90 && Math.abs(inmueble.getLongitud()) <= 180;
