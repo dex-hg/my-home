@@ -1,6 +1,6 @@
 # Variables de entorno de My Home
 
-Para arrancar My Home necesitas JDK 21 y acceso a PostgreSQL 18. Para crear usuarios también necesitas un token de APIs Perú. Resend habilita el envío de correo y Gemini puede asistir a la Mesa de Validación.
+Para arrancar My Home necesitas JDK 21 y acceso a PostgreSQL 18. Para crear usuarios también necesitas un token de APIs Perú. Gmail habilita el envío de correo y Gemini puede asistir a la Mesa de Validación.
 
 ## Preparar la carpeta `config/`
 
@@ -80,56 +80,58 @@ Cuando Spring confirme el arranque, abre My Home en el puerto configurado. Reini
 
 ## Configurar el correo
 
-Si aún estás instalando el proyecto, puedes arrancar con el bloque de correo vacío. Para activar el correo, aplica uno de los ejemplos en `config/application-local.properties` y reinicia My Home. Si prefieres usar variables de entorno, conserva las referencias de la plantilla y define sus valores en la terminal de arranque.
+Puedes arrancar My Home con las credenciales de correo vacías. Para activar el envío, configura las variables del entorno donde arranca el backend o las propiedades equivalentes en tu archivo privado `config/application-local.properties`.
 
-### Enviar por Resend desde tu equipo
+### Enviar por Gmail desde tu equipo
 
-En **Domains** de Resend, añade un dominio o subdominio propio y publica los registros DNS indicados hasta que quede verificado. En **API Keys**, crea una clave con permiso **Sending access** para ese dominio y guarda el valor al crearlo. [Verificación del dominio](https://resend.com/docs/dashboard/domains/introduction) · [Panel de claves](https://resend.com/api-keys) · [Permisos de envío](https://resend.com/changelog/new-api-key-permissions)
+Usa la dirección completa de Gmail y su contraseña de aplicación de 16 caracteres sin espacios. My Home se conecta a `smtp.gmail.com:587` con STARTTLS obligatorio y usa la cuenta autenticada como remitente con el nombre «My Home». [Configuración SMTP de Gmail](https://support.google.com/mail/answer/7104828?hl=es) · [Contraseñas de aplicación de Google](https://support.google.com/accounts/answer/185833?hl=es)
 
-Completa el bloque de correo de tu archivo privado. Usa tu clave de Resend y una dirección del dominio verificado. Los mensajes nuevos muestran «My Home» como nombre del remitente. Para probar códigos de confirmación o verificación en dos pasos, completa además la [clave Base64](#generar-la-clave-de-los-códigos).
+En PowerShell, escribe lo siguiente en la misma terminal desde la que iniciarás My Home. El aviso de contraseña oculta lo que escribes.
 
-```properties
-myhome.resend.api.key=PEGA_TU_CLAVE_DE_RESEND
-myhome.resend.remitente=avisos@correo.example.invalid
-myhome.correo.url-publica=http://127.0.0.1:8080
-myhome.correo.clave-codigos=
-myhome.correo.captura-url=
-myhome.correo.soporte=
+```powershell
+$env:MYHOME_CORREO_SMTP_USUARIO = 'myhomeavisos@gmail.com'
+$env:MYHOME_CORREO_SMTP_CONTRASENA = [System.Net.NetworkCredential]::new(
+    '', (Read-Host 'Contraseña de aplicación de Gmail sin espacios' -AsSecureString)
+).Password
+$env:MYHOME_CORREO_URL_PUBLICA = 'http://127.0.0.1:8080'
+.\mvnw.cmd -Pdesarrollo spring-boot:run
 ```
 
-La aplicación usa `myhome.correo.url-publica` para construir los enlaces de los avisos. En local, pon el origen que abres en tu navegador. Puedes usar `http://127.0.0.1:8080` o `http://localhost:8080` y ajustar el puerto si lo cambiaste. Los enlaces locales se abren desde el mismo equipo donde corre My Home. Si otras personas necesitan abrirlos, configura el origen HTTPS del despliegue, como `https://myhome.example.invalid`.
+Deja vacía `MYHOME_CORREO_CAPTURA_URL` y su propiedad equivalente si figura en tu archivo privado. Si migras desde Resend, elimina `MYHOME_RESEND_API_KEY` y `MYHOME_RESEND_REMITENTE` o sus propiedades anteriores. Conserva `MYHOME_CORREO_CLAVE_CODIGOS` si ya la usas para confirmar buzones y verificar el acceso en dos pasos.
+
+La aplicación usa `myhome.correo.url-publica` para construir los enlaces. Si ya tiene un valor fijo en tu archivo privado, actualízalo ahí cuando cambie el origen. Para que otras personas puedan abrir los enlaces, usa el origen HTTPS del despliegue.
 
 ### Capturar correos durante las pruebas
 
 Arranca un receptor HTTP local que lea el cuerpo JSON de `POST /emails`, incluido el envío por bloques (`Transfer-Encoding: chunked`). Debe responder con estado 2xx y un JSON como `{"id":"envio-local"}`. Este ejemplo supone que My Home corre en el puerto `8080` y el receptor en el `9011`. Completa la clave Base64 si vas a probar confirmación de buzón o verificación en dos pasos.
 
 ```properties
-myhome.resend.api.key=
-myhome.resend.remitente=avisos@correo.example.invalid
 myhome.correo.url-publica=http://127.0.0.1:8080
 myhome.correo.clave-codigos=
 myhome.correo.captura-url=http://127.0.0.1:9011
 myhome.correo.soporte=soporte@example.invalid
 ```
 
-Con la captura activa, My Home entrega los mensajes al receptor local sin la clave de Resend. Usa cuentas y direcciones ficticias para revisar `html` y `text`. Si un aviso ya tenía intentos al aplicar V21, conserva el formato de texto anterior y su clave de envío. Mantén el origen público y el valor del remitente durante la actualización hasta que terminen esos reintentos.
+Con la captura activa, My Home usa `My Home <captura@example.invalid>` para los mensajes nuevos y los entrega al receptor local. Usa destinatarios ficticios para revisar `html` y `text`.
+
+Los avisos pendientes conservan el contenido preparado. Al salir por Gmail, se emiten desde la cuenta SMTP configurada. Cada reintento SMTP conserva el mismo `Message-ID`. Si se pierde la confirmación después de que Gmail aceptó el mensaje, el reintento puede generar un duplicado.
 
 ### Variables de correo
 
 | Variable | Propiedad | Valor que debes usar |
 | --- | --- | --- |
-| `MYHOME_RESEND_API_KEY` | `myhome.resend.api.key` | Clave privada creada en Resend para el envío real. |
-| `MYHOME_RESEND_REMITENTE` | `myhome.resend.remitente` | Dirección de tu dominio verificado. En una captura local puedes usar una dirección ficticia, como `avisos@correo.example.invalid`. |
+| `MYHOME_CORREO_SMTP_USUARIO` | `spring.mail.username` | Dirección completa de la cuenta que envía, `myhomeavisos@gmail.com`. |
+| `MYHOME_CORREO_SMTP_CONTRASENA` | `spring.mail.password` | Contraseña de aplicación de Gmail sin espacios. |
 | `MYHOME_CORREO_URL_PUBLICA` | `myhome.correo.url-publica` | Origen de My Home para los enlaces. Usa HTTPS o HTTP en `127.0.0.1` o `localhost`. Escribe solo esquema, host y puerto si corresponde. |
 | `MYHOME_CORREO_CLAVE_CODIGOS` | `myhome.correo.clave-codigos` | Secreto propio de al menos 32 bytes aleatorios en Base64. Se requiere para confirmar el correo y verificar el acceso en dos pasos. Para enviar solo avisos, déjalo vacío. |
-| `MYHOME_CORREO_CAPTURA_URL` | `myhome.correo.captura-url` | Origen HTTP del receptor de pruebas en `127.0.0.1`. My Home añade la ruta `/emails`. Para enviar por Resend, déjalo vacío. |
+| `MYHOME_CORREO_CAPTURA_URL` | `myhome.correo.captura-url` | Origen HTTP del receptor de pruebas en `127.0.0.1`. My Home añade la ruta `/emails`. Déjalo vacío para Gmail. |
 | `MYHOME_CORREO_SOPORTE` | `myhome.correo.soporte` | Dirección de soporte del equipo. Se muestra al solicitar recuperación y se usa en los avisos de veto y de contraseña cambiada. |
 | `MYHOME_CORREO_INTERVALOAVISOS` | `myhome.correo.intervalo-avisos` | Frecuencia del procesamiento de avisos. Predeterminado `PT15S` (15 segundos). |
 | `MYHOME_BUSQUEDAS_INTERVALO` | `myhome.busquedas.intervalo` | Frecuencia de revisión de coincidencias para grupos de hasta 50 cuentas con alertas activas. Predeterminado `PT1M` (un minuto). |
 
 ### Preparar la recuperación para el piloto
 
-Usa `MYHOME_CORREO_URL_PUBLICA` y `MYHOME_ORIGEN_PUBLICO` con el origen HTTPS del despliegue y activa la cookie segura con `MYHOME_HTTPS=true`. Configura el contacto de soporte y desactiva **Click Tracking** para el dominio transaccional de Resend. Verifica el remitente, ambos formatos y los enlaces con un buzón controlado por el equipo. [Seguimiento de enlaces en Resend](https://resend.com/docs/dashboard/domains/tracking)
+Usa `MYHOME_CORREO_URL_PUBLICA` y `MYHOME_ORIGEN_PUBLICO` con el origen HTTPS del despliegue y activa la cookie segura con `MYHOME_HTTPS=true`. Configura el contacto de soporte y verifica el remitente, ambos formatos y los enlaces con un buzón controlado por el equipo.
 
 El enlace lleva el código en un fragmento de la URL. El navegador lo envía en el cuerpo de un formulario para obtener una sesión limitada. Si mantienes registros de acceso en un proxy, guarda el método, la ruta y el estado. Excluye las cadenas de consulta, las cookies y los cuerpos de solicitudes y respuestas del recorrido `/recuperar-contrasena`. Mantén `spring.mvc.log-request-details=false` y evita activar trazas de cuerpos en el transporte de correo o en el proxy.
 
@@ -157,9 +159,10 @@ try {
 | Lo que indica el error | Qué revisar |
 | --- | --- |
 | `MYHOME_CORREO_URL_PUBLICA` | Copia el origen con el que abres My Home. Por ejemplo, `http://127.0.0.1:8080`. Quita rutas, parámetros y comillas. |
-| `MYHOME_CORREO_CAPTURA_URL` | Déjala vacía para usar Resend. Para captura, usa `http://127.0.0.1` con el puerto del receptor. |
+| `MYHOME_CORREO_CAPTURA_URL` | Déjala vacía para Gmail. Para captura, usa `http://127.0.0.1` con el puerto del receptor. |
 | `MYHOME_CORREO_CLAVE_CODIGOS` | Genera el secreto con el comando anterior y pega el Base64 completo, sin comillas. |
-| La aplicación arranca y el correo no llega | Revisa el modo elegido, el remitente y el origen de My Home. Para Resend, comprueba el permiso de la clave, el dominio del remitente y el resultado de la solicitud en el panel. [Registros de Resend](https://resend.com/logs) |
+| Gmail rechazó la autenticación SMTP | Comprueba la dirección completa y que la contraseña de aplicación siga activa y esté escrita sin espacios. [Ayuda de Google](https://support.google.com/accounts/answer/185833?hl=es) |
+| La aplicación arranca y el correo no llega | Confirma que el entorno pueda conectarse a `smtp.gmail.com:587` y revisa los límites de envío de tu cuenta. [Límites de Gmail](https://support.google.com/mail/answer/22839?hl=es) |
 
 ## Gemini para la revisión de anuncios
 
