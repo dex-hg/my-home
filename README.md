@@ -142,11 +142,11 @@ Desde la hora de inicio de una visita confirmada con fecha registrada, el propie
 
 El historial conserva las citas canceladas y los horarios heredados sin fecha. Si la administración rechaza un inmueble, las citas futuras pasan al historial con el motivo de cancelación. La cancelación conserva quién la realizó y cuándo.
 
-Los formularios de recuperación y favoritos requieren un token CSRF válido de Spring Security. Las demás solicitudes de modificación también pueden comprobar el origen exacto mediante Origin o Referer. Origen ausente, nulo, diferente o metadatos de otro sitio no habilitan la excepción por mismo origen. Los clientes programáticos pueden obtener un token en `GET /sesion/csrf`, conservar su cookie y enviar la cabecera indicada. El criterio de origen sigue la [guía de OWASP sobre CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#using-standard-headers-to-verify-origin).
+Los formularios de recuperación, favoritos y búsquedas guardadas requieren un token CSRF válido de Spring Security. También lo requieren las operaciones para finalizar el alquiler, completar sus fechas y adjuntar el contrato. Las demás solicitudes de modificación también pueden comprobar el origen exacto mediante Origin o Referer. Origen ausente, nulo, diferente o metadatos de otro sitio no habilitan la excepción por mismo origen. Los clientes programáticos pueden obtener un token en `GET /sesion/csrf`, conservar su cookie y enviar la cabecera indicada. El criterio de origen sigue la [guía de OWASP sobre CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#using-standard-headers-to-verify-origin).
 
 El enlace GET de cierre de sesión se conserva transitoriamente para mantener el HTML intacto: también exige origen interno comprobado o token. No acepta un cierre desde un sitio externo. Cuando se autorice trabajar en la interfaz, debe sustituirse por un formulario POST con token. La aplicación no confía automáticamente en cabeceras Forwarded de un proxy.
 
-## Fichas, favoritos y vigencia
+## Catálogo
 
 La lista, el mapa y las fichas muestran anuncios aprobados y disponibles de propietarios activos sin veto vigente. Los filtros de modalidad y tipo de vivienda se pueden combinar. El precio máximo de la búsqueda se aplica a la renta mensual.
 
@@ -155,6 +155,14 @@ El costo mensual fijo suma renta, mantenimiento y servicios cobrados como cargo 
 Desde **Mis publicaciones → Editar ficha** se pueden completar los datos de anuncios anteriores. Los cambios de tipo, área o cantidad de habitaciones pasan por la Mesa. Para departamentos y casas, el formulario acepta desde 20 m². Para estudios acepta desde 12 m² y para cuartos desde 5 m². Al publicar un cuarto, el propietario declara cómo se usa el baño y qué espacios se comparten.
 
 Desde la tarjeta o la ficha puedes guardar un anuncio y verlo en **Panel → Favoritos**. Si el anuncio sale del catálogo, se conserva el título conocido y se muestra su estado. La opción de quitarlo sigue disponible.
+
+Desde **Favoritos → Comparar anuncios**, selecciona hasta tres viviendas. La tabla comparte los cálculos de la ficha y muestra cuándo falta confirmar un dato. Si una vivienda seleccionada sale del catálogo, la tabla conserva el título guardado y oculta los detalles del anuncio.
+
+Desde **Buscar → Guardar esta búsqueda**, ponle un nombre a los filtros aplicados. En **Mis búsquedas guardadas** puedes consultar los mismos resultados, editar los filtros y activar o desactivar alertas. El proceso revisa las ofertas públicas y agrupa las coincidencias en un aviso por anuncio y cuenta. Para recibir avisos nuevos por correo, confirma tu dirección y activa **Búsquedas guardadas** en **Mi cuenta → Avisos por correo**. Antes de cada intento de entrega se comprueban la publicación, los filtros activos y las preferencias de la cuenta.
+
+En **Filtros → Cerca del metro**, elige una estación de la Línea 1 y un radio de 100 a 5 000 metros. Se muestran las mismas viviendas en la lista y el mapa, con la distancia en línea recta entre el punto confirmado del anuncio y el de la estación.
+
+My Home usa ocho nodos de estación de OpenStreetMap en WGS84. Los puntos corresponden a Bayóvar (5302585870), Santa Rosa (5307198412), San Martín (2833979885), San Carlos (2833979844), Los Postes (5302565074), Los Jardines (5047084994), Pirámide del Sol (5302565067) y Caja de Agua (5302564903). Se contrastaron los nombres y el orden con la guía de Ositrán. [Nodos y recorrido de OpenStreetMap](https://wiki.openstreetmap.org/wiki/ES:Metro_de_Lima#Estaciones) · [Guía de Ositrán](https://www.ositran.gob.pe/anterior/wp-content/uploads/2024/09/guia-usuarios-linea-1.pdf)
 
 El propietario puede pausar, confirmar o reactivar un anuncio desde el panel o desde **Mis publicaciones**. La pausa suspende las reservas y conversaciones nuevas. Las citas, conversaciones y propuestas existentes se conservan. Una propuesta emitida se puede aceptar mientras el anuncio siga aprobado y el titular, la cuenta visitante y la cita cumplan las condiciones del alquiler. El panel pide confirmar tras 30 días y el historial registra las confirmaciones del propietario. El aviso de vigencia es informativo.
 
@@ -181,6 +189,14 @@ Define la clave en el archivo local con `myhome.gemini.api.key` o con `MYHOME_GE
 Para probar la API de Google con una base y archivos ficticios, configura `myhome.gemini.modo=asistido` y deja `myhome.gemini.captura-url=` vacío. Una clave escrita directamente en `myhome.gemini.api.key` basta. Reinicia la aplicación desde la raíz del repositorio para cargar los cambios.
 
 Para ensayar el contrato HTTP, `myhome.gemini.captura-url` permite indicar un servidor en `127.0.0.1` que reciba `POST /v1beta/interactions`. Al definirla, My Home dirige las solicitudes a la captura local y omite la clave de Google. Antes de procesar datos reales, comprueba la facturación activa y las condiciones de tratamiento. Usa el modo asistido para comparar las clasificaciones con decisiones humanas y medir falsos rechazos y omisiones antes de activar el modo automático. [Condiciones de Gemini API](https://aistudio.google.com/docs/terms)
+
+## Registro del alquiler
+
+Desde **Agenda de visitas**, el propietario propone la renta y la garantía de la publicación junto con la fecha de inicio, la fecha de término y las condiciones del alquiler. El inquilino revisa la propuesta en **Mis visitas**. Al aceptarla, ambas cuentas pueden abrir **Ver registro del alquiler**. Las propuestas aceptadas antes de V27 conservan el historial y muestran las fechas como pendientes. El propietario puede registrar las fechas ya acordadas y el sistema guarda cuándo lo hizo.
+
+Las dos cuentas vinculadas pueden adjuntar hasta cinco versiones del contrato firmado y descargar sus archivos con nombre, autor y fecha de carga. Cada PDF admite hasta 3 MB y 12 páginas, sin contraseña. El sistema no crea otra versión si recibe el mismo archivo.
+
+Cuando termine el acuerdo, el propietario debe seleccionar **Finalizar alquiler** en el registro. El anuncio queda en pausa. Desde **Mis publicaciones** puede reactivarlo si conserva la aprobación y su cuenta está habilitada. Los cambios de ficha, ubicación o sustento que requieren validación pasan por el mismo proceso de revisión de la Mesa. El historial conserva el cierre, la primera reapertura y los PDF de cada alquiler.
 
 ## Operaciones administrativas
 

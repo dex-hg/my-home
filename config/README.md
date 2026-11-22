@@ -125,6 +125,7 @@ Con la captura activa, My Home entrega los mensajes al receptor local sin la cla
 | `MYHOME_CORREO_CAPTURA_URL` | `myhome.correo.captura-url` | Origen HTTP del receptor de pruebas en `127.0.0.1`. My Home añade la ruta `/emails`. Para enviar por Resend, déjalo vacío. |
 | `MYHOME_CORREO_SOPORTE` | `myhome.correo.soporte` | Dirección de soporte del equipo. Se muestra al solicitar recuperación y se usa en los avisos de veto y de contraseña cambiada. |
 | `MYHOME_CORREO_INTERVALOAVISOS` | `myhome.correo.intervalo-avisos` | Frecuencia del procesamiento de avisos. Predeterminado `PT15S` (15 segundos). |
+| `MYHOME_BUSQUEDAS_INTERVALO` | `myhome.busquedas.intervalo` | Frecuencia de revisión de coincidencias para grupos de hasta 50 cuentas con alertas activas. Predeterminado `PT1M` (un minuto). |
 
 ### Preparar la recuperación para el piloto
 
