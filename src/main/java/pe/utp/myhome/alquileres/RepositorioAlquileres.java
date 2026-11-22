@@ -9,15 +9,13 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface RepositorioAlquileres extends JpaRepository<PropuestaAlquiler, Long> {
-    boolean existsByIdInmuebleAndIdPropietarioAndIdInquilinoAndEstado(
-            Long inmueble, Long propietario, Long inquilino, String estado);
-
     @Query("select p.idInmueble from PropuestaAlquiler p where p.idPropuesta = :propuesta")
     Optional<Long> buscarIdInmueble(@Param("propuesta") Long propuesta);
 
     @Query("""
             select p from PropuestaAlquiler p where p.idInmueble = :inmueble
-              and p.estado in ('PENDIENTE', 'ACEPTADA')
+              and (p.estado = 'PENDIENTE' or exists (
+                  select 1 from Alquiler a where a.propuesta = p and a.estado = 'ACTIVO'))
             """)
     Optional<PropuestaAlquiler> buscarVigente(@Param("inmueble") Long inmueble);
 

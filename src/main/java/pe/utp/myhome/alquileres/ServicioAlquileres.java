@@ -30,20 +30,23 @@ public class ServicioAlquileres {
     private final ServicioSesion sesiones;
     private final ServicioVisitas visitas;
     private final ServicioNotificaciones notificaciones;
+    private final RepositorioRegistrosAlquiler registros;
 
     public ServicioAlquileres(RepositorioAlquileres propuestas, RepositorioInmuebles inmuebles,
                              RepositorioCitas citas,
-                             ServicioSesion sesiones, ServicioVisitas visitas, ServicioNotificaciones notificaciones) {
+                             ServicioSesion sesiones, ServicioVisitas visitas, ServicioNotificaciones notificaciones,
+                             RepositorioRegistrosAlquiler registros) {
         this.propuestas = propuestas;
         this.inmuebles = inmuebles;
         this.citas = citas;
         this.sesiones = sesiones;
         this.visitas = visitas;
         this.notificaciones = notificaciones;
+        this.registros = registros;
     }
 
     @Transactional
-    public PropuestaAlquiler proponer(Long idCita, Long versionInmueble) {
+    public PropuestaAlquiler proponer(Long idCita, Long versionInmueble, CondicionesAlquiler acuerdo) {
         Usuario propietario = sesiones.exigirRol("PROPIETARIO");
         Validaciones.identificador(idCita);
         if (versionInmueble == null || versionInmueble < 0) {
@@ -65,7 +68,9 @@ public class ServicioAlquileres {
         var vigente = propuestas.buscarVigente(idInmueble);
         if (vigente.isPresent()) {
             PropuestaAlquiler anterior = vigente.get();
-            if (anterior.isPendiente() && idCita.equals(anterior.getIdCita())) { return anterior; }
+            if (anterior.isPendiente() && idCita.equals(anterior.getIdCita()) && acuerdo != null
+                    && acuerdo.inicio().equals(anterior.getFechaInicio()) && acuerdo.fin().equals(anterior.getFechaFin())
+                    && acuerdo.detalle().equals(anterior.getCondiciones())) { return anterior; }
             throw ExcepcionOperacion.conflicto("Este inmueble ya tiene una propuesta pendiente. Retírala antes de enviar otra.");
         }
         if (!Objects.equals(versionInmueble, inmueble.getVersion())) {
@@ -74,15 +79,18 @@ public class ServicioAlquileres {
         if (!cita.permiteProponer(ahora)) {
             throw ExcepcionOperacion.conflicto("Puedes enviar la propuesta desde el inicio de una visita con fecha registrada.");
         }
+        if (acuerdo == null || acuerdo.inicio().isBefore(ahora.toLocalDate())) {
+            throw ExcepcionOperacion.datosInvalidos("El inicio del alquiler debe ser hoy o una fecha posterior.");
+        }
         if (inmueble.getPrecioMensualSoles() == null || inmueble.getPrecioMensualSoles().signum() <= 0
                 || inmueble.getGarantiaSoles() == null || inmueble.getGarantiaSoles().signum() < 0) {
             throw ExcepcionOperacion.conflicto("El anuncio debe tener un precio y una garantía válidos antes de proponer el alquiler.");
         }
         PropuestaAlquiler propuesta = propuestas.saveAndFlush(
-                new PropuestaAlquiler(inmueble, idCita, propietario, inquilino, ahora));
+                new PropuestaAlquiler(inmueble, idCita, propietario, inquilino, ahora, acuerdo));
         notificaciones.registrar(inquilino.getIdUsuario(), TipoNotificacion.PROPUESTA_RECIBIDA, propuesta.getIdPropuesta(),
                 propietario.getNombreCompleto() + " te ha propuesto el alquiler de " + propuesta.getTituloInmueble()
-                        + ". Revisa los importes y responde.");
+                        + ". Revisa los importes, las fechas y las condiciones antes de responder.");
         return propuesta;
     }
 
@@ -103,14 +111,19 @@ public class ServicioAlquileres {
         }
         Usuario propietario = cuentas.segunda();
         var ahora = CalendarioVisitas.ahora();
+        if (propuesta.getFechaFin() != null && propuesta.getFechaFin().isBefore(ahora.toLocalDate())) {
+            throw ExcepcionOperacion.conflicto("El plazo de alquiler propuesto ya pasó. Solicita una propuesta con nuevas fechas.");
+        }
         exigirCuentaActiva(propietario, ahora);
         if (!"PROPIETARIO".equals(propietario.getRol())) { throw ExcepcionOperacion.prohibido(); }
         CitaVisita cita = exigirCitaElegible(propuesta.getIdCita(), inmueble);
         if (!propuesta.getIdInquilino().equals(cita.getIdInquilino())) { throw ExcepcionOperacion.prohibido(); }
         propuesta.resolver(PropuestaAlquiler.ACEPTADA, ahora);
         inmueble.marcarAlquilado();
+        // El registro referencia la propuesta ya aceptada dentro de esta transacción.
+        propuestas.flush();
+        registros.save(new Alquiler(propuesta, ahora));
         visitas.cancelarPorAlquiler(inmueble.getIdInmueble(), propuesta.getIdCita(), inquilino.getIdUsuario());
-        propuestas.saveAndFlush(propuesta);
         notificaciones.atenderPropuesta(idPropuesta);
         notificaciones.registrar(propuesta.getIdPropietario(), TipoNotificacion.PROPUESTA_ACEPTADA, idPropuesta,
                 propuesta.getNombreInquilino() + " confirmó el alquiler de " + propuesta.getTituloInmueble() + ".");

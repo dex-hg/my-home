@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -52,13 +53,18 @@ public class PropuestaAlquiler {
     @Column(nullable = false)
     private OffsetDateTime fechaPropuesta;
     private OffsetDateTime fechaRespuesta;
+    private LocalDate fechaInicio;
+    private LocalDate fechaFin;
+    @Column(length = 1000)
+    private String condiciones;
     private Long idVeto;
     @Version
     private Long version;
 
     protected PropuestaAlquiler() { }
 
-    PropuestaAlquiler(Inmueble inmueble, Long idCita, Usuario propietario, Usuario inquilino, OffsetDateTime fecha) {
+    PropuestaAlquiler(Inmueble inmueble, Long idCita, Usuario propietario, Usuario inquilino, OffsetDateTime fecha,
+                      CondicionesAlquiler acuerdo) {
         this.idInmueble = inmueble.getIdInmueble();
         this.idCita = idCita;
         idPropietario = propietario.getIdUsuario();
@@ -69,6 +75,9 @@ public class PropuestaAlquiler {
         precioMensualSoles = inmueble.getPrecioMensualSoles();
         garantiaSoles = inmueble.getGarantiaSoles();
         fechaPropuesta = fecha;
+        fechaInicio = acuerdo.inicio();
+        fechaFin = acuerdo.fin();
+        condiciones = acuerdo.detalle();
     }
 
     void resolver(String nuevoEstado, OffsetDateTime fecha) {
@@ -94,6 +103,11 @@ public class PropuestaAlquiler {
     public String getEstado() { return estado; }
     public OffsetDateTime getFechaPropuesta() { return fechaPropuesta; }
     public OffsetDateTime getFechaRespuesta() { return fechaRespuesta; }
+    public LocalDate getFechaInicio() { return fechaInicio; }
+    public LocalDate getFechaFin() { return fechaFin; }
+    public String getInicioVisible() { return CondicionesAlquiler.formatearDia(fechaInicio); }
+    public String getFinVisible() { return CondicionesAlquiler.formatearDia(fechaFin); }
+    public String getCondiciones() { return condiciones; }
     public boolean isPendiente() { return PENDIENTE.equals(estado); }
     public boolean isAceptada() { return ACEPTADA.equals(estado); }
     public String getFechaPropuestaVisible() { return FECHA.format(fechaPropuesta); }
