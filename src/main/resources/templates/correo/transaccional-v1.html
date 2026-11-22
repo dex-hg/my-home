@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es" dir="ltr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${asunto}">My Home</title>
+</head>
+<body style="margin:0;background-color:#f3f6f4;color:#17392f;font-family:Arial,sans-serif;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f3f6f4;">
+    <tr>
+        <td align="center" style="padding:24px 12px;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
+                   style="max-width:560px;background-color:#ffffff;border:1px solid #d6e4dd;border-radius:12px;">
+                <tr><td style="padding:20px 24px;border-bottom:1px solid #d6e4dd;font-size:20px;font-weight:bold;">My Home</td></tr>
+                <tr>
+                    <td style="padding:24px;font-size:16px;line-height:1.55;overflow-wrap:break-word;">
+                        <h1 style="font-size:26px;line-height:1.2;margin:0 0 16px;" th:text="${asunto}"></h1>
+                        <p th:each="parrafo : ${parrafos}" th:text="${parrafo}" style="margin:0 0 14px;"></p>
+                        <p th:if="${codigo != null}" th:text="${codigo}" dir="ltr"
+                           style="margin:18px 0 0;padding:14px;background-color:#f3f6f4;font-size:26px;font-weight:bold;letter-spacing:0.18em;"></p>
+                        <p th:if="${accion != null}" style="margin:20px 0 0;">
+                            <a th:href="${accion.enlace()}" th:text="${accion.etiqueta()}"
+                               style="display:inline-block;padding:12px 18px;border-radius:6px;background-color:#185648;color:#ffffff;font-weight:bold;text-decoration:underline;"></a>
+                        </p>
+                    </td>
+                </tr>
+                <tr><td style="padding:15px 24px;border-top:1px solid #d6e4dd;font-size:14px;">Equipo de My Home</td></tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

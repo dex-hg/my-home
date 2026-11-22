@@ -1,5 +1,6 @@
 package pe.utp.myhome.correo;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -12,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.headerDoesNotExist;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -31,13 +33,19 @@ class CorreoTransaccionalTest {
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header("Authorization", "Bearer " + CLAVE_FICTICIA))
                 .andExpect(header("Idempotency-Key", "aviso-1"))
+                .andExpect(jsonPath("$.from").value(REMITENTE_FICTICIO))
+                .andExpect(jsonPath("$.to[0]").value(DESTINATARIO_FICTICIO))
+                .andExpect(jsonPath("$.subject").value("Avance de la visita"))
+                .andExpect(jsonPath("$.html").value("<p>Mensaje ficticio</p>"))
+                .andExpect(jsonPath("$.text").value("Mensaje ficticio"))
                 .andRespond(withSuccess("{\"id\":\"envio-prueba\"}", MediaType.APPLICATION_JSON));
 
-        var correo = new CorreoTransaccional(CLAVE_FICTICIA, REMITENTE_FICTICIO, origen, "", constructor.build());
+        var correo = new CorreoTransaccional(CLAVE_FICTICIA, "avisos@example.invalid", origen, "", constructor.build());
 
         assertThat(correo.disponible()).isTrue();
         assertThat(correo.enlace(RUTA_AVISO)).isEqualTo(origen + RUTA_AVISO);
-        assertThat(correo.enviar(DESTINATARIO_FICTICIO, "Avance de la visita", "Mensaje ficticio", "aviso-1"))
+        assertThat(correo.enviar(correo.preparar(DESTINATARIO_FICTICIO,
+                new CorreoTransaccional.Contenido("Avance de la visita", "Mensaje ficticio", "<p>Mensaje ficticio</p>"), "aviso-1")))
                 .isEqualTo(CorreoTransaccional.Resultado.ENVIADO);
         proveedor.verify();
     }
@@ -49,12 +57,14 @@ class CorreoTransaccionalTest {
         receptor.expect(requestTo("http://127.0.0.1:9011/emails"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(headerDoesNotExist("Authorization"))
+                .andExpect(jsonPath("$.html").exists())
                 .andRespond(withSuccess("{\"id\":\"envio-capturado\"}", MediaType.APPLICATION_JSON));
 
         var correo = new CorreoTransaccional(CLAVE_FICTICIA, REMITENTE_FICTICIO, "http://localhost:8080",
                 "http://127.0.0.1:9011", constructor.build());
 
-        assertThat(correo.enviar(DESTINATARIO_FICTICIO, "Prueba local", "Mensaje ficticio", "aviso-capturado"))
+        var contenido = new PlantillasCorreo("").crear("Prueba local", List.of("Mensaje ficticio"), null);
+        assertThat(correo.enviar(correo.preparar(DESTINATARIO_FICTICIO, contenido, "aviso-capturado")))
                 .isEqualTo(CorreoTransaccional.Resultado.ENVIADO);
         receptor.verify();
     }

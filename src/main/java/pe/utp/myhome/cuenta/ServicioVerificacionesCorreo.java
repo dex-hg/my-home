@@ -30,7 +30,8 @@ class ServicioVerificacionesCorreo {
         this.reloj = reloj;
     }
 
-    record Emision(UUID id, String destino, String asunto, String codigo, String envio) {
+    record Emision(UUID id, String destino, VerificacionCorreo.Finalidad finalidad, String codigo, String envio,
+                   OffsetDateTime caducaEn) {
         @Override public String toString() { return "Emision[contenido protegido]"; }
     }
 
@@ -124,7 +125,7 @@ class ServicioVerificacionesCorreo {
         do { codigo = codigos.generar(); } while (codigos.coincide(intento, codigo));
         String huella = codigos.huella(intento.id(), codigo);
         intento.emitir(huella, ahora);
-        return new Emision(intento.id(), intento.destino(), intento.finalidad().asunto(), codigo, "codigo/" + UUID.randomUUID());
+        return new Emision(intento.id(), intento.destino(), intento.finalidad(), codigo, "codigo/" + UUID.randomUUID(), intento.caducaEn());
     }
 
     private OffsetDateTime ahora() { return OffsetDateTime.now(reloj); }

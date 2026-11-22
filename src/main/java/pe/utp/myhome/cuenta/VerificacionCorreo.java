@@ -89,4 +89,5 @@ class VerificacionCorreo {
     String destino() { return destino; }
     String objetivo() { return objetivo; }
     String huella() { return huella; }
+    OffsetDateTime caducaEn() { return caducaEn; }
 }

@@ -1,5 +1,6 @@
 package pe.utp.myhome.correo;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -25,8 +26,17 @@ public class CorreoTransaccional {
 
     public enum Resultado { ENVIADO, REINTENTAR, RECHAZADO }
 
+    public record Contenido(String asunto, String texto, String html) {
+        @Override public String toString() { return "Contenido[protegido]"; }
+    }
+
+    public record Envio(String remitente, String destino, Contenido contenido, String clave) {
+        @Override public String toString() { return "Envio[contenido protegido]"; }
+    }
+
     private record Mensaje(@JsonProperty("from") String remitente, @JsonProperty("to") List<String> destinatarios,
-                           @JsonProperty("subject") String asunto, @JsonProperty("text") String texto) {
+                           @JsonProperty("subject") String asunto, @JsonProperty("text") String texto,
+                           @JsonProperty("html") @JsonInclude(JsonInclude.Include.NON_NULL) String html) {
         @Override public String toString() { return "Mensaje[contenido protegido]"; }
     }
 
@@ -53,13 +63,25 @@ public class CorreoTransaccional {
 
     public String enlace(String ruta) { return origenAplicacion.resolve(ruta).toASCIIString(); }
 
-    public Resultado enviar(String correo, String asunto, String texto, String identificador) {
+    public Envio preparar(String destino, Contenido contenido, String identificador) {
+        int inicio = remitente.lastIndexOf('<');
+        String direccion = inicio >= 0 && remitente.endsWith(">")
+                ? remitente.substring(inicio + 1, remitente.length() - 1).strip() : remitente;
+        return new Envio("My Home <" + direccion + ">", destino, contenido, identificador);
+    }
+
+    public Envio prepararReintentoLegado(String destino, String asunto, String texto, String identificador) {
+        return new Envio(remitente, destino, new Contenido(asunto, texto, null), identificador);
+    }
+
+    public Resultado enviar(Envio envio) {
         if (!disponible()) { return Resultado.REINTENTAR; }
         try {
             return cliente.post().uri(destinoEnvio).contentType(MediaType.APPLICATION_JSON)
                     .headers(cabeceras -> { if (!clave.isEmpty()) { cabeceras.setBearerAuth(clave); } })
-                    .header("Idempotency-Key", identificador)
-                    .body(new Mensaje(remitente, List.of(correo), asunto, texto))
+                    .header("Idempotency-Key", envio.clave())
+                    .body(new Mensaje(envio.remitente(), List.of(envio.destino()), envio.contenido().asunto(),
+                            envio.contenido().texto(), envio.contenido().html()))
                     .exchange((solicitud, respuesta) -> {
                         int estado = respuesta.getStatusCode().value();
                         if (respuesta.getStatusCode().is2xxSuccessful()) {

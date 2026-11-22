@@ -55,6 +55,9 @@ class SeguridadCorreoTest extends PruebasBackendBase {
         assertThat(actual(usuario).isCorreoVerificado()).isFalse();
         String codigoCorreo = buzon.ultimo().codigo();
         assertThat(buzon.ultimo().destinatario()).isEqualTo(usuario.getCorreo());
+        assertThat(buzon.ultimo().asunto()).isEqualTo("Confirma tu correo en My Home");
+        assertThat(buzon.ultimo().texto()).contains("hora de Lima", "Mantenlo en privado");
+        assertThat(buzon.ultimo().html()).contains(codigoCorreo, "hora de Lima", "Mantenlo en privado");
         assertThat(consultas.queryForObject("SELECT huella FROM verificaciones_correo", String.class)).hasSize(64).isNotEqualTo(codigoCorreo);
         navegador.perform(get(SEGURIDAD).session(verificar).with(como(usuario))).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("one-time-code")));

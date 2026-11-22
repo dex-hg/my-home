@@ -1,0 +1,12 @@
+My Home
+
+[( ${asunto} )]
+
+[# th:each="parrafo : ${parrafos}"][( ${parrafo} )]
+
+[/][# th:if="${codigo != null}"][( ${codigo} )]
+
+[/][# th:if="${accion != null}"][( ${accion.etiqueta()} )]
+[( ${accion.enlace()} )]
+
+[/]Equipo de My Home

@@ -41,15 +41,16 @@ public class CapturaCorreoPruebas {
                         assertThat(uri).isEqualTo(URI.create("http://127.0.0.1:9011/emails"));
                         assertThat(getHeaders().getFirst("Authorization")).isNull();
                         var datos = JsonMapper.shared().readTree(getBodyAsBytes());
-                        var mensaje = new Mensaje(datos.path("to").get(0).stringValue(), datos.path("subject").stringValue(),
-                                datos.path("text").stringValue(), getHeaders().getFirst("Idempotency-Key"));
+                        var mensaje = new Mensaje(datos.path("from").stringValue(), datos.path("to").get(0).stringValue(),
+                                datos.path("subject").stringValue(), datos.path("text").stringValue(),
+                                datos.path("html").stringValue(null), getHeaders().getFirst("Idempotency-Key"));
                         return buzon.recibir(mensaje);
                     }
                 }).build());
     }
 
-    public record Mensaje(String destinatario, String asunto, String texto, String clave) {
-        private static final Pattern CODIGO = Pattern.compile("es ([0-9]{6})\\.");
+    public record Mensaje(String remitente, String destinatario, String asunto, String texto, String html, String clave) {
+        private static final Pattern CODIGO = Pattern.compile("(?m)^([0-9]{6})$");
         public String codigo() {
             var encontrado = CODIGO.matcher(texto);
             if (!encontrado.find()) { throw new IllegalStateException("El mensaje no contiene un código."); }
