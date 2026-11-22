@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import pe.utp.myhome.catalogo.ServicioBusquedas;
 import pe.utp.myhome.correo.CorreoTransaccional;
 import pe.utp.myhome.correo.PlantillasCorreo;
 import pe.utp.myhome.cuenta.RepositorioUsuarios;
@@ -18,16 +19,19 @@ class ServicioEnviosNotificacion {
     private final RepositorioUsuarios usuarios;
     private final PlantillasAvisos plantillas;
     private final Clock reloj;
+    private final ServicioBusquedas busquedas;
 
     record Tarea(Long id, int intento, CorreoTransaccional.Envio mensaje) { }
 
     ServicioEnviosNotificacion(RepositorioEnviosNotificacion envios, RepositorioNotificaciones avisos,
-                               RepositorioUsuarios usuarios, PlantillasAvisos plantillas, @Qualifier("relojCorreo") Clock reloj) {
+                               RepositorioUsuarios usuarios, PlantillasAvisos plantillas, @Qualifier("relojCorreo") Clock reloj,
+                               ServicioBusquedas busquedas) {
         this.envios = envios;
         this.avisos = avisos;
         this.usuarios = usuarios;
         this.plantillas = plantillas;
         this.reloj = reloj;
+        this.busquedas = busquedas;
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -46,7 +50,10 @@ class ServicioEnviosNotificacion {
             return null;
         }
         var aviso = avisos.findById(envio.id()).orElseThrow();
-        if (usuarios.findById(aviso.getIdDestinatario()).filter(cuenta -> envio.autorizado(cuenta, aviso.getTipo())).isEmpty()) {
+        if (usuarios.findById(aviso.getIdDestinatario())
+                .filter(cuenta -> envio.autorizado(cuenta, aviso.getTipo()) && (aviso.getTipo() != TipoNotificacion.COINCIDENCIA_BUSQUEDA
+                        || cuenta.accesoDisponible(ahora) && busquedas.coincideConAlerta(aviso.getIdDestinatario(), aviso.getIdReferencia())))
+                .isEmpty()) {
             envio.resolver(OMITIDO);
             return null;
         }

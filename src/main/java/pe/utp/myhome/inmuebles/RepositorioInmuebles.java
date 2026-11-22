@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import pe.utp.myhome.notificaciones.TipoNotificacion;
 
 public interface RepositorioInmuebles extends JpaRepository<Inmueble, Long> {
     String CRITERIO_PUBLICO = """
@@ -32,6 +33,13 @@ public interface RepositorioInmuebles extends JpaRepository<Inmueble, Long> {
 
     @Query("select i from Inmueble i where i.idInmueble in :identificadores and " + CRITERIO_PUBLICO)
     List<Inmueble> listarPublicosEntre(@Param("identificadores") Collection<Long> identificadores);
+
+    @Query("select i from Inmueble i where " + CRITERIO_PUBLICO + """
+            and i.idPropietario <> :cuenta
+            and not exists (select 1 from Notificacion n where n.idDestinatario = :cuenta
+                and n.tipo = :tipo and n.idReferencia = i.idInmueble)
+            """)
+    List<Inmueble> listarPublicosSinAviso(Long cuenta, TipoNotificacion tipo);
 
     @Query("select count(i) > 0 from Inmueble i where i.idInmueble = :identificador and " + CRITERIO_PUBLICO)
     boolean estaPublicado(@Param("identificador") Long identificador);

@@ -34,9 +34,10 @@ public class ControladorNotificaciones {
     public String preferenciasCorreo(@RequestParam(defaultValue = "false") boolean visitas,
                                       @RequestParam(defaultValue = "false") boolean anuncios,
                                       @RequestParam(defaultValue = "false") boolean alquileres,
+                                      @RequestParam(defaultValue = "false") boolean busquedas,
                                       HttpServletRequest solicitud, RedirectAttributes redireccion) {
         try {
-            notificaciones.guardarPreferenciasCorreo(visitas, anuncios, alquileres);
+            notificaciones.guardarPreferenciasCorreo(visitas, anuncios, alquileres, busquedas);
             redireccion.addFlashAttribute("mensajeExito", "Preferencias de correo guardadas.");
         } catch (ExcepcionOperacion excepcion) {
             if (!FormulariosWeb.solicitaPagina(solicitud)) { throw excepcion; }

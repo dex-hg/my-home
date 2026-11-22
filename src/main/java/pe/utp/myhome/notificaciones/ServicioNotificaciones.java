@@ -99,9 +99,9 @@ public class ServicioNotificaciones {
     public String destinoPropio(Long identificador) { return exigirPropia(identificador, sesiones.exigirUsuario().getIdUsuario()).getDestino(); }
 
     @Transactional
-    public void guardarPreferenciasCorreo(boolean visitas, boolean anuncios, boolean alquileres) {
+    public void guardarPreferenciasCorreo(boolean visitas, boolean anuncios, boolean alquileres, boolean busquedas) {
         var usuario = sesiones.bloquearUsuario();
-        int preferencias = CategoriaAvisoCorreo.preferencias(visitas, anuncios, alquileres);
+        int preferencias = CategoriaAvisoCorreo.preferencias(visitas, anuncios, alquileres, busquedas);
         if (preferencias != 0 && !usuario.isCorreoVerificado()) {
             throw ExcepcionOperacion.conflicto("Confirma tu correo antes de activar los avisos.");
         }

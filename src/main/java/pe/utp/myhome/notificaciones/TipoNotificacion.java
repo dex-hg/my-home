@@ -21,6 +21,7 @@ public enum TipoNotificacion {
     PROPUESTA_VETO_INQUILINO("Propuesta retirada por veto de cuenta", "miscitas", "propuesta-", "Ver propuesta"),
     CUENTA_VETADA("Veto temporal de tu cuenta", "cuenta", "", "Ir a Mi cuenta"),
     CONTRASENA_RESTABLECIDA("Contraseña actualizada", "cuenta", "", "Ir a Mi cuenta"),
+    COINCIDENCIA_BUSQUEDA("Coincidencia con tus búsquedas", "buscar", "", "Ver anuncio"),
     MENSAJE_CHAT("Nuevo mensaje", "mensajes", "", "Abrir conversación"),
     REPORTE_CHAT("Nuevo reporte de mensajes", "admin", "", "Revisar reporte");
 
@@ -42,6 +43,7 @@ public enum TipoNotificacion {
     public CategoriaAvisoCorreo categoriaCorreo() {
         return switch (this) {
             case ANUNCIO_APROBADO, ANUNCIO_RECHAZADO -> CategoriaAvisoCorreo.ANUNCIOS;
+            case COINCIDENCIA_BUSQUEDA -> CategoriaAvisoCorreo.BUSQUEDAS;
             case PROPUESTA_RECIBIDA, PROPUESTA_ACEPTADA, PROPUESTA_RECHAZADA, PROPUESTA_RETIRADA,
                  PROPUESTA_VETO_DUENO, PROPUESTA_VETO_INQUILINO -> CategoriaAvisoCorreo.ALQUILERES;
             case CUENTA_VETADA, CONTRASENA_RESTABLECIDA, MENSAJE_CHAT, REPORTE_CHAT -> null;
@@ -58,6 +60,7 @@ public enum TipoNotificacion {
     public String destino(Long referencia, Long inmueble) {
         if (this == MENSAJE_CHAT) { return "/mensajes/avisos/" + referencia; }
         if (this == REPORTE_CHAT) { return "/?vista=admin&seccion=reportes-chat&reporte=" + referencia; }
+        if (this == COINCIDENCIA_BUSQUEDA) { return "/?vista=buscar&inmueble=" + referencia + "&accion=ficha"; }
         if (prefijo.isEmpty()) { return "/?vista=" + vista; }
         return "/?vista=" + vista + (esRevisionDeAnuncio() ? "&inmueble=" + inmueble : "") + "#" + prefijo + referencia;
     }

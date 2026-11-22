@@ -58,6 +58,8 @@ class PlantillasAvisos {
             case CONTRASENA_RESTABLECIDA -> new Aviso("Tu contraseña de My Home se actualizó", null,
                     "La contraseña de tu cuenta se restableció. Las sesiones anteriores quedaron cerradas.",
                     "Si no reconoces este cambio, ponte en contacto con el equipo de My Home que te dio acceso.");
+            case COINCIDENCIA_BUSQUEDA -> new Aviso("Encontramos un anuncio para tus búsquedas", "Ver el anuncio",
+                    aviso.getContenido(), "Puedes cambiar las alertas de cada búsqueda y tus preferencias de correo en My Home.");
             case MENSAJE_CHAT, REPORTE_CHAT -> throw new IllegalStateException("Este aviso no se envía por correo.");
         };
         Accion accion = contenido.accion() == null ? plantillas.soporte()
