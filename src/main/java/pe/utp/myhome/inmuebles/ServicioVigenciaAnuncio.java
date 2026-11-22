@@ -4,6 +4,8 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pe.utp.myhome.alquileres.Alquiler;
+import pe.utp.myhome.alquileres.RepositorioRegistrosAlquiler;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
 import pe.utp.myhome.seguridad.ServicioSesion;
@@ -26,11 +28,14 @@ class ServicioVigenciaAnuncio {
     private final RepositorioInmuebles inmuebles;
     private final RepositorioHistorialAnuncios movimientos;
     private final ServicioSesion sesiones;
+    private final RepositorioRegistrosAlquiler alquileres;
 
-    ServicioVigenciaAnuncio(RepositorioInmuebles inmuebles, RepositorioHistorialAnuncios movimientos, ServicioSesion sesiones) {
+    ServicioVigenciaAnuncio(RepositorioInmuebles inmuebles, RepositorioHistorialAnuncios movimientos, ServicioSesion sesiones,
+                           RepositorioRegistrosAlquiler alquileres) {
         this.inmuebles = inmuebles;
         this.movimientos = movimientos;
         this.sesiones = sesiones;
+        this.alquileres = alquileres;
     }
 
     @Transactional
@@ -53,7 +58,11 @@ class ServicioVigenciaAnuncio {
         switch (operacion) {
             case PAUSAR -> anuncio.pausar(ahora);
             case CONFIRMAR -> anuncio.confirmarDisponibilidad(ahora);
-            case REACTIVAR -> anuncio.reactivar(ahora);
+            case REACTIVAR -> {
+                anuncio.reactivar(ahora);
+                alquileres.findFirstByIdInmuebleAndEstadoOrderByFinalizadoEnDescIdAlquilerDesc(identificador, Alquiler.FINALIZADO)
+                        .ifPresent(alquiler -> alquiler.registrarReapertura(titular, ahora));
+            }
         }
         movimientos.save(new EventoAnuncio(anuncio, propietario, operacion.evento, null, ahora));
     }

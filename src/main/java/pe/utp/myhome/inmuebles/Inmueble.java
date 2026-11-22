@@ -185,6 +185,10 @@ public class Inmueble {
         estadoDisponibilidad = ALQUILADO;
         pausadoEn = null;
     }
+    public void liberarEnPausa(OffsetDateTime ahora) {
+        estadoDisponibilidad = DISPONIBLE;
+        pausar(ahora);
+    }
 
     public Long getIdInmueble() { return idInmueble; }
     public void setIdInmueble(Long idInmueble) { this.idInmueble = idInmueble; }
