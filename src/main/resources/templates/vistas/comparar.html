@@ -1,0 +1,95 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'comparar'}" class="marco pagina">
+    <header class="encabezado-pagina panel-cabecera">
+        <h1 class="titulo-editorial titulo-pagina mb-0">Comparar anuncios</h1>
+        <a class="btn btn-outline-primary" th:href="@{/(vista='favoritos')}">Volver a favoritos</a>
+    </header>
+    <form th:unless="${#lists.isEmpty(opcionesComparar)}" class="superficie p-3 p-md-4 mb-4" th:action="@{/}" method="get">
+        <input type="hidden" name="vista" value="comparar">
+        <fieldset>
+            <legend class="h5">Selecciona hasta tres favoritos disponibles</legend>
+            <div class="row g-3">
+                <div class="col-12 col-md-4" th:each="numero : ${#numbers.sequence(1, 3)}"
+                     th:with="elegido=${numero <= #lists.size(anunciosComparados) ? anunciosComparados[numero - 1] : null}">
+                    <label class="form-label" th:for="|comparar${numero}|" th:text="|Anuncio ${numero}|"></label>
+                    <select class="form-select" name="comparar" th:id="|comparar${numero}|">
+                        <option value="">Seleccionar</option>
+                        <option th:if="${elegido != null and elegido.anuncio() == null}" th:value="${elegido.idInmueble()}"
+                                selected th:text="|${elegido.titulo()} (no disponible)|"></option>
+                        <option th:each="opcion : ${opcionesComparar}" th:value="${opcion.idInmueble()}" th:text="${opcion.titulo()}"
+                                th:selected="${elegido != null and opcion.idInmueble() == elegido.idInmueble()}"></option>
+                    </select>
+                </div>
+            </div>
+        </fieldset>
+        <button type="submit" class="btn btn-primary mt-3">Comparar</button>
+    </form>
+    <p th:if="${#lists.isEmpty(opcionesComparar) and #lists.isEmpty(anunciosComparados)}" class="estado-vacio">
+        Guarda algún anuncio disponible en Favoritos para compararlo aquí.
+    </p>
+    <div th:unless="${#lists.isEmpty(anunciosComparados)}" class="table-responsive superficie"
+         role="region" tabindex="0" aria-label="Tabla de anuncios comparados">
+        <table class="table table-bordered align-middle mb-0 tabla-comparacion">
+            <caption class="visually-hidden">Costos, características y condiciones de los anuncios seleccionados</caption>
+            <thead class="table-light">
+                <tr>
+                    <th scope="col">Datos del anuncio</th>
+                    <th scope="col" th:each="fila : ${anunciosComparados}" class="text-break">
+                        <a th:if="${fila.anuncio() != null}" th:text="${fila.titulo()}"
+                           th:href="@{/(vista='buscar',inmueble=${fila.idInmueble()},accion='ficha')}"></a>
+                        <th:block th:if="${fila.anuncio() == null}">
+                            <span th:text="${fila.titulo()}"></span>
+                            <span class="d-block text-body-secondary small" th:text="${fila.estado()}"></span>
+                        </th:block>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><th scope="row">Renta al mes</th>
+                    <td th:each="fila : ${anunciosComparados}">
+                        <th:block th:if="${fila.anuncio() != null}">
+                            <span th:insert="~{fragmentos/costos-alquiler :: moneda(${fila.anuncio().costos.renta()})}"></span>
+                        </th:block>
+                        <th:block th:if="${fila.anuncio() == null}">Sin datos</th:block>
+                    </td>
+                </tr>
+                <tr><th scope="row">Costo mensual fijo</th>
+                    <td th:each="fila : ${anunciosComparados}">
+                        <th:block th:if="${fila.anuncio() != null}">
+                            <span th:insert="~{fragmentos/costos-alquiler :: total(${fila.anuncio().costos.mensualFijo()})}"></span>
+                        </th:block>
+                        <th:block th:if="${fila.anuncio() == null}">Sin datos</th:block>
+                    </td>
+                </tr>
+                <tr><th scope="row">Desembolso inicial</th>
+                    <td th:each="fila : ${anunciosComparados}">
+                        <th:block th:if="${fila.anuncio() != null}">
+                            <span th:insert="~{fragmentos/costos-alquiler :: total(${fila.anuncio().costos.desembolsoInicial()})}"></span>
+                        </th:block>
+                        <th:block th:if="${fila.anuncio() == null}">Sin datos</th:block>
+                    </td>
+                </tr>
+                <tr><th scope="row">Tipo de vivienda</th>
+                    <td th:each="fila : ${anunciosComparados}" th:text="${fila.anuncio()?.tipoViviendaVisible ?: 'Sin datos'}"></td>
+                </tr>
+                <tr><th scope="row">Mudanza desde</th>
+                    <td th:each="fila : ${anunciosComparados}" th:text="${fila.anuncio()?.mudanzaVisible ?: 'Sin datos'}"></td>
+                </tr>
+                <tr><th scope="row">Baños</th>
+                    <td th:each="fila : ${anunciosComparados}" th:with="anuncio=${fila.anuncio()}"
+                        th:text="${anuncio == null ? 'Sin datos' : (anuncio.datosVivienda.banos() ?: 'Por confirmar')}"></td>
+                </tr>
+                <tr><th scope="row">Convivencia</th>
+                    <td th:each="fila : ${anunciosComparados}" th:with="anuncio=${fila.anuncio()}" class="text-break">
+                        <ul th:if="${anuncio != null}" class="list-unstyled mb-0">
+                            <li th:text="${anuncio.perfilFamiliar}"></li>
+                            <li th:text="${anuncio.cantidadMaxHijos > 0 ? 'Admite hasta ' + anuncio.cantidadMaxHijos + ' hijos' : 'No admite hijos'}"></li>
+                            <li th:text="${anuncio.cantidadMaxMascotas > 0 ? 'Admite hasta ' + anuncio.cantidadMaxMascotas + ' mascotas · ' + (anuncio.especiePermitida ?: 'Especie por confirmar') : 'No admite mascotas'}"></li>
+                            <li th:text="${anuncio.reglaAreasComunes ?: 'Normas por confirmar'}"></li>
+                        </ul>
+                        <th:block th:if="${anuncio == null}">Sin datos</th:block>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

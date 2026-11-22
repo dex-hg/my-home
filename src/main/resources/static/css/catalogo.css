@@ -149,6 +149,7 @@
 .ficha-resena div { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; justify-content: space-between; }
 .ficha-resena div span { color: var(--verde); font-weight: 650; }
 .ficha-resena p { margin: .45rem 0 0; white-space: pre-wrap; }
+.tabla-comparacion th, .tabla-comparacion td { min-width: 10rem; padding: .8rem; }
 @media (max-width: 991.98px) {
     .catalogo-disposicion { grid-template-columns: 1fr; }
     .filtros { padding: .65rem; }
