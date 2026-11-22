@@ -19,7 +19,7 @@ public class ValidadorSustento {
     private static final int INVALIDO = 2;
 
     public void validar(byte[] contenido, String nombre) {
-        String error = "El sustento «" + nombre + "» debe ser un PDF válido, sin contraseña y de hasta 12 páginas.";
+        String error = "El archivo «" + nombre + "» debe ser un PDF válido, sin contraseña y de hasta 12 páginas.";
         if (contenido.length < 8 || !"%PDF-".equals(new String(contenido, 0, 5, StandardCharsets.US_ASCII))) {
             throw ExcepcionOperacion.datosInvalidos(error);
         }

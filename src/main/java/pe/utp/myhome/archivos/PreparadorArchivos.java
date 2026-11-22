@@ -44,9 +44,18 @@ public class PreparadorArchivos {
 
     private ArchivosPreparados.Sustento prepararSustento(MultipartFile archivo) {
         if (!fueSeleccionado(archivo)) { return null; }
-        String nombre = nombreSeguro(archivo, "sustento.pdf");
+        return prepararPdf(archivo, "sustento.pdf", "El sustento");
+    }
+
+    public ArchivosPreparados.Sustento prepararContrato(MultipartFile archivo) {
+        if (!fueSeleccionado(archivo)) { throw ExcepcionOperacion.datosInvalidos("Selecciona el contrato firmado en PDF."); }
+        return prepararPdf(archivo, "contrato.pdf", "El contrato");
+    }
+
+    private ArchivosPreparados.Sustento prepararPdf(MultipartFile archivo, String alternativo, String descripcion) {
+        String nombre = nombreSeguro(archivo, alternativo);
         if (!nombre.toLowerCase(Locale.ROOT).endsWith(".pdf")) { nombre += ".pdf"; }
-        byte[] contenido = leer(archivo, "El sustento «" + nombre + "»");
+        byte[] contenido = leer(archivo, descripcion + " «" + nombre + "»");
         validador.validar(contenido, nombre);
         return new ArchivosPreparados.Sustento(nombre, contenido);
     }

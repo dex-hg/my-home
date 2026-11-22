@@ -13,8 +13,7 @@ import org.springframework.data.domain.Slice;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import pe.utp.myhome.alquileres.PropuestaAlquiler;
-import pe.utp.myhome.alquileres.RepositorioAlquileres;
+import pe.utp.myhome.alquileres.RepositorioRegistrosAlquiler;
 import pe.utp.myhome.catalogo.RutasCatalogo;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
@@ -40,14 +39,14 @@ public class ServicioChat {
     private final RepositorioMensajesChat mensajes;
     private final RepositorioReportesChat reportes;
     private final RepositorioInmuebles inmuebles;
-    private final RepositorioAlquileres alquileres;
+    private final RepositorioRegistrosAlquiler alquileres;
     private final RepositorioUsuarios usuarios;
     private final ServicioSesion sesiones;
     private final ServicioNotificaciones notificaciones;
     private final FiltroMensajesChat filtro;
 
     ServicioChat(RepositorioConversacionesChat conversaciones, RepositorioMensajesChat mensajes,
-                 RepositorioReportesChat reportes, RepositorioInmuebles inmuebles, RepositorioAlquileres alquileres,
+                 RepositorioReportesChat reportes, RepositorioInmuebles inmuebles, RepositorioRegistrosAlquiler alquileres,
                  RepositorioUsuarios usuarios, ServicioSesion sesiones, ServicioNotificaciones notificaciones,
                  FiltroMensajesChat filtro) {
         this.conversaciones = conversaciones;
@@ -194,8 +193,7 @@ public class ServicioChat {
         }
         if (inmueble.isPausado()) { return existente; }
         return ServicioInmuebles.habilitadoParaVisitas(inmueble)
-                || alquileres.existsByIdInmuebleAndIdPropietarioAndIdInquilinoAndEstado(inmueble.getIdInmueble(),
-                        propietario.getIdUsuario(), interesado.getIdUsuario(), PropuestaAlquiler.ACEPTADA);
+                || alquileres.parejaActiva(inmueble.getIdInmueble(), propietario.getIdUsuario(), interesado.getIdUsuario());
     }
 
     private static boolean puedeParticipar(Usuario cuenta) {

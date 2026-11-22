@@ -11,6 +11,7 @@ function mostrarErrorArchivos(formulario, mensaje) {
 function prepararSustento(formulario) {
     const entrada = formulario.querySelector('[data-sustento]');
     const quitar = formulario.querySelector('[data-quitar-sustento]');
+    if (!entrada || !quitar) return;
     entrada.addEventListener('change', () => {
         quitar.hidden = !entrada.files.length;
         mostrarErrorArchivos(formulario, '');
@@ -26,6 +27,7 @@ function prepararSustento(formulario) {
 function prepararFotos(formulario) {
     if (typeof DataTransfer !== 'function') return;
     const entrada = formulario.querySelector('[data-fotos-nuevas]');
+    if (!entrada) return;
     const lista = formulario.querySelector('[data-previsualizacion]');
     const estado = formulario.querySelector('[data-estado-fotos]');
     const guardadas = Array.from(formulario.querySelectorAll('[data-foto-guardada]'));
@@ -130,9 +132,9 @@ async function enviarConArchivos(evento) {
     if (formulario.dataset.enviando === 'true') return;
     mostrarErrorArchivos(formulario, '');
     const datos = new FormData(formulario);
-    const sustento = datos.get('sustento');
-    if (sustento?.name && (sustento.size === 0 || sustento.size > maximoBytesArchivo)) {
-        mostrarErrorArchivos(formulario, 'El sustento «' + sustento.name + '» debe tener contenido y pesar como máximo 3 MB.');
+    const pdf = datos.get('contrato') ?? datos.get('sustento');
+    if (pdf?.name && (pdf.size === 0 || pdf.size > maximoBytesArchivo)) {
+        mostrarErrorArchivos(formulario, 'El archivo «' + pdf.name + '» debe tener contenido y pesar como máximo 3 MB.');
         return;
     }
     const boton = formulario.querySelector('[type="submit"]');
@@ -146,7 +148,15 @@ async function enviarConArchivos(evento) {
     try {
         const respuesta = await fetch(formulario.action, { method: 'POST', body: datos, headers: cabeceras, redirect: 'manual' });
         if (respuesta.type === 'opaqueredirect') {
-            window.location.assign(formulario.dataset.destino);
+            const destino = new URL(formulario.dataset.destino, window.location.href);
+            if (destino.origin === window.location.origin && destino.pathname === window.location.pathname
+                    && destino.search === window.location.search) {
+                // Cambiar solo el fragmento no solicita los datos recién guardados al servidor.
+                window.history.replaceState(window.history.state, '', destino);
+                window.location.reload();
+            } else {
+                window.location.assign(destino);
+            }
             return;
         }
         const problema = await respuesta.json().catch(() => null);
@@ -156,9 +166,9 @@ async function enviarConArchivos(evento) {
             429: 'Hay otras cargas en curso. Espera unos segundos e inténtalo nuevamente.'
         };
         mostrarErrorArchivos(formulario, problema?.detail || mensajes[respuesta.status]
-            || 'No pudimos guardar el anuncio. Revisa los datos e inténtalo nuevamente.');
+            || 'No pudimos guardar los cambios. Revisa los datos e inténtalo nuevamente.');
     } catch {
-        mostrarErrorArchivos(formulario, 'Se interrumpió la conexión. Comprueba el estado del anuncio en Mis publicaciones antes de reenviarlo.');
+        mostrarErrorArchivos(formulario, 'Se interrumpió la conexión. Comprueba si se guardaron los cambios antes de reenviar el formulario.');
     } finally {
         formulario.dataset.enviando = 'false';
         boton.disabled = false;

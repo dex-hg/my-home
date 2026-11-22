@@ -14,7 +14,8 @@ import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler
 import org.springframework.web.filter.OncePerRequestFilter;
 
 final class ProteccionCargas extends OncePerRequestFilter implements CsrfTokenRequestHandler {
-    static final Set<String> RUTAS = Set.of("/publicar", "/inmuebles/reenviar", "/inmuebles/archivos");
+    static final String RUTA_CONTRATO = "/alquileres/contratos";
+    static final Set<String> RUTAS_ANUNCIOS = Set.of("/publicar", "/inmuebles/reenviar", "/inmuebles/archivos");
     private final XorCsrfTokenRequestAttributeHandler tokens = new XorCsrfTokenRequestAttributeHandler();
     private final Semaphore cupos = new Semaphore(2);
     private final ServicioSesion sesiones;
@@ -41,12 +42,13 @@ final class ProteccionCargas extends OncePerRequestFilter implements CsrfTokenRe
             return;
         }
         String ruta = solicitud.getRequestURI().substring(solicitud.getContextPath().length());
-        if (!"POST".equals(solicitud.getMethod()) || !RUTAS.contains(ruta)) {
+        boolean contrato = RUTA_CONTRATO.equals(ruta);
+        if (!"POST".equals(solicitud.getMethod()) || (!contrato && !RUTAS_ANUNCIOS.contains(ruta))) {
             respuesta.sendError(415);
             return;
         }
         var usuario = sesiones.actual();
-        if (usuario == null || !"PROPIETARIO".equals(usuario.getRol())) {
+        if (usuario == null || (!contrato && !"PROPIETARIO".equals(usuario.getRol()))) {
             respuesta.sendError(403);
             return;
         }
