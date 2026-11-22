@@ -1,0 +1,13 @@
+<div th:fragment="control(anuncio, regreso)" class="accion-favorito">
+    <a th:if="${usuarioActual == null}" class="btn btn-sm btn-outline-primary"
+       th:href="@{/(vista='login',regreso=${regreso})}" th:aria-label="|Inicia sesión para guardar ${anuncio.titulo}|">Guardar</a>
+    <form th:unless="${usuarioActual == null}" th:with="guardado=${favoritosGuardados.contains(anuncio.idInmueble)}"
+          th:action="@{/favoritos/cambiar}" method="post">
+        <input type="hidden" name="idInmueble" th:value="${anuncio.idInmueble}">
+        <input type="hidden" name="regreso" th:value="${regreso}">
+        <input type="hidden" name="guardar" th:value="${!guardado}">
+        <button type="submit" class="btn btn-sm btn-outline-primary"
+                th:aria-label="${guardado ? 'Quitar de favoritos ' + anuncio.titulo : 'Guardar en favoritos ' + anuncio.titulo}"
+                th:text="${guardado ? 'Quitar de favoritos' : 'Guardar'}"></button>
+    </form>
+</div>

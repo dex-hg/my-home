@@ -1,0 +1,41 @@
+<div th:fragment="contenido" th:if="${vistaActiva == 'favoritos'}" class="marco pagina">
+    <header class="encabezado-pagina panel-cabecera">
+        <h1 class="titulo-editorial titulo-pagina mb-0">Favoritos</h1>
+        <a class="btn btn-outline-primary" th:href="@{/(vista='buscar')}">Explorar viviendas</a>
+    </header>
+    <p th:if="${bandejaFavoritos.empty}" class="estado-vacio">Guarda los anuncios que te interesen para encontrarlos aquí.</p>
+    <ul th:unless="${bandejaFavoritos.empty}" class="list-unstyled d-grid gap-3" aria-label="Anuncios guardados">
+        <li th:each="guardado : ${bandejaFavoritos.content}" class="superficie p-3 p-md-4">
+            <article class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div class="text-break">
+                    <span class="panel-estado" th:classappend="${guardado.anuncio() == null ? '' : 'panel-estado-aprobado'}"
+                          th:text="${guardado.estado()}"></span>
+                    <h2 class="h5 mt-2 mb-1" th:text="${guardado.titulo()}"></h2>
+                    <th:block th:if="${guardado.anuncio() != null}" th:with="anuncio=${guardado.anuncio()}">
+                        <p class="text-body-secondary mb-0" th:text="|${anuncio.zonaSjl}, SJL · ${anuncio.tipoViviendaVisible}|"></p>
+                        <p class="mb-0"><strong th:insert="~{fragmentos/costos-alquiler :: moneda(${anuncio.costos.renta()})}"></strong> de renta al mes</p>
+                    </th:block>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:if="${guardado.anuncio() != null}" class="btn btn-sm btn-primary"
+                       th:href="@{/(vista='buscar',inmueble=${guardado.idInmueble()},accion='ficha')}"
+                       th:aria-label="|Ver ficha de ${guardado.titulo()}|">Ver ficha</a>
+                    <form th:action="@{/favoritos/cambiar}" method="post">
+                        <input type="hidden" name="idInmueble" th:value="${guardado.idInmueble()}">
+                        <input type="hidden" name="guardar" value="false">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                th:aria-label="|Quitar de favoritos ${guardado.titulo()}|">Quitar de favoritos</button>
+                    </form>
+                </div>
+            </article>
+        </li>
+    </ul>
+    <nav th:if="${bandejaFavoritos.totalPages > 1}" aria-label="Páginas de favoritos"
+         class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4">
+        <a th:if="${bandejaFavoritos.hasPrevious()}" class="btn btn-sm btn-outline-secondary"
+           th:href="@{/(vista='favoritos',pagina=${bandejaFavoritos.number})}">Anterior</a>
+        <span class="small" th:text="|Página ${bandejaFavoritos.number + 1} de ${bandejaFavoritos.totalPages}|"></span>
+        <a th:if="${bandejaFavoritos.hasNext()}" class="btn btn-sm btn-outline-secondary"
+           th:href="@{/(vista='favoritos',pagina=${bandejaFavoritos.number + 2})}">Siguiente</a>
+    </nav>
+</div>
