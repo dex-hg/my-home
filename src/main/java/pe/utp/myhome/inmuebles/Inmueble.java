@@ -2,6 +2,7 @@ package pe.utp.myhome.inmuebles;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.Locale;
 
 @Entity
@@ -23,7 +24,7 @@ public class Inmueble {
     @Column(name = "id_propietario")
     private Long idPropietario;
     private Long idRevisor;
-    private java.time.OffsetDateTime fechaRevision;
+    private OffsetDateTime fechaRevision;
     @Version
     private Long version;
 
@@ -40,12 +41,16 @@ public class Inmueble {
     private Integer areaM2;
 
     private Integer habitaciones;
+    @Embedded
+    private FichaVivienda fichaVivienda;
     private String propietarioNombre;
     private String tipoAcreditacion;
     private String codigoDocumento;
     private String selloVerificacion;
     @Column(name = "estado_disponibilidad", nullable = false, length = 20)
     private String estadoDisponibilidad = DISPONIBLE;
+    private OffsetDateTime pausadoEn;
+    private OffsetDateTime disponibilidadConfirmadaEn;
     @Column(length = LONGITUD_MOTIVO_RECHAZO)
     private String motivoRechazo;
     private String perfilFamiliar;
@@ -163,12 +168,23 @@ public class Inmueble {
     public void setIdPropietario(Long idPropietario) { this.idPropietario = idPropietario; }
     public Long getIdRevisor() { return idRevisor; }
     public void setIdRevisor(Long idRevisor) { this.idRevisor = idRevisor; }
-    public java.time.OffsetDateTime getFechaRevision() { return fechaRevision; }
-    public void setFechaRevision(java.time.OffsetDateTime fechaRevision) { this.fechaRevision = fechaRevision; }
+    public OffsetDateTime getFechaRevision() { return fechaRevision; }
+    public void setFechaRevision(OffsetDateTime fechaRevision) { this.fechaRevision = fechaRevision; }
     public Long getVersion() { return version; }
     public String getEstadoDisponibilidad() { return estadoDisponibilidad; }
     public boolean estaDisponible() { return DISPONIBLE.equals(estadoDisponibilidad); }
-    public void marcarAlquilado() { estadoDisponibilidad = ALQUILADO; }
+    public boolean isPausado() { return pausadoEn != null; }
+    public OffsetDateTime getDisponibilidadConfirmadaEn() { return disponibilidadConfirmadaEn; }
+    void pausar(OffsetDateTime ahora) { pausadoEn = ahora; }
+    void confirmarDisponibilidad(OffsetDateTime ahora) { disponibilidadConfirmadaEn = ahora; }
+    void reactivar(OffsetDateTime ahora) {
+        pausadoEn = null;
+        confirmarDisponibilidad(ahora);
+    }
+    public void marcarAlquilado() {
+        estadoDisponibilidad = ALQUILADO;
+        pausadoEn = null;
+    }
 
     public Long getIdInmueble() { return idInmueble; }
     public void setIdInmueble(Long idInmueble) { this.idInmueble = idInmueble; }
@@ -196,6 +212,11 @@ public class Inmueble {
 
     public Integer getHabitaciones() { return habitaciones; }
     public void setHabitaciones(Integer habitaciones) { this.habitaciones = habitaciones; }
+
+    public FichaVivienda getFichaVivienda() { return fichaVivienda; }
+    void actualizarFicha(FichaVivienda ficha) { fichaVivienda = ficha; }
+
+    public TipoVivienda tipoVivienda() { return fichaVivienda == null ? null : fichaVivienda.tipoVivienda(); }
 
     public String getPropietarioNombre() { return propietarioNombre; }
     public void setPropietarioNombre(String propietarioNombre) { this.propietarioNombre = propietarioNombre; }

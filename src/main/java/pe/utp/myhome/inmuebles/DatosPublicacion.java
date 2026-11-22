@@ -8,7 +8,7 @@ public record DatosPublicacion(String titulo, String zonaSjl, String direccionRe
                                 String codigoDocumento, String perfilFamiliar, Integer cantidadMaxHijos,
                                 Integer cantidadMaxMascotas, String especiePermitida,
                                 String tipoOperacion, String imagenUrl, String reglaAreasComunes,
-                                Double latitud, Double longitud, Boolean confirmarUbicacion) {
+                                Double latitud, Double longitud, Boolean confirmarUbicacion, DatosFichaVivienda ficha) {
     public static DatosPublicacion desde(Inmueble inmueble) {
         return new DatosPublicacion(inmueble.getTitulo(), inmueble.getZonaSjl(), inmueble.getDireccionReferencia(),
                 inmueble.getPrecioMensualSoles(), inmueble.getGarantiaSoles(), inmueble.getAreaM2(), inmueble.getHabitaciones(),
@@ -16,6 +16,7 @@ public record DatosPublicacion(String titulo, String zonaSjl, String direccionRe
                 inmueble.getCantidadMaxHijos(), inmueble.getCantidadMaxMascotas(), inmueble.getEspeciePermitida(),
                 inmueble.getTipoOperacion(), inmueble.getImagenUrl(), inmueble.getReglaAreasComunes(),
                 inmueble.isUbicacionConfirmada() ? inmueble.getLatitud() : null,
-                inmueble.isUbicacionConfirmada() ? inmueble.getLongitud() : null, inmueble.isUbicacionConfirmada());
+                inmueble.isUbicacionConfirmada() ? inmueble.getLongitud() : null, inmueble.isUbicacionConfirmada(),
+                DatosFichaVivienda.desde(inmueble.getFichaVivienda()));
     }
 }

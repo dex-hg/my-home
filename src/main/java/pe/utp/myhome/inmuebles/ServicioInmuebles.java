@@ -1,7 +1,6 @@
 package pe.utp.myhome.inmuebles;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -66,7 +65,7 @@ public class ServicioInmuebles {
         Inmueble nuevo = new Inmueble();
         nuevo.setIdPropietario(propietario.getIdUsuario());
         nuevo.setPropietarioNombre(propietario.getNombreCompleto());
-        aplicarDatos(nuevo, datos);
+        aplicarDatos(nuevo, datos, true);
         nuevo.enviarARevision();
         nuevo.setPromedioResenas(BigDecimal.ZERO);
         inmuebles.saveAndFlush(nuevo);
@@ -75,15 +74,16 @@ public class ServicioInmuebles {
         return nuevo;
     }
 
-    private void aplicarDatos(Inmueble nuevo, DatosPublicacion datos) {
+    private void aplicarDatos(Inmueble nuevo, DatosPublicacion datos, boolean primeraPublicacion) {
         if (datos == null) { throw ExcepcionOperacion.datosInvalidos("Completa los datos del anuncio."); }
         nuevo.setTitulo(Validaciones.texto(datos.titulo(), 5, 160, "título"));
         nuevo.setZonaSjl(Validaciones.opcion(datos.zonaSjl(), ZONAS, "zona"));
         nuevo.setDireccionReferencia(Validaciones.texto(datos.direccionReferencia(), 8, 200, "dirección"));
-        nuevo.setPrecioMensualSoles(importe(datos.precioMensualSoles(), false));
-        nuevo.setGarantiaSoles(importe(datos.garantiaSoles(), true));
-        Validaciones.numero(datos.areaM2(), 20, 500, "área");
-        Validaciones.numero(datos.habitaciones(), 1, 10, "habitaciones");
+        nuevo.setPrecioMensualSoles(ImportesVivienda.validar(datos.precioMensualSoles(), false, "la renta"));
+        nuevo.setGarantiaSoles(ImportesVivienda.validar(datos.garantiaSoles(), true, "la garantía"));
+        DatosFichaVivienda ficha = !primeraPublicacion && datos.ficha() == null
+                ? DatosFichaVivienda.desde(nuevo.getFichaVivienda()) : datos.ficha();
+        nuevo.actualizarFicha(DatosFichaVivienda.validar(ficha, datos.areaM2(), datos.habitaciones(), primeraPublicacion));
         Validaciones.numero(datos.cantidadMaxHijos(), 0, 8, "hijos");
         Validaciones.numero(datos.cantidadMaxMascotas(), 0, 5, "mascotas");
         nuevo.setAreaM2(datos.areaM2());
@@ -143,7 +143,7 @@ public class ServicioInmuebles {
         if (ubicaciones.corregir(inmueble, ubicacion) && alquileres.buscarVigente(identificador).isPresent()) {
             throw ExcepcionOperacion.conflicto("Resuelve la propuesta de alquiler antes de cambiar la ubicación.");
         }
-        aplicarDatos(inmueble, datos);
+        aplicarDatos(inmueble, datos, false);
         boolean conservarSustento = Objects.equals(tipoAnterior, inmueble.getTipoAcreditacion())
                 && Objects.equals(codigoAnterior, inmueble.getCodigoDocumento());
         archivos.aplicar(inmueble, carga, conservarSustento);
@@ -197,7 +197,7 @@ public class ServicioInmuebles {
         }
     }
 
-    private void exigirVersion(Inmueble inmueble, Long version) {
+    static void exigirVersion(Inmueble inmueble, Long version) {
         if (version == null || version < 0) { throw ExcepcionOperacion.datosInvalidos("La versión del anuncio no es válida."); }
         if (!version.equals(inmueble.getVersion())) {
             throw ExcepcionOperacion.conflicto("El anuncio cambió desde que lo abriste. Revisa sus datos actuales antes de continuar.");
@@ -231,16 +231,19 @@ public class ServicioInmuebles {
     }
 
     @Transactional
-    public void aprobar(Long identificador, String sello, Long version) {
+    public boolean aprobar(Long identificador, String sello, Long version) {
         Usuario administrador = sesiones.exigirRol("ADMIN");
         String selloAprobado = sello == null ? Inmueble.APROBADO : Validaciones.opcion(sello, SELLOS_APROBADOS, "sello");
         Inmueble inmueble = bloquearParaRevision(identificador);
         if (inmueble.getIdPropietario() == null) {
             throw ExcepcionOperacion.conflicto("Primero debe conciliarse el propietario del inmueble heredado.");
         }
-        if ((sello == null && aprobado(inmueble)) || selloAprobado.equals(inmueble.getSelloVerificacion())) { return; }
+        if ((sello == null && aprobado(inmueble)) || selloAprobado.equals(inmueble.getSelloVerificacion())) {
+            return inmuebles.estaPublicado(identificador);
+        }
         if (version != null) { exigirVersion(inmueble, version); }
         registrarRevision(inmueble, selloAprobado, null, administrador);
+        return inmuebles.estaPublicado(identificador);
     }
 
     @Transactional
@@ -315,16 +318,20 @@ public class ServicioInmuebles {
     }
 
     public static boolean habilitadoParaVisitas(Inmueble inmueble) {
+        return ofertaAprobada(inmueble) && !inmueble.isPausado() && tieneDatosPublicos(inmueble);
+    }
+
+    public static boolean ofertaAprobada(Inmueble inmueble) {
         return aprobado(inmueble) && inmueble.getIdPropietario() != null && inmueble.estaDisponible();
     }
 
-    private BigDecimal importe(BigDecimal valor, boolean admiteCero) {
-        if (valor == null || valor.signum() < 0 || (!admiteCero && valor.signum() == 0)
-                || valor.compareTo(new BigDecimal("99999999.99")) > 0) {
-            throw ExcepcionOperacion.datosInvalidos("El importe no es válido.");
-        }
-        try { return valor.setScale(2, RoundingMode.UNNECESSARY); }
-        catch (ArithmeticException excepcion) { throw ExcepcionOperacion.datosInvalidos("Usa hasta dos decimales."); }
+    static boolean tieneDatosPublicos(Inmueble inmueble) {
+        return inmueble.getTitulo() != null && inmueble.getZonaSjl() != null
+                && inmueble.getPrecioMensualSoles() != null && inmueble.getPrecioMensualSoles().signum() > 0
+                && inmueble.getHabitaciones() != null && inmueble.getAreaM2() != null;
     }
 
+    public static boolean titularHabilitado(Usuario propietario, OffsetDateTime ahora) {
+        return "PROPIETARIO".equals(propietario.getRol()) && propietario.accesoDisponible(ahora);
+    }
 }
