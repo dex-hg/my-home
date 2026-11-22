@@ -1,0 +1,11 @@
+<span th:fragment="moneda(valor)"
+      th:text="${valor == null ? 'Por confirmar' : 'S/ ' + #numbers.formatDecimal(valor, 1, 'COMMA', 2, 'POINT')}"></span>
+
+<span th:fragment="total(importe)" class="costo-importe">
+    <th:block th:if="${importe.completo()}" th:insert="~{fragmentos/costos-alquiler :: moneda(${importe.declarado()})}"></th:block>
+    <th:block th:unless="${importe.completo()}">
+        <span th:if="${importe.declarado() != null and importe.declarado().signum() > 0}"
+              th:text="|Desde S/ ${#numbers.formatDecimal(importe.declarado(), 1, 'COMMA', 2, 'POINT')}|"></span>
+        <small class="text-body-secondary">Por confirmar</small>
+    </th:block>
+</span>

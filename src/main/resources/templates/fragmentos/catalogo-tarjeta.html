@@ -17,8 +17,8 @@
     </div>
     <div class="tarjeta-datos">
         <div class="tarjeta-precio">
-            <strong th:text="|S/ ${#numbers.formatDecimal(inm.precioMensualSoles, 1, 'COMMA', 2, 'POINT')}|">S/ 1,250.00</strong>
-            <span>al mes</span>
+            <strong th:insert="~{fragmentos/costos-alquiler :: moneda(${inm.costos.renta()})}"></strong>
+            <span>de renta al mes</span>
         </div>
         <h3><a class="stretched-link" th:href="${urlFicha}" th:text="${inm.titulo}">Departamento en Bayóvar</a></h3>
         <p class="tarjeta-zona">
@@ -27,12 +27,20 @@
         </p>
         <p th:unless="${inm.ubicacionPublica}" class="estado-ubicacion" th:text="${inm.estadoUbicacion}"></p>
         <ul class="tarjeta-caracteristicas list-unstyled">
+            <li th:text="${inm.tipoViviendaVisible == 'Por confirmar' ? 'Tipo por confirmar' : inm.tipoViviendaVisible}"></li>
             <li>
                 <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#cama"></use></svg>
                 <span th:text="${inm.habitaciones + (inm.habitaciones == 1 ? ' habitación' : ' habitaciones')}"></span>
             </li>
             <li><svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#area"></use></svg> <span th:text="|${inm.areaM2} m²|"></span></li>
+            <li th:text="${inm.datosVivienda.banos() == null ? 'Baños por confirmar' : inm.datosVivienda.banos() + (inm.datosVivienda.banos() == 1 ? ' baño' : ' baños')}"></li>
         </ul>
+        <dl class="costos-anuncio costos-tarjeta">
+            <dt>Costo mensual fijo</dt>
+            <dd th:insert="~{fragmentos/costos-alquiler :: total(${inm.costos.mensualFijo()})}"></dd>
+            <dt>Desembolso inicial</dt>
+            <dd th:insert="~{fragmentos/costos-alquiler :: total(${inm.costos.desembolsoInicial()})}"></dd>
+        </dl>
         <p class="tarjeta-convivencia">
             <span th:text="${inm.cantidadMaxHijos > 0 ? 'Admite hijos' : 'No admite hijos'}"></span>
             <span aria-hidden="true">·</span>
@@ -43,7 +51,7 @@
                 <span th:text="${inm.tipoOperacion == 'Alquiler' ? 'Alquiler mensual' : (inm.tipoOperacion == 'Alquiler Temporal' ? 'Temporal' : (inm.tipoOperacion ?: 'Por consultar'))}"></span>
                 <span th:if="${inm.promedioResenas.signum() > 0}" th:text="| · ${inm.promedioResenas} / 5|"></span>
             </span>
-            <span class="tarjeta-ir" aria-hidden="true">Ver ficha <svg class="icono"><use href="/images/iconos.svg#derecha"></use></svg></span>
+            <div th:replace="~{fragmentos/accion-favorito :: control(${inm}, ${busqueda})}"></div>
         </div>
     </div>
 </article>

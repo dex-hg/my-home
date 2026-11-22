@@ -6,20 +6,20 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.util.NumberUtils;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.util.UriUtils;
+import pe.utp.myhome.inmuebles.TipoVivienda;
 
 public final class RutasCatalogo {
     private static final String BUSCADOR = "/?vista=buscar";
-    private static final List<String> FILTROS = List.of("tipoOp", "zona", "presupuestoMax", "habitaciones",
-            "perfilFamiliar", "cantidadHijos", "cantidadMascotas", "soloVerificados");
+    private static final List<String> FILTROS = List.of("tipoOp", "tipoVivienda", "zona", "presupuestoMax", "habitaciones",
+            "perfilFamiliar", "cantidadHijos", "cantidadMascotas");
     private static final Set<String> ACCIONES = Set.of("ficha", "visita", "resena", "chat");
     private static final Set<String> ORDENES = Set.of("precio-asc", "precio-desc");
-    private static final Set<String> CLAVES_RUTA = Set.of("vista", "inmueble", "accion", "modo", "orden");
+    private static final Set<String> CLAVES_RUTA = Set.of("vista", "inmueble", "accion", "modo", "orden", "soloVerificados");
 
     public record FiltroActivo(String etiqueta, String enlace) { }
 
@@ -83,6 +83,11 @@ public final class RutasCatalogo {
                     || (parametros.containsKey("orden") && !ordenValido(parametros.getFirst("orden")))) {
                 return null;
             }
+            if (parametros.containsKey("tipoVivienda")) {
+                String clase = parametros.getFirst("tipoVivienda");
+                if (clase == null) { return null; }
+                TipoVivienda.valueOf(clase);
+            }
             String inmueble = parametros.getFirst("inmueble");
             String accion = parametros.getFirst("accion");
             if (parametros.containsKey("inmueble") || parametros.containsKey("accion")) {
@@ -116,13 +121,13 @@ public final class RutasCatalogo {
             case "zona" -> !"TODAS".equalsIgnoreCase(valor);
             case "presupuestoMax" -> NumberUtils.parseNumber(valor, Double.class) > 0;
             case "habitaciones" -> NumberUtils.parseNumber(valor, Integer.class) > 0;
-            case "soloVerificados" -> Set.of("true", "on", "yes", "1").contains(valor.strip().toLowerCase(Locale.ROOT));
             default -> true;
         };
     }
 
     private static String etiqueta(String filtro, String valor) {
         return switch (filtro) {
+            case "tipoVivienda" -> TipoVivienda.valueOf(valor).getEtiqueta();
             case "presupuestoMax" -> "Hasta S/ " + BigDecimal.valueOf(NumberUtils.parseNumber(valor, Double.class))
                     .stripTrailingZeros().toPlainString();
             case "habitaciones" -> {
@@ -131,7 +136,6 @@ public final class RutasCatalogo {
             }
             case "cantidadHijos" -> "Hijos: " + valor;
             case "cantidadMascotas" -> "Mascotas: " + valor;
-            case "soloVerificados" -> "Verificados";
             default -> valor;
         };
     }

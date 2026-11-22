@@ -63,7 +63,12 @@
 .tarjeta-datos { flex: 1; padding: .9rem 1rem 0; display: flex; flex-direction: column; }
 .tarjeta-precio { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .35rem; }
 .tarjeta-precio strong { font-size: clamp(1.3rem, 2.5vw, 1.65rem); letter-spacing: -.03em; }
-.tarjeta-precio span { color: var(--texto-secundario); font-size: .82rem; }
+.tarjeta-precio > span { color: var(--texto-secundario); font-size: .82rem; }
+.costos-anuncio { display: grid; gap: .3rem .75rem; grid-template-columns: minmax(0, 1fr) auto; margin: .75rem 0; }
+.costos-anuncio dt { font-weight: 600; }
+.costos-anuncio dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
+.costo-importe { display: flex; flex-direction: column; align-items: flex-end; }
+.costos-tarjeta { padding-block: .65rem; border-top: 1px solid var(--borde); font-size: .85rem; }
 .tarjeta-datos h3 { margin: .25rem 0; font-size: 1.06rem; line-height: 1.35; font-weight: 700; }
 .tarjeta-datos h3 a { color: var(--tinta); text-decoration: none; }
 .tarjeta-datos h3 a:focus-visible { outline-offset: 2px; }
@@ -85,7 +90,7 @@
     color: var(--texto-secundario);
     font-size: .82rem;
 }
-.tarjeta-ir { color: var(--verde); font-weight: 700; }
+.tarjeta-pie .accion-favorito { position: relative; z-index: 2; }
 
 .resultados-con-mapa {
     display: grid;

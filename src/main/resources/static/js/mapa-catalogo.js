@@ -16,7 +16,7 @@ function contenidoMarcador(inmuebles, busqueda) {
         enlace.href = ruta.pathname + ruta.search;
         const precio = document.createElement('span');
         precio.className = 'd-block text-body-secondary';
-        precio.textContent = 'S/ ' + formato.format(inmueble.precioMensualSoles) + ' al mes';
+        precio.textContent = 'Renta de S/ ' + formato.format(inmueble.precioMensualSoles) + ' al mes';
         fila.append(enlace, precio);
         lista.append(fila);
     }

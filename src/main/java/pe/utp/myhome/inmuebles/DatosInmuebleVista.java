@@ -2,12 +2,22 @@ package pe.utp.myhome.inmuebles;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 /** Mantiene el contrato de Thymeleaf y reduce lo que se serializa al mapa público. */
 public final class DatosInmuebleVista {
+    private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' uuuu", Locale.forLanguageTag("es-PE"));
+    private static final ZoneId LIMA = ZoneId.of("America/Lima");
     private final Inmueble inmueble;
+    private final CostosAlquiler costos;
 
-    public DatosInmuebleVista(Inmueble inmueble) { this.inmueble = inmueble; }
+    public DatosInmuebleVista(Inmueble inmueble) {
+        this.inmueble = inmueble;
+        costos = CostosAlquiler.de(inmueble);
+    }
     public Long getIdInmueble() { return inmueble.getIdInmueble(); }
     public String getTitulo() { return inmueble.getTitulo(); }
     public String getZonaSjl() { return inmueble.getZonaSjl(); }
@@ -25,17 +35,32 @@ public final class DatosInmuebleVista {
     }
     @JsonIgnore public boolean isUbicacionConfirmada() { return inmueble.isUbicacionConfirmada(); }
     @JsonIgnore public boolean isUbicacionPublica() {
-        return inmueble.isUbicacionConfirmada() && ServicioInmuebles.aprobado(inmueble) && inmueble.getIdPropietario() != null
+        return inmueble.isUbicacionConfirmada() && isVisitable()
                 && inmueble.getLatitud() != null && inmueble.getLongitud() != null
                 && Double.isFinite(inmueble.getLatitud()) && Double.isFinite(inmueble.getLongitud())
                 && Math.abs(inmueble.getLatitud()) <= 90 && Math.abs(inmueble.getLongitud()) <= 180;
     }
     @JsonIgnore public String getEstadoUbicacion() {
-        return !isUbicacionConfirmada() ? "Ubicación por confirmar" : isUbicacionPublica() ? "Ubicación publicada" : "Ubicación en revisión";
+        if (!isUbicacionConfirmada()) { return "Ubicación por confirmar"; }
+        if (isUbicacionPublica()) { return "Ubicación publicada"; }
+        return isVerificado() ? "Ubicación confirmada" : "Ubicación en revisión";
     }
     @JsonIgnore public String getTipoOperacion() { return inmueble.getTipoOperacion(); }
     @JsonIgnore public Long getVersion() { return inmueble.getVersion(); }
     @JsonIgnore public boolean isAlquilado() { return Inmueble.ALQUILADO.equals(inmueble.getEstadoDisponibilidad()); }
+    @JsonIgnore public boolean isPausado() { return inmueble.isPausado(); }
+    @JsonIgnore public boolean isVigenciaEditable() {
+        return ServicioInmuebles.ofertaAprobada(inmueble) && ServicioInmuebles.tieneDatosPublicos(inmueble);
+    }
+    @JsonIgnore public boolean requiereConfirmarDisponibilidad(OffsetDateTime ahora) {
+        var referencia = inmueble.getDisponibilidadConfirmadaEn();
+        if (referencia == null) { referencia = inmueble.getFechaRevision(); }
+        return isVisitable() && (referencia == null || !referencia.isAfter(ahora.minusDays(30)));
+    }
+    @JsonIgnore public String getUltimaConfirmacionVisible() {
+        var confirmacion = inmueble.getDisponibilidadConfirmadaEn();
+        return confirmacion == null ? null : FECHA.format(confirmacion.atZoneSameInstant(LIMA));
+    }
     @JsonIgnore public boolean isVisitable() { return ServicioInmuebles.habilitadoParaVisitas(inmueble); }
     @JsonIgnore public boolean isVerificado() { return ServicioInmuebles.aprobado(inmueble); }
     @JsonIgnore public boolean isRechazado() { return Inmueble.RECHAZADO.equals(inmueble.getSelloVerificacion()); }
@@ -50,6 +75,17 @@ public final class DatosInmuebleVista {
     @JsonIgnore public BigDecimal getGarantiaSoles() { return inmueble.getGarantiaSoles(); }
     @JsonIgnore public Integer getAreaM2() { return inmueble.getAreaM2(); }
     @JsonIgnore public Integer getHabitaciones() { return inmueble.getHabitaciones(); }
+    @JsonIgnore public String getTipoViviendaVisible() {
+        return inmueble.tipoVivienda() == null ? "Por confirmar" : inmueble.tipoVivienda().getEtiqueta();
+    }
+    @JsonIgnore public FichaVivienda getDatosVivienda() {
+        return inmueble.getFichaVivienda() == null ? FichaVivienda.VACIA : inmueble.getFichaVivienda();
+    }
+    @JsonIgnore public CostosAlquiler getCostos() { return costos; }
+    @JsonIgnore public String getMudanzaVisible() {
+        var fecha = getDatosVivienda().fechaDisponible();
+        return fecha == null ? "Por confirmar" : FECHA.format(fecha);
+    }
     @JsonIgnore public String getPropietarioNombre() { return inmueble.getPropietarioNombre(); }
     @JsonIgnore public String getTipoAcreditacion() { return inmueble.getTipoAcreditacion(); }
     @JsonIgnore public String getCodigoDocumento() { return inmueble.getCodigoDocumento(); }

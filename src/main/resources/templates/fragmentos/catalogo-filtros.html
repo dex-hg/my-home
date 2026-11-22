@@ -22,13 +22,21 @@
                 </select>
             </div>
             <div>
-                <label class="form-label" for="filtroPresupuesto">Precio máximo al mes</label>
+                <label class="form-label" for="filtroPresupuesto">Renta máxima al mes</label>
                 <div class="input-group">
                     <span class="input-group-text" id="monedaFiltro">S/</span>
                     <input type="number" min="0.01" max="99999999.99" step="0.01" name="presupuestoMax" id="filtroPresupuesto"
                            class="form-control" aria-describedby="monedaFiltro" inputmode="decimal" placeholder="Sin límite"
                            th:value="${presupuestoSel != null and presupuestoSel > 0 ? presupuestoSel : null}">
                 </div>
+            </div>
+            <div>
+                <label class="form-label" for="filtroTipoVivienda">Tipo de vivienda</label>
+                <select name="tipoVivienda" id="filtroTipoVivienda" class="form-select">
+                    <option value="">Cualquiera</option>
+                    <option th:each="tipo : ${tiposVivienda}" th:value="${tipo.name()}" th:selected="${tipo == tipoViviendaSel}"
+                            th:text="${tipo.etiqueta}"></option>
+                </select>
             </div>
             <div>
                 <label class="form-label" for="filtroHabitaciones">Habitaciones</label>
@@ -76,10 +84,6 @@
                     </select>
                 </div>
             </details>
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" name="soloVerificados" value="true" id="chkVerif" th:checked="${soloVerificadosSel}">
-                <label class="form-check-label" for="chkVerif">Solo anuncios verificados</label>
-            </div>
             <button type="submit" class="btn btn-primary">Aplicar filtros</button>
             <a th:unless="${#lists.isEmpty(filtrosActivos)}"
                th:href="${urlSinFiltros}" class="filtros-restablecer">Quitar todos los filtros</a>
