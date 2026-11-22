@@ -142,11 +142,23 @@ Desde la hora de inicio de una visita confirmada con fecha registrada, el propie
 
 El historial conserva las citas canceladas y los horarios heredados sin fecha. Si la administración rechaza un inmueble, las citas futuras pasan al historial con el motivo de cancelación. La cancelación conserva quién la realizó y cuándo.
 
-Los formularios existentes se conservan. Las solicitudes de modificación necesitan un origen exacto comprobado mediante Origin o Referer, o un token CSRF válido de Spring Security. Origen ausente, nulo, diferente o metadatos de otro sitio no habilitan la excepción por mismo origen. Los clientes programáticos pueden obtener un token en `GET /sesion/csrf`, conservar su cookie y enviar la cabecera indicada. El criterio de origen sigue la [guía de OWASP sobre CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#using-standard-headers-to-verify-origin).
+Los formularios de recuperación y favoritos requieren un token CSRF válido de Spring Security. Las demás solicitudes de modificación también pueden comprobar el origen exacto mediante Origin o Referer. Origen ausente, nulo, diferente o metadatos de otro sitio no habilitan la excepción por mismo origen. Los clientes programáticos pueden obtener un token en `GET /sesion/csrf`, conservar su cookie y enviar la cabecera indicada. El criterio de origen sigue la [guía de OWASP sobre CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#using-standard-headers-to-verify-origin).
 
 El enlace GET de cierre de sesión se conserva transitoriamente para mantener el HTML intacto: también exige origen interno comprobado o token. No acepta un cierre desde un sitio externo. Cuando se autorice trabajar en la interfaz, debe sustituirse por un formulario POST con token. La aplicación no confía automáticamente en cabeceras Forwarded de un proxy.
 
-El mapa y las fichas muestran el punto confirmado por el propietario cuando el anuncio está aprobado. Los marcadores se agrupan por cercanía y nivel de zoom y sus enlaces conservan los filtros. Los anuncios anteriores a V10 mantienen sus coordenadas históricas, pero aparecen como «Ubicación por confirmar» hasta que su propietario las sustituya o confirme expresamente. No se les asigna un punto por zona.
+## Fichas, favoritos y vigencia
+
+La lista, el mapa y las fichas muestran anuncios aprobados y disponibles de propietarios activos sin veto vigente. Los filtros de modalidad y tipo de vivienda se pueden combinar. El precio máximo de la búsqueda se aplica a la renta mensual.
+
+El costo mensual fijo suma renta, mantenimiento y servicios cobrados como cargo fijo mensual. Los consumos se pagan aparte. El desembolso inicial suma garantía y adelanto. Los importes parciales indican cuánto está declarado y qué total sigue por confirmar. La fecha de mudanza se informa en la ficha y el calendario conserva sus propios horarios de visita.
+
+Desde **Mis publicaciones → Editar ficha** se pueden completar los datos de anuncios anteriores. Los cambios de tipo, área o cantidad de habitaciones pasan por la Mesa. Para departamentos y casas, el formulario acepta desde 20 m². Para estudios acepta desde 12 m² y para cuartos desde 5 m². Al publicar un cuarto, el propietario declara cómo se usa el baño y qué espacios se comparten.
+
+Desde la tarjeta o la ficha puedes guardar un anuncio y verlo en **Panel → Favoritos**. Si el anuncio sale del catálogo, se conserva el título conocido y se muestra su estado. La opción de quitarlo sigue disponible.
+
+El propietario puede pausar, confirmar o reactivar un anuncio desde el panel o desde **Mis publicaciones**. La pausa suspende las reservas y conversaciones nuevas. Las citas, conversaciones y propuestas existentes se conservan. Una propuesta emitida se puede aceptar mientras el anuncio siga aprobado y el titular, la cuenta visitante y la cita cumplan las condiciones del alquiler. El panel pide confirmar tras 30 días y el historial registra las confirmaciones del propietario. El aviso de vigencia es informativo.
+
+El mapa y las fichas muestran el punto confirmado por el propietario cuando el anuncio es público. Los marcadores se agrupan por cercanía y nivel de zoom y sus enlaces conservan los filtros. Los anuncios anteriores a V10 mantienen sus coordenadas históricas, pero aparecen como «Ubicación por confirmar» hasta que su propietario las sustituya o confirme expresamente. No se les asigna un punto por zona.
 
 Al publicar o corregir un anuncio, el propietario busca una referencia o selecciona el punto con clic, arrastre, teclado o coordenadas manuales. El servidor comprueba el límite de San Juan de Lurigancho. Las correcciones de dirección y marcador quedan dentro de 50 metros del primer punto confirmado y aprobado. La Mesa revisa la corrección con las reservas nuevas suspendidas. Al aprobarla, las citas futuras conservan su hora, reciben la dirección aprobada y generan un aviso para los visitantes. Resuelve las propuestas de alquiler vigentes antes de cambiar la ubicación.
 

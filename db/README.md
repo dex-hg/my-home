@@ -21,6 +21,9 @@
 - [V20, conversaciones y reportes](migration/V20__conversaciones_y_reportes.sql). Registra conversaciones privadas, sus mensajes y los reportes de moderación.
 - [V21, correos transaccionales](migration/V21__contenido_de_correos_transaccionales.sql). Amplía la cola para guardar la versión y el contenido que se usa en cada intento. Conserva las claves de los avisos en curso.
 - [V22, recuperación de contraseña](migration/V22__restablecimiento_de_contrasena.sql). Guarda una huella por cuenta, su vigencia y su estado de uso. Incluye el aviso de confirmación en la cola transaccional.
+- [V23, datos y costos de vivienda](migration/V23__datos_y_costos_de_vivienda.sql). Añade los datos de ficha con importes exactos y deja sin completar los campos que no existen en los anuncios heredados.
+- [V24, vigencia de anuncios](migration/V24__vigencia_de_anuncios.sql). Registra la pausa, la última confirmación de disponibilidad y sus movimientos. La pausa es independiente del estado del alquiler.
+- [V25, favoritos de inmuebles](migration/V25__favoritos_de_inmuebles.sql). Guarda una relación única por cuenta e inmueble y conserva el título que la persona conoció al guardar el favorito.
 - [Datos ficticios para pruebas visuales](DATOS-PRUEBA.md). Carga SQL opcional con cuentas y escenarios para recorrer el sistema.
 - [Esquema original de PostgreSQL 16](legado/script_bd_myhome_postgresql16.sql). Contiene las siete definiciones de tablas recuperadas del historial. Se usa para probar la migración desde el esquema anterior y se comparte sin registros ni credenciales.
 
@@ -85,7 +88,7 @@ Usa la línea base 0 solo para bases heredadas sin historial.
 
 V1 agrega las relaciones de propiedad, visitas y reseñas sin deducir identidades a partir de nombres, DNI ni correo. Conserva las opiniones antiguas fuera de publicación cuando carecen de autor por ID. También conserva el promedio anterior en `promedio_resenas_legado` y los detalles históricos de visitas y mascotas.
 
-Si Flyway detecta correos normalizados repetidos o turnos activos duplicados, la transacción de V1 se revierte. Revisa el error y concilia los datos en la copia de ensayo. PostgreSQL puede emitir avisos informativos por las tablas o columnas que V1 encuentra al usar `IF NOT EXISTS`. Comprueba que la salida termine con la versión vigente aplicada, actualmente V22.
+Si Flyway detecta correos normalizados repetidos o turnos activos duplicados, la transacción de V1 se revierte. Revisa el error y concilia los datos en la copia de ensayo. PostgreSQL puede emitir avisos informativos por las tablas o columnas que V1 encuentra al usar `IF NOT EXISTS`. Comprueba que la salida termine con la versión vigente aplicada, actualmente V25.
 
 Al ensayar V11 → V12 sobre una copia, ejecuta [la consulta de solapamientos](auditar_solapamientos_visitas.sql). Devuelve los identificadores, horarios de Lima y el recurso compartido de cada par de visitas confirmadas que se cruzan. La columna `hay_visita_futura` permite priorizar las citas aún programadas. V12 conserva los cruces heredados y la aplicación tiene en cuenta sus horas al ofrecer nuevas reservas. Las reservas de la aplicación bloquean el inmueble y las dos cuentas antes de comprobar los intervalos. [Bloqueos por fila en PostgreSQL](https://www.postgresql.org/docs/18/explicit-locking.html#LOCKING-ROWS)
 
