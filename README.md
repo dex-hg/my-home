@@ -62,11 +62,13 @@ El correo y la contraseña sirven para iniciar sesión. El registro público tam
 
 ## Correo, acceso y avisos
 
-En **Mi cuenta → Seguridad**, confirma tu buzón y, si lo deseas, activa **Verificación en dos pasos por correo**. Los códigos duran hasta diez minutos y admiten cinco intentos. Cada reenvío invalida el código anterior y mantiene los intentos restantes. Si cambias el correo con los dos pasos activos, se verifica primero la dirección anterior y después la nueva. El procedimiento para recuperar el acceso por pérdida del buzón queda por definir.
+En **Mi cuenta → Seguridad**, confirma tu buzón y, si lo deseas, activa **Verificación en dos pasos por correo**. Los códigos duran hasta diez minutos y admiten cinco intentos. Cada reenvío invalida el código anterior y mantiene los intentos restantes. Si cambias el correo con los dos pasos activos, se verifica primero la dirección anterior y después la nueva.
+
+Desde el inicio de sesión, abre **¿Olvidaste tu contraseña?** para recuperar una cuenta activa con correo verificado y sin veto vigente. El enlace dura 30 minutos o hasta que solicites otro. Al guardar la nueva contraseña, se invalidan las sesiones anteriores y el próximo ingreso vuelve a pedir el segundo paso si está habilitado. Si perdiste acceso al buzón, utiliza el contacto de soporte que configure el equipo de My Home.
 
 En **Mi cuenta → Avisos por correo**, elige visitas, anuncios o alquileres. Estos avisos incluyen un enlace privado al detalle. Las acciones de administración de cuentas piden un código adicional cuando el administrador principal tiene activados los dos pasos.
 
-Puedes usar Resend desde tu equipo con el origen local de My Home o probar los mensajes con un receptor local. Para que otras personas puedan abrir los enlaces de los avisos, usa el origen HTTPS de tu despliegue. [Configurar el correo](config/README.md#configurar-el-correo)
+My Home prepara los correos en HTML y texto plano. Puedes probar ambos formatos con un receptor local o enviar por Resend desde un dominio verificado. Para que otras personas abran los enlaces, usa el origen HTTPS de tu despliegue. [Configurar el correo](config/README.md#configurar-el-correo)
 
 ## Crear el administrador o restablecer una cuenta
 

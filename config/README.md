@@ -86,7 +86,7 @@ Si aún estás instalando el proyecto, puedes arrancar con el bloque de correo v
 
 En **Domains** de Resend, añade un dominio o subdominio propio y publica los registros DNS indicados hasta que quede verificado. En **API Keys**, crea una clave con permiso **Sending access** para ese dominio y guarda el valor al crearlo. [Verificación del dominio](https://resend.com/docs/dashboard/domains/introduction) · [Panel de claves](https://resend.com/api-keys) · [Permisos de envío](https://resend.com/changelog/new-api-key-permissions)
 
-Sustituye las cinco líneas de correo de tu archivo privado por este bloque. Usa tu clave de Resend y una dirección del dominio verificado. Para probar códigos de confirmación o verificación en dos pasos, completa además la [clave Base64](#generar-la-clave-de-los-códigos).
+Completa el bloque de correo de tu archivo privado. Usa tu clave de Resend y una dirección del dominio verificado. Los mensajes nuevos muestran «My Home» como nombre del remitente. Para probar códigos de confirmación o verificación en dos pasos, completa además la [clave Base64](#generar-la-clave-de-los-códigos).
 
 ```properties
 myhome.resend.api.key=PEGA_TU_CLAVE_DE_RESEND
@@ -94,6 +94,7 @@ myhome.resend.remitente=avisos@correo.example.invalid
 myhome.correo.url-publica=http://127.0.0.1:8080
 myhome.correo.clave-codigos=
 myhome.correo.captura-url=
+myhome.correo.soporte=
 ```
 
 La aplicación usa `myhome.correo.url-publica` para construir los enlaces de los avisos. En local, pon el origen que abres en tu navegador. Puedes usar `http://127.0.0.1:8080` o `http://localhost:8080` y ajustar el puerto si lo cambiaste. Los enlaces locales se abren desde el mismo equipo donde corre My Home. Si otras personas necesitan abrirlos, configura el origen HTTPS del despliegue, como `https://myhome.example.invalid`.
@@ -108,9 +109,10 @@ myhome.resend.remitente=avisos@correo.example.invalid
 myhome.correo.url-publica=http://127.0.0.1:8080
 myhome.correo.clave-codigos=
 myhome.correo.captura-url=http://127.0.0.1:9011
+myhome.correo.soporte=soporte@example.invalid
 ```
 
-Con la captura activa, My Home entrega los mensajes al receptor local sin la clave de Resend. Usa cuentas y direcciones ficticias para esta prueba.
+Con la captura activa, My Home entrega los mensajes al receptor local sin la clave de Resend. Usa cuentas y direcciones ficticias para revisar `html` y `text`. Si un aviso ya tenía intentos al aplicar V21, conserva el formato de texto anterior y su clave de envío. Mantén el origen público y el valor del remitente durante la actualización hasta que terminen esos reintentos.
 
 ### Variables de correo
 
@@ -121,7 +123,18 @@ Con la captura activa, My Home entrega los mensajes al receptor local sin la cla
 | `MYHOME_CORREO_URL_PUBLICA` | `myhome.correo.url-publica` | Origen de My Home para los enlaces. Usa HTTPS o HTTP en `127.0.0.1` o `localhost`. Escribe solo esquema, host y puerto si corresponde. |
 | `MYHOME_CORREO_CLAVE_CODIGOS` | `myhome.correo.clave-codigos` | Secreto propio de al menos 32 bytes aleatorios en Base64. Se requiere para confirmar el correo y verificar el acceso en dos pasos. Para enviar solo avisos, déjalo vacío. |
 | `MYHOME_CORREO_CAPTURA_URL` | `myhome.correo.captura-url` | Origen HTTP del receptor de pruebas en `127.0.0.1`. My Home añade la ruta `/emails`. Para enviar por Resend, déjalo vacío. |
+| `MYHOME_CORREO_SOPORTE` | `myhome.correo.soporte` | Dirección de soporte del equipo. Se muestra al solicitar recuperación y se usa en los avisos de veto y de contraseña cambiada. |
 | `MYHOME_CORREO_INTERVALOAVISOS` | `myhome.correo.intervalo-avisos` | Frecuencia del procesamiento de avisos. Predeterminado `PT15S` (15 segundos). |
+
+### Preparar la recuperación para el piloto
+
+Usa `MYHOME_CORREO_URL_PUBLICA` y `MYHOME_ORIGEN_PUBLICO` con el origen HTTPS del despliegue y activa la cookie segura con `MYHOME_HTTPS=true`. Configura el contacto de soporte y desactiva **Click Tracking** para el dominio transaccional de Resend. Verifica el remitente, ambos formatos y los enlaces con un buzón controlado por el equipo. [Seguimiento de enlaces en Resend](https://resend.com/docs/dashboard/domains/tracking)
+
+El enlace lleva el código en un fragmento de la URL. El navegador lo envía en el cuerpo de un formulario para obtener una sesión limitada. Si mantienes registros de acceso en un proxy, guarda el método, la ruta y el estado. Excluye las cadenas de consulta, las cookies y los cuerpos de solicitudes y respuestas del recorrido `/recuperar-contrasena`. Mantén `spring.mvc.log-request-details=false` y evita activar trazas de cuerpos en el transporte de correo o en el proxy.
+
+Si hay un proxy, asegúrate de que Tomcat reciba la IP del cliente desde ese salto de confianza. Restringe el acceso directo a la aplicación y haz que el proxy reemplace las cabeceras de IP que envía el cliente. Por defecto, los límites usan la dirección remota que entrega Tomcat. Si esta corresponde a un proxy sin configurar, todos sus usuarios comparten ese límite. [Configurar Tomcat detrás de un proxy](https://docs.spring.io/spring-boot/4.1/how-to/webserver.html#howto.webserver.use-behind-a-proxy-server)
+
+El trabajador acepta hasta 20 solicitudes por IP y 3 por correo normalizado en 15 minutos. Las solicitudes y los reintentos del enlace se mantienen en memoria de la instancia. Si el proceso se reinicia antes de que llegue el correo, la persona puede solicitar otro enlace. La confirmación de contraseña cambiada continúa en la cola de avisos de PostgreSQL.
 
 ### Generar la clave de los códigos
 
