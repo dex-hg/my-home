@@ -36,6 +36,9 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
             entry("/login", Set.of("correo", "password", "regreso", "aviso")),
             entry("/login/codigo", Set.of("codigo")),
             entry("/login/codigo/reenviar", Set.of()),
+            entry("/recuperar-contrasena", Set.of("correo")),
+            entry("/recuperar-contrasena/enlace", Set.of("token")),
+            entry("/recuperar-contrasena/nueva", Set.of("nueva", "confirmacion")),
             entry("/cuenta/seguridad/codigo/iniciar", Set.of("accion", "actual", "nuevoCorreo")),
             entry("/cuenta/seguridad/codigo", Set.of("codigo")),
             entry("/cuenta/seguridad/codigo/reenviar", Set.of()),
@@ -82,6 +85,9 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
         String ruta = solicitud.getRequestURI().substring(solicitud.getContextPath().length());
         Set<String> permitidos = CAMPOS.get(ruta);
         if (permitidos != null && "POST".equals(solicitud.getMethod())) {
+            if (ruta.startsWith("/recuperar-contrasena") && solicitud.getQueryString() != null) {
+                throw ExcepcionOperacion.datosInvalidos("Envía los datos de recuperación en el formulario.");
+            }
             solicitud.getParameterMap().forEach((nombre, valores) -> {
                 boolean franja = switch (ruta) {
                     case "/visitas/disponibilidad/semana" -> FRANJAS_SEMANALES.contains(nombre);

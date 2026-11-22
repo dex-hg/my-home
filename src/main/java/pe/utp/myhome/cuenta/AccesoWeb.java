@@ -26,6 +26,7 @@ class AccesoWeb {
         sesion.removeAttribute(ControladorIngresoCorreo.INGRESO);
         sesion.removeAttribute(ControladorSeguridadCorreo.OPERACION);
         sesion.removeAttribute(CONFIRMACION_ADMIN);
+        sesion.removeAttribute(ControladorRestablecimiento.PERMISO);
         contexto.saveContext(nuevoContexto, solicitud, respuesta);
     }
 }

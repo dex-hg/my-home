@@ -1,32 +1,44 @@
 package pe.utp.myhome.seguridad;
 
 import java.time.Clock;
-import java.util.concurrent.ConcurrentHashMap;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 
 @Component
 public class LimiteAcceso {
-    private static final long DURACION = 60_000;
-    private final ConcurrentHashMap<String, Ventana> ventanas = new ConcurrentHashMap<>();
+    private static final int CAPACIDAD = 10_000;
+    private static final Duration DURACION = Duration.ofMinutes(1);
+    private final Map<String, Ventana> ventanas = new HashMap<>();
     private final Clock reloj = Clock.systemUTC();
+    private long depurarDesde;
 
     public void comprobar(String direccion) {
-        long ahora = reloj.millis();
-        if (ventanas.size() >= 10_000) {
-            ventanas.entrySet().removeIf(entrada -> ahora - entrada.getValue().inicio() >= DURACION);
-            if (ventanas.size() >= 10_000 && !ventanas.containsKey(direccion)) { rechazar(); }
+        if (!permitir(direccion, 10, DURACION)) {
+            throw new ExcepcionOperacion(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos. Espera un minuto.");
         }
-        Ventana ventana = ventanas.compute(direccion, (clave, anterior) ->
-                anterior == null || ahora - anterior.inicio() >= DURACION
-                        ? new Ventana(ahora, 1) : new Ventana(anterior.inicio(), anterior.intentos() + 1));
-        if (ventana.intentos() > 10) { rechazar(); }
     }
 
-    private void rechazar() {
-        throw new ExcepcionOperacion(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos. Espera un minuto.");
+    public synchronized boolean permitir(String clave, int maximo, Duration duracion) {
+        long ahora = reloj.millis();
+        if (ahora >= depurarDesde) {
+            ventanas.values().removeIf(ventana -> ventana.venceEn() <= ahora);
+            depurarDesde = ahora + 1_000;
+        }
+        Ventana ventana = ventanas.get(clave);
+        if (ventana == null && ventanas.size() >= CAPACIDAD) { return false; }
+        if (ventana == null || ventana.venceEn() <= ahora) {
+            ventanas.put(clave, new Ventana(ahora + duracion.toMillis(), 1));
+        } else if (ventana.intentos() >= maximo) {
+            return false;
+        } else {
+            ventanas.put(clave, new Ventana(ventana.venceEn(), ventana.intentos() + 1));
+        }
+        return true;
     }
 
-    private record Ventana(long inicio, int intentos) { }
+    private record Ventana(long venceEn, int intentos) { }
 }

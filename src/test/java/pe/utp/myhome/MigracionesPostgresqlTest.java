@@ -120,6 +120,8 @@ class MigracionesPostgresqlTest {
                 .target(MigrationVersion.fromVersion("14")).load();
         assertThat(antesDeJerarquia.migrate().migrationsExecuted).isEqualTo(2);
         Flyway migrador = migrador(url);
+        var antesDePlantillas = Flyway.configure().dataSource(url, "auditor_pruebas", "")
+                .target(MigrationVersion.fromVersion("20")).load();
         try (Connection conexion = conexion(url)) {
             try (var sentencia = conexion.createStatement()) {
                 sentencia.execute("UPDATE usuarios SET correo='admin@demo.myhome.invalid' WHERE id_usuario=103");
@@ -134,7 +136,7 @@ class MigracionesPostgresqlTest {
                         """);
             }
             String antes = huella(conexion);
-            assertThat(migrador.migrate().migrationsExecuted).isEqualTo(6);
+            assertThat(antesDePlantillas.migrate().migrationsExecuted).isEqualTo(6);
             assertThat(huella(conexion)).isEqualTo(antes);
             assertThat(numero(conexion, "SELECT id_usuario FROM usuarios WHERE administrador_principal")).isEqualTo(103);
             assertThat(numero(conexion, "SELECT version_acceso FROM usuarios WHERE administrador_principal")).isEqualTo(1);
@@ -162,9 +164,33 @@ class MigracionesPostgresqlTest {
             assertThat(numero(conexion, "SELECT count(*) FROM mensajes_chat")).isZero();
             assertThat(numero(conexion, "SELECT count(*) FROM reportes_chat")).isZero();
             assertThat(numero(conexion, "SELECT count(*) FROM usuarios WHERE dos_pasos OR correo_verificado_en IS NOT NULL OR avisos_correo <> 0")).isZero();
+            ensayarCorreosEnCola(conexion, migrador);
             assertThat(migrador.migrate().migrationsExecuted).isZero();
-            assertThat(numero(conexion, "SELECT count(*) FROM notificaciones")).isEqualTo(1);
+            assertThat(numero(conexion, "SELECT count(*) FROM notificaciones")).isEqualTo(2);
         }
+    }
+
+    private void ensayarCorreosEnCola(Connection conexion, Flyway migrador) throws Exception {
+        try (var sentencia = conexion.createStatement()) {
+            sentencia.execute("""
+                    INSERT INTO notificaciones (id_destinatario, tipo, id_referencia, id_inmueble, contenido, fecha_creacion)
+                    VALUES (102, 'ANUNCIO_APROBADO', 601, 201, 'Aviso de prueba', CURRENT_TIMESTAMP);
+                    INSERT INTO envios_notificacion (id_notificacion, clave_envio, destino, estado, intentos, siguiente_en, vence_en)
+                    SELECT n.id_notificacion, gen_random_uuid(), u.correo, 'PENDIENTE',
+                           CASE WHEN n.tipo = 'PROPUESTA_RECIBIDA' THEN 1 ELSE 0 END,
+                           CURRENT_TIMESTAMP, CURRENT_TIMESTAMP + INTERVAL '1 hour'
+                    FROM notificaciones n JOIN usuarios u ON u.id_usuario = n.id_destinatario
+                    """);
+        }
+        String claves = "SELECT string_agg(clave_envio::text, ',' ORDER BY id_notificacion) FROM envios_notificacion";
+        String antes = texto(conexion, claves);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(2);
+        assertThat(texto(conexion, claves)).isEqualTo(antes);
+        assertThat(texto(conexion, "SELECT detalle_correo FROM envios_notificacion WHERE intentos = 0"))
+                .isEqualTo(texto(conexion, "SELECT titulo FROM inmuebles WHERE id_inmueble = 201"));
+        assertThat(numero(conexion, "SELECT count(*) FROM envios_notificacion WHERE estado = 'PENDIENTE' AND version_plantilla IS NULL"))
+                .isEqualTo(2);
+        assertThat(numero(conexion, "SELECT count(*) FROM restablecimientos_contrasena")).isZero();
     }
 
     private void ensayarDisponibilidad(Connection conexion, Flyway migrador) throws Exception {
@@ -201,7 +227,7 @@ class MigracionesPostgresqlTest {
         }
         String consultaCitas = "SELECT md5(string_agg((to_jsonb(c) - 'id_veto')::text, '' ORDER BY id_cita)) FROM citas_visita c";
         String citasAntes = texto(conexion, consultaCitas);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(9);
+        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(11);
         assertThat(numero(conexion, "SELECT count(*) FROM disponibilidad_visitas")).isZero();
         assertThat(numero(conexion, "SELECT count(*) FROM franjas_visita")).isZero();
         assertThat(texto(conexion, consultaCitas)).isEqualTo(citasAntes);

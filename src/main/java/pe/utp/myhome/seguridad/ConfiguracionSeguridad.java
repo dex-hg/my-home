@@ -16,6 +16,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 
 @Configuration
@@ -38,16 +39,30 @@ public class ConfiguracionSeguridad {
     public SecurityFilterChain filtros(HttpSecurity http, ProteccionOrigen origen,
                                       SecurityContextRepository contexto, ServicioSesion sesiones) throws Exception {
         var cargas = new ProteccionCargas(sesiones);
+        var rutas = PathPatternRequestMatcher.withDefaults();
+        var recuperacion = rutas.matcher("/recuperar-contrasena/**");
+        var formularioRecuperacion = rutas.matcher(HttpMethod.POST, "/recuperar-contrasena/**");
         return http
                 .securityContext(configuracion -> configuracion.securityContextRepository(contexto))
-                .csrf(configuracion -> configuracion.requireCsrfProtectionMatcher(origen::requiereToken)
+                .csrf(configuracion -> configuracion.requireCsrfProtectionMatcher(solicitud ->
+                                formularioRecuperacion.matches(solicitud) || origen.requiereToken(solicitud))
                         .csrfTokenRequestHandler(cargas))
+                .headers(configuracion -> configuracion.addHeaderWriter((solicitud, respuesta) -> {
+                    if (recuperacion.matches(solicitud)) {
+                        respuesta.setHeader("Referrer-Policy", "no-referrer");
+                        respuesta.setHeader("Cache-Control", "no-store");
+                        respuesta.setHeader("X-Robots-Tag", "noindex, nofollow");
+                    }
+                }))
                 .authorizeHttpRequests(permisos -> permisos
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/sesion/csrf", "/css/**", "/js/**",
                                 "/images/**", "/webjars/**", "/datos/limite-sjl.geojson", "/favicon.ico", "/activar-acceso",
                                 "/login/codigo", "/notificaciones/enlace").permitAll()
                         .requestMatchers(HttpMethod.POST, "/registro", "/login", "/activar-acceso", "/login/codigo", "/login/codigo/reenviar").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/recuperar-contrasena/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/recuperar-contrasena", "/recuperar-contrasena/enlace",
+                                "/recuperar-contrasena/nueva").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/inmuebles/*/fotos/*").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/inmuebles/*/fotos/*").permitAll()

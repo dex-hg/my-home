@@ -1,0 +1,63 @@
+<div th:fragment="contenido" th:if="${#strings.startsWith(vistaActiva, 'recuperacion-')}" class="marco pagina">
+    <section class="activacion superficie" aria-labelledby="tituloRecuperacion">
+        <h1 class="titulo-editorial" id="tituloRecuperacion" th:text="${tituloPagina}"></h1>
+
+        <div th:if="${vistaActiva == 'recuperacion-solicitar'}">
+            <p class="text-body-secondary">Ingresa el correo que verificaste en tu cuenta de My Home.</p>
+            <form method="post" th:action="@{/recuperar-contrasena}" class="formulario-vertical">
+                <div>
+                    <label for="correoRecuperacion" class="form-label">Correo electrónico</label>
+                    <input type="email" id="correoRecuperacion" name="correo" class="form-control" maxlength="120"
+                           autocomplete="email" required>
+                </div>
+                <div><button class="btn btn-primary" type="submit">Enviar enlace de recuperación</button></div>
+            </form>
+            <p class="text-body-secondary mt-3 mb-0">
+                ¿Ya no tienes acceso a ese buzón? <a th:if="${contactoRecuperacion != null}" th:href="${contactoRecuperacion.enlace()}">Contacta con soporte.</a>
+                <span th:unless="${contactoRecuperacion != null}">Pide ayuda al equipo de My Home que te dio acceso.</span>
+            </p>
+        </div>
+
+        <p th:if="${vistaActiva == 'recuperacion-enviada'}" role="status">
+            Si el correo corresponde a una cuenta que puede recuperar el acceso, recibirás un enlace para restablecer tu contraseña.
+        </p>
+
+        <div th:if="${vistaActiva == 'recuperacion-enlace'}">
+            <p id="estadoEnlace" role="status" hidden>Estamos validando tu enlace.</p>
+            <form id="formularioEnlace" method="post" th:action="@{/recuperar-contrasena/enlace}" class="formulario-vertical">
+                <div>
+                    <p class="text-body-secondary" id="ayudaEnlace">Si el enlace no se abrió automáticamente, copia los caracteres que aparecen después de <code>#token=</code> en el enlace del correo.</p>
+                    <label for="codigoEnlace" class="form-label">Código del enlace</label>
+                    <input id="codigoEnlace" name="token" type="password" class="form-control" aria-describedby="ayudaEnlace"
+                           autocomplete="off" minlength="43" maxlength="43" pattern="[A-Za-z0-9_\-]{43}" required>
+                </div>
+                <div><button class="btn btn-primary" type="submit">Validar enlace</button></div>
+            </form>
+        </div>
+
+        <div th:if="${vistaActiva == 'recuperacion-nueva'}">
+            <form method="post" th:action="@{/recuperar-contrasena/nueva}" class="formulario-vertical">
+                <div>
+                    <label for="nuevaContrasena" class="form-label">Nueva contraseña</label>
+                    <input id="nuevaContrasena" name="nueva" class="form-control" type="password" required minlength="8"
+                           maxlength="72" autocomplete="new-password" aria-describedby="requisitosContrasena">
+                    <p id="requisitosContrasena" class="form-text mb-0">Usa al menos 8 caracteres. El máximo es de 72 bytes.</p>
+                </div>
+                <div>
+                    <label for="confirmarContrasena" class="form-label">Repite la nueva contraseña</label>
+                    <input id="confirmarContrasena" name="confirmacion" class="form-control" type="password" required
+                           minlength="8" maxlength="72" autocomplete="new-password">
+                </div>
+                <div><button class="btn btn-primary" type="submit">Guardar contraseña</button></div>
+            </form>
+        </div>
+
+        <p th:if="${vistaActiva == 'recuperacion-invalida'}" class="text-body-secondary">
+            El enlace pudo vencer, haberse usado o haber sido reemplazado. Solicita otro para recuperar tu acceso.
+        </p>
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+            <a th:if="${vistaActiva != 'recuperacion-solicitar'}" th:href="@{/recuperar-contrasena}">Solicitar otro enlace</a>
+            <a th:href="@{/(vista='login')}">Volver al inicio de sesión</a>
+        </div>
+    </section>
+</div>
