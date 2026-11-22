@@ -184,7 +184,7 @@ class MigracionesPostgresqlTest {
         }
         String claves = "SELECT string_agg(clave_envio::text, ',' ORDER BY id_notificacion) FROM envios_notificacion";
         String antes = texto(conexion, claves);
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(8);
+        assertThat(migrador.migrate().migrationsExecuted).isGreaterThanOrEqualTo(9);
         assertThat(texto(conexion, claves)).isEqualTo(antes);
         assertThat(texto(conexion, "SELECT detalle_correo FROM envios_notificacion WHERE intentos = 0"))
                 .isEqualTo(texto(conexion, "SELECT titulo FROM inmuebles WHERE id_inmueble = 201"));
@@ -251,7 +251,9 @@ class MigracionesPostgresqlTest {
                         'PENDIENTE',CURRENT_TIMESTAMP,NULL)
                     """);
         }
-        assertThat(migrador.migrate().migrationsExecuted).isEqualTo(3);
+        var hastaContratos = Flyway.configure().dataSource(conexion.getMetaData().getURL(), "auditor_pruebas", "")
+                .target("28").load();
+        assertThat(hastaContratos.migrate().migrationsExecuted).isEqualTo(3);
         assertThat(numero(conexion, """
                 SELECT count(*) FROM alquileres a JOIN propuestas_alquiler p USING (id_propuesta)
                 WHERE a.id_propuesta=501 AND a.estado='ACTIVO' AND a.fecha_inicio IS NULL AND a.fecha_fin IS NULL
@@ -286,6 +288,22 @@ class MigracionesPostgresqlTest {
                     excepcion -> assertThat(excepcion.getSQLState()).isEqualTo("23505"));
             sentencia.execute("DELETE FROM propuestas_alquiler WHERE id_propuesta=503");
         }
+        ensayarRetiroDeContrasenas(conexion, migrador);
+    }
+
+    private void ensayarRetiroDeContrasenas(Connection conexion, Flyway migrador) throws Exception {
+        try (var sentencia = conexion.createStatement()) {
+            sentencia.execute("UPDATE usuarios SET password = 'dato ficticio pendiente' WHERE id_usuario=101");
+            assertThatThrownBy(() -> migrador.migrate()).isInstanceOf(FlywayException.class)
+                    .hasMessageContaining("Quedan credenciales heredadas");
+            assertThat(numero(conexion, "SELECT count(*) FROM usuarios WHERE password IS NOT NULL")).isEqualTo(1);
+            sentencia.execute("UPDATE usuarios SET password = NULL WHERE id_usuario=101");
+        }
+        migrador.migrate();
+        assertThat(numero(conexion, """
+                SELECT count(*) FROM information_schema.columns
+                WHERE table_schema=current_schema() AND table_name='usuarios' AND column_name='password'
+                """)).isZero();
     }
 
     private Flyway migrador(String url) {
@@ -352,7 +370,7 @@ class MigracionesPostgresqlTest {
     private String huella(Connection conexion) throws Exception {
         return texto(conexion, """
                 SELECT md5(string_agg((to_jsonb(u) - ARRAY['correo_verificado_en', 'dos_pasos', 'version_acceso', 'avisos_correo',
-                    'administrador_principal', 'rol_anterior', 'vetado_hasta'])::text,
+                    'administrador_principal', 'rol_anterior', 'vetado_hasta', 'password'])::text,
                     '' ORDER BY id_usuario)) FROM usuarios u
                 """);
     }

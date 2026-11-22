@@ -37,7 +37,10 @@ class DatosPruebaPostgresqlTest {
             assertThat(numero(conexion, "SELECT count(*) FROM notificaciones")).isEqualTo(8);
             assertThat(numero(conexion, "SELECT count(*) FROM historial_anuncios")).isEqualTo(10);
             assertThat(numero(conexion, "SELECT count(*) FROM resenas_verificadas")).isEqualTo(2);
-            assertThat(numero(conexion, "SELECT count(*) FROM usuarios WHERE password IS NOT NULL")).isZero();
+            assertThat(numero(conexion, """
+                    SELECT count(*) FROM information_schema.columns
+                    WHERE table_schema=current_schema() AND table_name='usuarios' AND column_name='password'
+                    """)).isZero();
             try (var filas = sentencia.executeQuery("SELECT password_bcrypt FROM usuarios WHERE correo LIKE '%@demo.myhome.invalid'")) {
                 var codificador = new BCryptPasswordEncoder();
                 while (filas.next()) { assertThat(codificador.matches("MyHome-Demo2026!", filas.getString(1))).isTrue(); }
