@@ -30,7 +30,7 @@
                     <dt class="col-sm-5">Inicio</dt><dd class="col-sm-7" th:text="${alquiler.inicioVisible}"></dd>
                     <dt class="col-sm-5">Término</dt><dd class="col-sm-7" th:text="${alquiler.finVisible}"></dd>
                     <dt class="col-sm-5">Condiciones</dt>
-                    <dd class="col-sm-7 text-break" style="white-space: pre-wrap" th:text="${propuesta.condiciones ?: 'Pendientes de registrar'}"></dd>
+                    <dd class="col-sm-7 text-break conservar-lineas" th:text="${propuesta.condiciones ?: 'Pendientes de registrar'}"></dd>
                 </dl>
                 <p th:if="${alquiler.fechasRegistradasEn != null}" class="small text-body-secondary mb-0"
                    th:text="|El propietario completó las fechas el ${registroAlquiler.momento(alquiler.fechasRegistradasEn)} (Lima).|"></p>

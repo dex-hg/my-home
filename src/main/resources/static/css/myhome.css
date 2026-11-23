@@ -1,3 +1,5 @@
+.conservar-lineas { white-space: pre-wrap; }
+
 :root {
     --tinta: #192a24;
     --texto-secundario: #51615a;

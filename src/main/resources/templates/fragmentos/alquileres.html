@@ -24,7 +24,7 @@
                 <dt class="col-sm-4">Término acordado</dt>
                 <dd class="col-sm-8" th:text="${propuesta.finVisible}"></dd>
                 <dt class="col-sm-4">Condiciones</dt>
-                <dd class="col-sm-8 lh-base text-break" style="white-space: pre-wrap" th:text="${propuesta.condiciones ?: 'Pendientes de registrar'}"></dd>
+                <dd class="col-sm-8 lh-base text-break conservar-lineas" th:text="${propuesta.condiciones ?: 'Pendientes de registrar'}"></dd>
                 <dt class="col-sm-4">Enviada (Lima)</dt>
                 <dd class="col-sm-8" th:text="${propuesta.fechaPropuestaVisible}"></dd>
                 <th:block th:if="${propuesta.fechaRespuesta != null}">

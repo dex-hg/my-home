@@ -52,9 +52,13 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
                         .param("correo", correo))
                 .andExpect(flash().attributeExists("mensajeError"));
         assertThat(invitaciones.count()).isZero();
-        navegador.perform(post("/admin/invitaciones").with(como(administrador)).with(csrf())
+        var creacion = navegador.perform(post("/admin/invitaciones").with(como(administrador)).with(csrf())
                         .param("correo", correo).param("contrasenaActual", CLAVE))
-                .andExpect(flash().attributeExists("invitacionCreada"));
+                .andExpect(flash().attributeExists("invitacionCreada")).andReturn();
+        String pagina = navegador.perform(get("/?vista=admin&seccion=accesos").with(como(administrador))
+                        .flashAttrs(creacion.getFlashMap())).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(pagina).contains("/activar-acceso#token=").doesNotContain("/activar-acceso?token=");
         var invitacion = invitaciones.findAll().getFirst();
         String id = invitacion.getIdInvitacion().toString();
         navegador.perform(post("/admin/invitaciones/revocar").with(como(administrador)).with(csrf())
@@ -76,7 +80,14 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
         var almacenada = invitaciones.findAll().getFirst();
         assertThat(almacenada.getHashToken()).hasSize(64).isNotEqualTo(invitacion.token());
         assertThat(almacenada.getVenceEn()).isAfter(OffsetDateTime.now().plusHours(47));
-        String pagina = navegador.perform(get("/activar-acceso").param("token", invitacion.token()))
+        navegador.perform(get("/activar-acceso").param("token", invitacion.token()))
+                .andExpect(redirectedUrl("/activar-acceso"))
+                .andExpect(flash().attribute("tokenActivacionPendiente", invitacion.token()));
+        navegador.perform(post("/activar-acceso/enlace").param("token", invitacion.token()))
+                .andExpect(status().isForbidden());
+        var validacion = navegador.perform(post("/activar-acceso/enlace").with(csrf()).param("token", invitacion.token()))
+                .andExpect(redirectedUrl("/activar-acceso")).andReturn();
+        String pagina = navegador.perform(get("/activar-acceso").flashAttrs(validacion.getFlashMap()))
                 .andExpect(status().isOk()).andExpect(header().string("Referrer-Policy", "no-referrer"))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(pagina).contains("cliente@example.invalid", "Configura tu acceso").doesNotContain("name=\"nombreCompleto\"");
@@ -143,7 +154,7 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
         var invitacion = invitar("cliente@example.invalid");
         simularConsultaDni("71999111", withSuccess(datos, MediaType.APPLICATION_JSON));
         navegador.perform(datosActivacion(invitacion, "71999111", CLAVE))
-                .andExpect(redirectedUrlPattern("/activar-acceso?token=*"))
+                .andExpect(redirectedUrl("/activar-acceso"))
                 .andExpect(flash().attributeExists("mensajeError"));
         assertThat(invitaciones.findAll().getFirst().getUsadaEn()).isNull();
         assertThat(usuarios.count()).isEqualTo(1);
@@ -155,11 +166,14 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
         simularConsultaDni("71999111", withStatus(HttpStatus.SERVICE_UNAVAILABLE));
         simularDniEncontrado("71999111");
         var respuesta = navegador.perform(datosActivacion(invitacion, "71999111", CLAVE))
-                .andExpect(redirectedUrlPattern("/activar-acceso?token=*"))
+                .andExpect(redirectedUrl("/activar-acceso"))
                 .andExpect(flash().attribute("dniActivacionPrevio", "71999111"))
                 .andReturn();
         assertThat(respuesta.getFlashMap().toString()).doesNotContain(CLAVE);
         assertThat(invitaciones.findAll().getFirst().getUsadaEn()).isNull();
+        navegador.perform(get("/activar-acceso").flashAttrs(respuesta.getFlashMap()))
+                .andExpect(model().attribute("tokenActivacion", invitacion.token()))
+                .andExpect(model().attribute("dniActivacionPrevio", "71999111"));
         navegador.perform(datosActivacion(invitacion, "71999111", CLAVE)).andExpect(redirectedUrl("/?vista=login"));
     }
 
@@ -196,7 +210,7 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
         assertThat(sesiones.actual()).isNull();
         navegador.perform(get("/?vista=admin").with(como(administrador))).andExpect(redirectedUrl("/?vista=login"));
         navegador.perform(post("/login").with(csrf()).param("correo", administrador.getCorreo())
-                        .param("password", CLAVE)).andExpect(redirectedUrlPattern("/?vista=login&err=*"));
+                        .param("password", CLAVE)).andExpect(redirectedUrl("/?vista=login"));
         navegador.perform(post("/login").with(csrf()).param("correo", administrador.getCorreo())
                         .param("password", nueva)).andExpect(redirectedUrl("/?vista=admin"));
     }

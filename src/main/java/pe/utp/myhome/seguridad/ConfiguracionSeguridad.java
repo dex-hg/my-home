@@ -18,13 +18,15 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.savedrequest.NullRequestCache;
+import pe.utp.myhome.ubicaciones.ConfiguracionMapas;
 
 @Configuration
 public class ConfiguracionSeguridad {
     private static final String POLITICA_CONTENIDO = "default-src 'self'; script-src 'self'; "
-            + "style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; "
+            + "style-src 'self'; img-src 'self' data: blob: %s; "
             + "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
 
     @Bean
@@ -46,17 +48,20 @@ public class ConfiguracionSeguridad {
     @Bean
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     public SecurityFilterChain filtros(HttpSecurity http, SecurityContextRepository contexto,
-                                      CsrfTokenRepository tokens, ServicioSesion sesiones) throws Exception {
+                                      CsrfTokenRepository tokens, ServicioSesion sesiones,
+                                      ConfiguracionMapas mapas) throws Exception {
         var cargas = new ProteccionCargas(sesiones);
         var rutas = PathPatternRequestMatcher.withDefaults();
         var recuperacion = rutas.matcher("/recuperar-contrasena/**");
-        var activacion = rutas.matcher("/activar-acceso");
+        var activacion = rutas.matcher("/activar-acceso/**");
         return http
                 .securityContext(configuracion -> configuracion.securityContextRepository(contexto))
                 .csrf(configuracion -> configuracion.csrfTokenRepository(tokens)
                         .csrfTokenRequestHandler(cargas))
                 .headers(configuracion -> configuracion
-                        .contentSecurityPolicy(politica -> politica.policyDirectives(POLITICA_CONTENIDO))
+                        .contentSecurityPolicy(politica -> politica.policyDirectives(
+                                POLITICA_CONTENIDO.formatted(String.join(" ", mapas.origenesBaldosas()))))
+                        .referrerPolicy(politica -> politica.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                         .addHeaderWriter((solicitud, respuesta) -> {
                             if (recuperacion.matches(solicitud) || activacion.matches(solicitud)) {
                                 respuesta.setHeader("Referrer-Policy", "no-referrer");
@@ -69,7 +74,8 @@ public class ConfiguracionSeguridad {
                         .requestMatchers(HttpMethod.GET, "/", "/sesion/csrf", "/css/**", "/js/**",
                                 "/images/**", "/webjars/**", "/datos/limite-sjl.geojson", "/favicon.ico", "/activar-acceso",
                                 "/login/codigo", "/notificaciones/enlace").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/registro", "/login", "/activar-acceso", "/login/codigo", "/login/codigo/reenviar").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/registro", "/login", "/activar-acceso", "/activar-acceso/enlace",
+                                "/login/codigo", "/login/codigo/reenviar").permitAll()
                         .requestMatchers(HttpMethod.GET, "/recuperar-contrasena/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/recuperar-contrasena", "/recuperar-contrasena/enlace",
                                 "/recuperar-contrasena/nueva").permitAll()

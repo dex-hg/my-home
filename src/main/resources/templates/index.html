@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${tituloPagina != null} ? ${tituloPagina + ' | My Home'} : ${vistaActiva == 'historial-anuncio' ? 'Historial del anuncio | My Home' : (vistaActiva == 'notificaciones' ? 'Notificaciones | My Home' : (vistaActiva == 'ficha' ? ficha.titulo + ' | My Home' : (vistaActiva == 'buscar' ? 'Alquileres en San Juan de Lurigancho | My Home' : (vistaActiva == 'admin' ? 'Panel de administración | My Home' : (vistaActiva == 'cuenta' ? 'Mi cuenta | My Home' : (vistaActiva == 'activar' ? 'Configura tu acceso | My Home' : 'My Home | Alquileres en SJL'))))))}">My Home | Alquileres en SJL</title>
     <meta name="description" content="Explora alquileres en San Juan de Lurigancho, compara las condiciones de cada inmueble y agenda una visita.">
-    <meta th:if="${vistaActiva == 'admin' or vistaActiva == 'panel' or vistaActiva == 'cuenta' or vistaActiva == 'activar' or vistaActiva == 'notificaciones' or vistaActiva == 'historial-anuncio' or vistaActiva == 'publicar' or vistaActiva == 'ubicacion' or vistaActiva == 'archivos' or vistaActiva == 'disponibilidad' or vistaActiva == 'datos-anuncio' or vistaActiva == 'favoritos' or vistaActiva == 'busquedas' or vistaActiva == 'comparar' or vistaActiva == 'alquiler' or #strings.startsWith(vistaActiva, 'codigo-') or #strings.startsWith(vistaActiva, 'recuperacion-')}" name="robots" content="noindex, nofollow">
+    <meta th:unless="${vistaActiva == 'inicio' or vistaActiva == 'nosotros' or vistaActiva == 'ficha'
+                        or (vistaActiva == 'buscar' and busquedaEnEdicion == null)}" name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/svg+xml" th:href="@{/images/marca.svg}">
     <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
     <link th:if="${(vistaActiva == 'buscar' and modoMapa) or vistaActiva == 'ficha' or editorPublicacion or vistaActiva == 'ubicacion'}" rel="stylesheet" th:href="@{/webjars/leaflet/1.9.4/dist/leaflet.css}">
@@ -26,7 +27,7 @@
     <script defer th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
     <script th:if="${(vistaActiva == 'buscar' and modoMapa) or vistaActiva == 'ficha' or editorPublicacion or vistaActiva == 'ubicacion'}" defer th:src="@{/webjars/leaflet/1.9.4/dist/leaflet.js}"></script>
     <script defer th:src="@{/js/myhome.js}"></script>
-    <script th:if="${vistaActiva == 'recuperacion-enlace'}" defer th:src="@{/js/recuperar-contrasena.js}"></script>
+    <script th:if="${vistaActiva == 'recuperacion-enlace' or vistaActiva == 'activar'}" defer th:src="@{/js/enlaces-acceso.js}"></script>
     <script th:if="${vistaActiva == 'mensajes'}" defer th:src="@{/js/mensajes.js}"></script>
     <script th:if="${vistaActiva == 'ficha' or vistaActiva == 'disponibilidad'}" defer th:src="@{/js/disponibilidad.js}"></script>
     <script th:if="${editorPublicacion or vistaActiva == 'ubicacion' or vistaActiva == 'buscar' or vistaActiva == 'ficha'}" defer th:src="@{/js/mapas.js}"></script>

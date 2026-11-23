@@ -10,6 +10,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class ProteccionSolicitudesTest extends PruebasBackendBase {
     @Test
+    void unEnlaceNoPuedeMostrarAvisosDelSistema() throws Exception {
+        navegador.perform(get("/").param("vista", "login")
+                        .param("err", "Aviso externo").param("msg", "Confirmación externa"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeDoesNotExist("mensajeError", "mensajeExito"));
+    }
+
+    @Test
     void formularioDesdeOtroOrigenEsRechazado() throws Exception {
         navegador.perform(post("/registro").header("Origin", "https://otro.example.invalid"))
                 .andExpect(status().isForbidden());
@@ -70,6 +78,11 @@ class ProteccionSolicitudesTest extends PruebasBackendBase {
     void protegeLaPaginaYLosEnlacesDeActivacionConCabeceras() throws Exception {
         navegador.perform(get("/?vista=login")).andExpect(status().isOk())
                 .andExpect(header().string("Content-Security-Policy", containsString("script-src 'self'")))
+                .andExpect(header().string("Content-Security-Policy", containsString("style-src 'self';")))
+                .andExpect(header().string("Content-Security-Policy",
+                        containsString("img-src 'self' data: blob: https://tile.openstreetmap.org;")))
+                .andExpect(header().string("Referrer-Policy", "strict-origin-when-cross-origin"))
+                .andExpect(content().string(containsString("content=\"noindex, nofollow\"")))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"));
         navegador.perform(get("/activar-acceso").param("token", "invitacion-ficticia"))
                 .andExpect(header().string("Referrer-Policy", "no-referrer"))

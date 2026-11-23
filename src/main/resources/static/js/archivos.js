@@ -146,11 +146,13 @@ async function enviarConArchivos(evento) {
     boton.disabled = true;
     boton.textContent = 'Guardando…';
     try {
-        const respuesta = await fetch(formulario.action, { method: 'POST', body: datos, headers: cabeceras, redirect: 'manual' });
+        const respuesta = await fetch(formulario.action, {
+            method: 'POST', body: datos, headers: cabeceras, mode: 'same-origin', redirect: 'manual'
+        });
         if (respuesta.type === 'opaqueredirect') {
             const destino = new URL(formulario.dataset.destino, window.location.href);
-            if (destino.origin === window.location.origin && destino.pathname === window.location.pathname
-                    && destino.search === window.location.search) {
+            if (destino.origin !== window.location.origin) throw new Error('Destino de carga inválido');
+            if (destino.pathname === window.location.pathname && destino.search === window.location.search) {
                 // Cambiar solo el fragmento no solicita los datos recién guardados al servidor.
                 window.history.replaceState(window.history.state, '', destino);
                 window.location.reload();
