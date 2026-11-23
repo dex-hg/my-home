@@ -4,7 +4,8 @@
 }
 
 .publicacion-formulario {
-    padding: clamp(1rem, 3vw, 2rem);
+    --relleno-formulario-publicacion: clamp(1rem, 3vw, 2rem);
+    padding: var(--relleno-formulario-publicacion);
 }
 
 .publicacion-pasos:not([hidden]) {
@@ -12,7 +13,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .5rem;
     margin-bottom: 1.5rem;
-    scroll-margin-top: calc(var(--altura-cabecera) + 1rem);
 }
 
 .publicacion-pasos li {
@@ -48,7 +48,7 @@
 
 .publicacion-pasos li[aria-current="step"] span {
     background: var(--verde);
-    color: var(--blanco);
+    color: var(--sobre-verde);
 }
 
 .publicacion-pasos li[data-paso-completado] span {
@@ -120,4 +120,20 @@
     .publicacion-pasos:not([hidden]) {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
+}
+
+@media (max-width: 767.98px) and (min-height: 30rem) {
+    html:has(.publicacion-pasos:not([hidden])) { scroll-padding-block-end: 8rem; }
+    .publicacion-editor .encabezado-pagina { margin-bottom: 1rem; }
+    .publicacion-pasos:not([hidden]) { margin-bottom: 1rem; }
+    .publicacion-pasos:not([hidden]) ~ .publicacion-acciones {
+        position: sticky;
+        inset-block-end: 0;
+        z-index: 2;
+        margin-inline: calc(-1 * var(--relleno-formulario-publicacion));
+        padding: .65rem var(--relleno-formulario-publicacion) max(.65rem, env(safe-area-inset-bottom));
+        background: var(--blanco);
+        border-radius: 0 0 var(--radio) var(--radio);
+    }
+    .publicacion-acciones .btn { min-height: 2.75rem; }
 }

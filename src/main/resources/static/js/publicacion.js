@@ -46,7 +46,7 @@ function prepararPasosPublicacion(formulario) {
         if (actual === pasoUbicacion) selectorUbicacion.dispatchEvent(new Event('mostrar-ubicacion'));
         if (enfocar) {
             pasos[actual].querySelector('h2').focus({ preventScroll: true });
-            indicador.scrollIntoView({ block: 'nearest' });
+            indicador.scrollIntoView({ block: 'start' });
         }
     }
 
