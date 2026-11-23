@@ -5,9 +5,12 @@
             <h1 class="titulo-editorial titulo-pagina mb-1">Registro de alquiler</h1>
             <p class="mb-0 text-break" th:text="${propuesta.tituloInmueble}"></p>
         </div>
-        <a class="btn btn-outline-primary" th:href="@{/(vista=${gestiona ? 'agenda' : 'miscitas'})} + '#propuesta-' + ${propuesta.idPropuesta}">
-            Volver a la propuesta
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-primary" href="#titulo-contratos" th:if="${registroAlquiler.puedeAdjuntar() or !#lists.isEmpty(registroAlquiler.contratos())}">Contratos privados</a>
+            <a class="btn btn-outline-secondary" th:href="@{/(vista=${gestiona ? 'agenda' : 'miscitas'})} + '#propuesta-' + ${propuesta.idPropuesta}">
+                Volver a la propuesta
+            </a>
+        </div>
     </header>
     <div class="row g-3">
         <section class="col-lg-7" aria-labelledby="titulo-acuerdo">
@@ -63,7 +66,7 @@
                       data-confirmar="Finalizar alquiler" data-confirmar-peligro th:data-confirmar-objeto="${propuesta.tituloInmueble}"
                       data-confirmar-efecto="Se registrará el cierre. El anuncio quedará en pausa hasta que lo reactives desde Mis publicaciones.">
                     <input type="hidden" name="idPropuesta" th:value="${propuesta.idPropuesta}">
-                    <button class="btn btn-outline-primary" type="submit">Finalizar alquiler</button>
+                    <button class="btn btn-outline-danger" type="submit">Finalizar alquiler</button>
                 </form>
                 <a th:if="${gestiona and !alquiler.activo and alquiler.reabiertoEn == null}" class="btn btn-outline-primary"
                    th:href="@{/(vista='publicar')} + '#publicacion-' + ${alquiler.idInmueble}">Ir a Mis publicaciones</a>
@@ -73,7 +76,7 @@
         </section>
     </div>
     <section class="superficie p-3 p-md-4 mt-3" aria-labelledby="titulo-contratos">
-        <h2 class="h5" id="titulo-contratos">Contratos privados</h2>
+        <h2 class="h5" id="titulo-contratos" tabindex="-1">Contratos privados</h2>
         <p class="text-body-secondary">Solo las dos cuentas vinculadas al alquiler pueden consultar estos archivos.</p>
         <p th:if="${#lists.isEmpty(registroAlquiler.contratos())}" class="mb-3">Todavía no hay un contrato adjunto.</p>
         <ul class="list-unstyled d-grid gap-2" th:unless="${#lists.isEmpty(registroAlquiler.contratos())}">
