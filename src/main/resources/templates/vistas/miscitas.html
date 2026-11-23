@@ -5,52 +5,10 @@
             <h1 class="titulo-editorial titulo-pagina">Mis visitas</h1>
             <p>Revisa el horario en Lima, la dirección y el estado de tus reservas.</p>
         </div>
-        <a href="/?vista=buscar" class="btn btn-outline-primary">Explorar inmuebles</a>
+        <a th:href="@{/(vista='buscar')}" class="btn" th:classappend="${#lists.isEmpty(misCitasActivas) ? 'btn-primary' : 'btn-outline-primary'}">
+            Explorar viviendas
+        </a>
     </header>
 
-    <th:block th:replace="~{fragmentos/alquileres :: propuestas(false)}"></th:block>
-
-    <section class="mt-3">
-        <h2 class="h5">Próximas visitas</h2>
-        <p th:if="${#lists.isEmpty(misCitasActivas)}" class="estado-vacio">No tienes visitas próximas.</p>
-        <th:block th:unless="${#lists.isEmpty(misCitasActivas)}">
-            <th:block th:replace="~{vistas/miscitas :: tarjetas(${misCitasActivas}, true)}"></th:block>
-        </th:block>
-    </section>
-    <section th:unless="${#lists.isEmpty(misCitasHistorial)}" class="mt-4">
-        <h2 class="h5">Historial de visitas</h2>
-        <th:block th:replace="~{vistas/miscitas :: tarjetas(${misCitasHistorial}, false)}"></th:block>
-    </section>
-</div>
-
-<div th:fragment="tarjetas(registros, permiteCancelar)" class="row g-3">
-    <div class="col-md-6" th:each="cita : ${registros}">
-        <article class="card h-100" th:id="|visita-${cita.idCita}|">
-            <div class="card-body p-3 p-md-4">
-                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-                    <h3 class="h5 fw-bold text-primary mb-0 text-break" th:text="${cita.tituloInmueble}"></h3>
-                    <span class="badge text-wrap text-start" th:classappend="${permiteCancelar ? 'bg-success' : 'bg-secondary'}"
-                          th:text="${cita.estadoVisible(ahora)}"></span>
-                </div>
-                <dl class="mb-2">
-                    <dt>Fecha y hora</dt>
-                    <dd th:text="${cita.horarioVisible}"></dd>
-                    <dt th:if="${cita.direccionInmueble != null}">Dirección</dt>
-                    <dd th:if="${cita.direccionInmueble != null}" class="text-break" th:text="${cita.direccionInmueble}"></dd>
-                    <dt th:if="${cita.detalleMascotaInquilino != null}">Grupo declarado</dt>
-                    <dd th:if="${cita.detalleMascotaInquilino != null}" th:text="${cita.detalleMascotaInquilino}"></dd>
-                    <dt th:if="${cita.telefonoInquilino != null}">Teléfono de contacto</dt>
-                    <dd th:if="${cita.telefonoInquilino != null}" th:text="${cita.telefonoInquilino}"></dd>
-                </dl>
-                <form th:if="${permiteCancelar}" method="post" th:action="@{/visitas/cancelar}" class="pt-2 border-top"
-                      data-confirmar="Cancelar visita" data-confirmar-peligro th:data-confirmar-objeto="${cita.tituloInmueble}"
-                      th:data-confirmar-detalle="${cita.horarioVisible}"
-                      data-confirmar-efecto="Se liberará el turno y el propietario recibirá un aviso. La visita quedará en tu historial.">
-                    <input type="hidden" name="idCita" th:value="${cita.idCita}">
-                    <input type="hidden" name="origen" value="miscitas">
-                    <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar visita</button>
-                </form>
-            </div>
-        </article>
-    </div>
+    <th:block th:replace="~{fragmentos/visitas :: secciones(${misCitasActivas}, ${misCitasHistorial}, false)}"></th:block>
 </div>

@@ -1,4 +1,4 @@
-<section th:fragment="propuestas(enviadas)" id="propuestas-alquiler" class="mt-4 mb-4" aria-labelledby="titulo-propuestas">
+<section th:fragment="propuestas(enviadas)" id="propuestas-alquiler" class="mt-4 mb-4" tabindex="-1" aria-labelledby="titulo-propuestas">
     <h2 id="titulo-propuestas" class="h5" th:text="${enviadas ? 'Propuestas y alquileres confirmados' : 'Tus propuestas de alquiler'}"></h2>
     <p class="text-body-secondary" th:text="${enviadas ?
        'Puedes enviar una propuesta desde la hora de inicio de una visita confirmada.' :
@@ -33,10 +33,10 @@
                 </th:block>
             </dl>
             <div th:if="${propuesta.aceptada}" class="d-flex flex-wrap gap-3 mt-2">
-                <a class="enlace-icono" th:href="@{/(vista='alquiler',propuesta=${propuesta.idPropuesta})}">Ver registro del alquiler</a>
+                <a class="btn btn-primary" th:href="@{/(vista='alquiler',propuesta=${propuesta.idPropuesta})}">Ver registro del alquiler</a>
                 <a th:if="${!enviadas and alquileresActivosRecibidos.contains(propuesta.idPropuesta)
                           and (usuarioActual.rol == 'INQUILINO' or usuarioActual.rol == 'PROPIETARIO')}"
-                   class="enlace-icono" th:href="@{/(vista='mensajes',inmueble=${propuesta.idInmueble})}">Consultar al propietario</a>
+                   class="btn btn-outline-primary" th:href="@{/(vista='mensajes',inmueble=${propuesta.idInmueble})}">Consultar al propietario</a>
             </div>
             <div th:if="${propuesta.pendiente}" class="mt-3">
                 <form th:if="${enviadas}" method="post" th:action="@{/alquileres/retirar}"

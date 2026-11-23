@@ -1,0 +1,80 @@
+<th:block th:fragment="secciones(activas, historial, gestiona)">
+    <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Secciones de visitas">
+        <a href="#proximas-visitas" class="btn btn-sm btn-outline-secondary">Próximas visitas</a>
+        <a href="#propuestas-alquiler" class="btn btn-sm" th:classappend="${#lists.isEmpty(propuestasAlquiler) ? 'btn-outline-secondary' : 'btn-outline-primary'}">
+            Propuestas y alquileres
+        </a>
+        <a th:unless="${#lists.isEmpty(historial)}" href="#historial-visitas" class="btn btn-sm btn-outline-secondary">Historial</a>
+    </nav>
+
+    <section id="proximas-visitas" class="mb-4" tabindex="-1" aria-labelledby="titulo-proximas-visitas">
+        <h2 id="titulo-proximas-visitas" class="h5">Próximas visitas</h2>
+        <p th:if="${#lists.isEmpty(activas)}" class="estado-vacio">No tienes visitas próximas.</p>
+        <th:block th:unless="${#lists.isEmpty(activas)}">
+            <ul th:replace="~{fragmentos/visitas :: tarjetas(${activas}, true, ${gestiona})}"></ul>
+        </th:block>
+    </section>
+
+    <section th:replace="~{fragmentos/alquileres :: propuestas(${gestiona})}"></section>
+
+    <section th:unless="${#lists.isEmpty(historial)}" id="historial-visitas" class="mt-4" tabindex="-1" aria-labelledby="titulo-historial-visitas">
+        <h2 id="titulo-historial-visitas" class="h5">Historial de visitas</h2>
+        <ul th:replace="~{fragmentos/visitas :: tarjetas(${historial}, false, ${gestiona})}"></ul>
+    </section>
+</th:block>
+
+<ul th:fragment="tarjetas(registros, permiteCancelar, gestiona)" class="list-unstyled row row-cols-1 row-cols-lg-2 g-3 mb-0">
+    <li class="col" th:each="cita : ${registros}">
+        <article class="card h-100" th:id="|visita-${cita.idCita}|" tabindex="-1"
+                 th:with="publicacion=${gestiona ? inmueblesParaAlquiler[cita.idInmueble] : null},
+                          puedeProponer=${publicacion != null and cita.permiteProponer(ahora)}">
+            <div class="card-body p-3 p-md-4 d-flex flex-column">
+                <header class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                    <h3 class="h5 fw-bold mb-0" th:text="${cita.tituloInmueble}"></h3>
+                    <span class="badge text-wrap text-start" th:classappend="${permiteCancelar ? 'text-bg-success' : 'text-bg-secondary'}"
+                          th:text="${cita.estadoVisible(ahora)}"></span>
+                </header>
+                <p class="fw-semibold text-primary mb-2">
+                    <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#calendario"></use></svg>
+                    <span th:text="${cita.horarioVisible}"></span>
+                </p>
+                <dl class="small mb-0">
+                    <th:block th:if="${cita.direccionInmueble != null}">
+                        <dt>Dirección</dt><dd th:text="${cita.direccionInmueble}"></dd>
+                    </th:block>
+                    <th:block th:if="${gestiona}">
+                        <dt>Visitante</dt>
+                        <dd>
+                            <span class="d-block" th:text="${cita.nombreInquilino ?: 'Sin identificar'}"></span>
+                            <span th:if="${cita.dniInquilino != null}" class="d-block" th:text="|DNI ${cita.dniInquilino}|"></span>
+                            <span th:if="${cita.telefonoInquilino != null}" class="d-block" th:text="|Tel. ${cita.telefonoInquilino}|"></span>
+                        </dd>
+                    </th:block>
+                    <th:block th:if="${cita.detalleMascotaInquilino != null}">
+                        <dt>Grupo declarado</dt><dd th:text="${cita.detalleMascotaInquilino}"></dd>
+                    </th:block>
+                    <th:block th:if="${!gestiona and cita.telefonoInquilino != null}">
+                        <dt>Teléfono de contacto</dt><dd th:text="${cita.telefonoInquilino}"></dd>
+                    </th:block>
+                </dl>
+                <div th:if="${permiteCancelar or puedeProponer}" class="mt-auto border-top pt-3">
+                    <th:block th:if="${puedeProponer}">
+                        <details th:replace="~{fragmentos/alquileres :: proponer(${cita}, ${publicacion})}"></details>
+                    </th:block>
+                    <form th:if="${permiteCancelar}" method="post" th:action="@{/visitas/cancelar}" class="mt-2"
+                          data-confirmar="Cancelar visita" data-confirmar-peligro th:data-confirmar-objeto="${cita.tituloInmueble}"
+                          th:data-confirmar-detalle="${gestiona and cita.nombreInquilino != null ? cita.nombreInquilino + ' · ' + cita.horarioVisible : cita.horarioVisible}"
+                          th:data-confirmar-efecto="${gestiona ? 'Se liberará el turno y el visitante recibirá un aviso. La visita quedará en el historial.'
+                              : 'Se liberará el turno y el propietario recibirá un aviso. La visita quedará en tu historial.'}">
+                        <input type="hidden" name="idCita" th:value="${cita.idCita}">
+                        <input type="hidden" name="origen" th:value="${gestiona ? 'agenda' : 'miscitas'}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                                th:aria-label="|Cancelar visita a ${cita.tituloInmueble}, ${cita.horarioVisible}|">Cancelar visita</button>
+                    </form>
+                    <p th:if="${permiteCancelar and publicacion != null and !puedeProponer and cita.tieneVisitanteConfirmado()}"
+                       class="small text-body-secondary mt-2 mb-0">Podrás proponer el alquiler desde el inicio de la visita.</p>
+                </div>
+            </div>
+        </article>
+    </li>
+</ul>
