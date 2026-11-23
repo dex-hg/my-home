@@ -74,6 +74,7 @@ My Home prepara los correos en HTML y texto plano. Puedes probar ambos formatos 
 Desde la cuenta principal, usa **Administradores → Invitar administrador** para dar acceso operativo a la Mesa de Validación.
 Confirma con tu contraseña actual al generar o revocar un enlace. Compártelo con la persona indicada,
 que completará el DNI y elegirá su contraseña. El enlace es de un solo uso y vence a las 48 horas.
+El código está después de `#token=` en el enlace. Al abrirlo, el navegador envía el código en un formulario y limpia la barra de direcciones.
 Una nueva invitación al mismo correo invalida la anterior.
 
 Las cuentas están en PostgreSQL y no dependen del usuario de Windows que las creó. El archivo cifrado
@@ -143,7 +144,9 @@ El historial conserva las citas canceladas y los horarios heredados sin fecha. S
 
 Las solicitudes de escritura requieren un token CSRF de la sesión. Los formularios envían sus datos en el cuerpo. En las cargas de archivos, el navegador envía el token por cabecera antes de que el servidor procese el contenido. Los clientes programáticos obtienen el token con `GET /sesion/csrf`, conservan la cookie y envían la cabecera indicada. Vuelve a solicitar el token después del inicio de sesión. [Protección CSRF de Spring Security](https://docs.spring.io/spring-security/reference/7.1/servlet/exploits/csrf.html)
 
-Cerrar sesión requiere `POST /logout` y el token vigente. La vista de mensajes usa un POST protegido para marcar como leídos los mensajes que muestra. El inicio de sesión limita los intentos por IP y por correo normalizado en cada instancia de la aplicación.
+Cerrar sesión requiere `POST /logout` y el token vigente. La vista de mensajes usa un POST protegido para marcar como leídos los mensajes que muestra. El navegador recibe la actualización en JSON y muestra el contenido como texto. El ingreso admite hasta diez intentos por minuto por IP y por correo normalizado en cada instancia.
+
+Los avisos de éxito y error se generan en el servidor. La política de contenido permite scripts y hojas de estilo propios, y limita las imágenes externas al proveedor de mapas configurado. [Content Security Policy](https://www.w3.org/TR/CSP3/)
 
 ## Catálogo
 

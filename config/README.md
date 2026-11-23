@@ -184,7 +184,7 @@ Los proveedores predeterminados de mapas funcionan sin una clave de API propia. 
 | Variable | Propiedad | Valor predeterminado y formato |
 | --- | --- | --- |
 | `MYHOME_MAPAS_GEOCODIFICADORURL` | `myhome.mapas.geocodificador-url` | `https://photon.komoot.io`. Si cambias el proveedor, usa una URL base con API compatible con Photon. |
-| `MYHOME_MAPAS_BALDOSASURL` | `myhome.mapas.baldosas-url` | `https://tile.openstreetmap.org/{z}/{x}/{y}.png`. La URL de las imágenes debe usar HTTPS e incluir `{z}`, `{x}` e `{y}`. |
+| `MYHOME_MAPAS_BALDOSASURL` | `myhome.mapas.baldosas-url` | `https://tile.openstreetmap.org/{z}/{x}/{y}.png`. La URL debe usar HTTPS e incluir `{z}`, `{x}` e `{y}` en la ruta o la consulta. Puede usar `{s}` para los subdominios `a`, `b` y `c` de Leaflet. La política de contenido permite cargar imágenes desde esos orígenes configurados. |
 
 ## Mantenimiento y pruebas
 
