@@ -36,8 +36,8 @@ public class ControladorResenas {
                     : excepcion.getMessage();
             return volver(datos, regreso, redireccion, mensaje);
         }
-        if (!pagina && regreso == null) { return "redirect:/?vista=buscar&msg=Opinion+registrada"; }
         redireccion.addFlashAttribute("mensajeExito", "Reseña publicada.");
+        if (!pagina && regreso == null) { return "redirect:/?vista=buscar"; }
         return "redirect:" + RutasCatalogo.retomar(regreso, datos.idInmueble(), "ficha");
     }
 

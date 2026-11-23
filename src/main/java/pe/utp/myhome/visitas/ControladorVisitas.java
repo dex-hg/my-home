@@ -37,7 +37,8 @@ public class ControladorVisitas {
             if (!pagina) { throw excepcion; }
             return volver(datos, regreso, redireccion, "La disponibilidad cambió. Elige otro horario.");
         }
-        return "redirect:/?vista=miscitas&msg=Visita+confirmada";
+        redireccion.addFlashAttribute("mensajeExito", "Visita confirmada.");
+        return "redirect:/?vista=miscitas";
     }
 
     private String volver(DatosReserva datos, String regreso, RedirectAttributes redireccion, String mensaje) {
@@ -58,6 +59,7 @@ public class ControladorVisitas {
             redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
             return destino;
         }
-        return destino + "&msg=Visita+cancelada";
+        redireccion.addFlashAttribute("mensajeExito", "Visita cancelada.");
+        return destino;
     }
 }

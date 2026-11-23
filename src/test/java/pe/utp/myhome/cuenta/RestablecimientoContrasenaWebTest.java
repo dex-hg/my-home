@@ -105,7 +105,7 @@ class RestablecimientoContrasenaWebTest extends PruebasBackendBase {
                 .andExpect(header().string("Cache-Control", "no-store"));
         navegador.perform(confirmar(escaner).param("confirmacion", CLAVE_NUEVA)).andExpect(redirectedUrl(INVALIDO));
         navegador.perform(get("/?vista=cuenta").session(autenticada)).andExpect(redirectedUrl(LOGIN));
-        navegador.perform(login(cuenta, CLAVE)).andExpect(redirectedUrl(LOGIN + "&err=Credenciales+incorrectas."));
+        navegador.perform(login(cuenta, CLAVE)).andExpect(redirectedUrl(LOGIN));
         var pendiente = iniciar(cuenta, CLAVE_NUEVA);
         assertThat(buzon.ultimo().asunto()).isEqualTo("Código de inicio de sesión de My Home");
         navegador.perform(post("/login/codigo").session(pendiente).with(csrf())

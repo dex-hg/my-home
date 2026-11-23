@@ -128,7 +128,7 @@ class VetosCuentaWebTest extends PruebasBackendBase {
                 .andExpect(redirectedUrl("/?vista=login")).andExpect(flash().attributeExists("mensajeError")).andReturn();
         assertThat(respuesta.getFlashMap().get("mensajeError").toString()).contains(MOTIVO, "hora de Lima");
         var sinValidar = navegador.perform(postSeguro("/login").param("correo", vetada.getCorreo()).param("password", "Contraseña equivocada"))
-                .andExpect(redirectedUrlPattern("/?vista=login&err=*")).andReturn();
+                .andExpect(redirectedUrl("/?vista=login")).andReturn();
         assertThat(sinValidar.getFlashMap().get("mensajeError")).isNull();
 
         navegador.perform(accion(principal, vetada, "LEVANTAR")).andExpect(redirectedUrl(detalle(vetada)));
@@ -156,7 +156,7 @@ class VetosCuentaWebTest extends PruebasBackendBase {
         }
         assertThat(pagina("/?vista=buscar", null)).doesNotContain(anuncio.getTitulo());
         navegador.perform(ingreso(visitante)).andExpect(redirectedUrl("/?vista=panel"));
-        navegador.perform(ingreso(suspendida)).andExpect(redirectedUrlPattern("/?vista=login&err=*"));
+        navegador.perform(ingreso(suspendida)).andExpect(redirectedUrl("/?vista=login"));
     }
 
     @Test

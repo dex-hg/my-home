@@ -113,8 +113,6 @@ public class ControladorPaginas {
                          @RequestParam(name = "cuenta", required = false) Long cuentaAdministrada,
                          @RequestParam(defaultValue = "1") int pagina,
                          @RequestParam(defaultValue = "false") boolean soloNoLeidas,
-                         @RequestParam(required = false) String msg,
-                         @RequestParam(required = false) String err,
                          @RequestParam(required = false) Long conversacion,
                          @RequestParam(required = false) Long antes,
                          @RequestParam(name = "historial", defaultValue = "false") boolean verHistorialChat,
@@ -154,8 +152,6 @@ public class ControladorPaginas {
         modelo.addAttribute("vistaActiva", vista);
         modelo.addAttribute("usuarioActual", usuario);
         modelo.addAttribute("cantidadNotificacionesSinLeer", usuario == null ? 0 : notificaciones.contarSinLeer());
-        if (!modelo.containsAttribute("mensajeExito")) { modelo.addAttribute("mensajeExito", msg); }
-        if (!modelo.containsAttribute("mensajeError")) { modelo.addAttribute("mensajeError", err); }
         OffsetDateTime ahora = CalendarioVisitas.ahora();
         prepararAgenda(vista, usuario, ahora, modelo);
         modelo.addAttribute("tiposVivienda", TipoVivienda.values());

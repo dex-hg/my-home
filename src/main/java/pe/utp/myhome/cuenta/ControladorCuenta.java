@@ -97,11 +97,10 @@ public class ControladorCuenta {
             var identidad = autenticar(normalizado, contrasena);
             return continuar(identidad, regreso, aviso, solicitud, respuesta, redireccion);
         } catch (AuthenticationException excepcion) {
-            return devolverAcceso(pagina ? correo : null, regreso, aviso, redireccion, "Credenciales incorrectas.");
+            return devolverAcceso(pagina ? correo : null, regreso, aviso, redireccion, pagina ? "Credenciales incorrectas." : null);
         } catch (ServicioIngresoCorreo.AccesoVetado excepcion) {
             if (!pagina) { throw excepcion; }
-            redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
-            return devolverAcceso(correo, regreso, aviso, redireccion, null);
+            return devolverAcceso(correo, regreso, aviso, redireccion, excepcion.getMessage());
         } catch (ExcepcionOperacion excepcion) {
             if (!pagina) { throw excepcion; }
             return devolverAcceso(correo, regreso, aviso, redireccion, excepcion.getMessage());
@@ -155,7 +154,7 @@ public class ControladorCuenta {
     }
 
     private String devolverAcceso(String correo, String regreso, Long aviso, RedirectAttributes redireccion, String mensaje) {
-        if (mensaje != null) { redireccion.addAttribute("err", mensaje); }
+        if (mensaje != null) { redireccion.addFlashAttribute("mensajeError", mensaje); }
         conservarRegreso(regreso, redireccion);
         if (aviso != null && aviso > 0) { redireccion.addAttribute("aviso", aviso); }
         if (correo != null && correo.length() <= 120) {

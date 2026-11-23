@@ -63,12 +63,34 @@ class CuentasSegurasTest extends PruebasBackendBase {
                 return solicitud;
             }).param("correo", correo.toUpperCase(java.util.Locale.ROOT))
                     .param("password", "clave incorrecta de prueba"))
-                    .andExpect(redirectedUrlPattern("/?vista=login&err=*"));
+                    .andExpect(redirectedUrl("/?vista=login"));
         }
         navegador.perform(post("/login").with(csrf()).with(solicitud -> {
             solicitud.setRemoteAddr("198.51.100.11");
             return solicitud;
         }).param("correo", correo).param("password", CLAVE))
+                .andExpect(status().isTooManyRequests());
+        navegador.perform(post("/login").with(csrf()).accept(MediaType.TEXT_HTML).with(solicitud -> {
+            solicitud.setRemoteAddr("198.51.100.12");
+            return solicitud;
+        }).param("correo", correo).param("password", CLAVE))
+                .andExpect(redirectedUrl("/?vista=login"))
+                .andExpect(flash().attribute("mensajeError", "Demasiados intentos. Espera un minuto."));
+    }
+
+    @Test
+    void limiteDeIngresoAgrupaLosIntentosPorIpAunqueCambieElCorreo() throws Exception {
+        RequestPostProcessor direccion = solicitud -> {
+            solicitud.setRemoteAddr("203.0.113.57");
+            return solicitud;
+        };
+        for (int intento = 1; intento <= 10; intento++) {
+            navegador.perform(post("/login").with(csrf()).with(direccion)
+                            .param("correo", "acceso-ficticio" + intento + "@example.invalid").param("password", CLAVE))
+                    .andExpect(redirectedUrl("/?vista=login"));
+        }
+        navegador.perform(post("/login").with(csrf()).with(direccion)
+                        .param("correo", "otra-cuenta-ficticia@example.invalid").param("password", CLAVE))
                 .andExpect(status().isTooManyRequests());
     }
 
@@ -269,7 +291,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
         usuarios.saveAndFlush(usuario);
         var resultado = navegador.perform(post("/login").with(csrf())
                 .param("correo", usuario.getCorreo()).param("password", CLAVE))
-                .andExpect(redirectedUrlPattern("/?vista=login&err=*")).andReturn();
+                .andExpect(redirectedUrl("/?vista=login")).andReturn();
         assertThat(resultado.getRequest().getSession(false)).isNull();
     }
 
