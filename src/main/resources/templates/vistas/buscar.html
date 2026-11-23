@@ -13,7 +13,7 @@
         <section class="catalogo-resultados" aria-labelledby="titulo-resultados">
             <section th:if="${usuarioActual != null}" class="superficie p-3 mb-3" aria-label="Guardar filtros">
                 <details th:open="${busquedaEnEdicion != null}">
-                    <summary th:text="${busquedaEnEdicion == null ? 'Guardar esta búsqueda' : 'Editar búsqueda guardada'}"></summary>
+                    <summary class="fw-semibold text-primary" th:text="${busquedaEnEdicion == null ? 'Guardar esta búsqueda' : 'Editar búsqueda guardada'}"></summary>
                     <form class="d-grid gap-2 mt-3" th:action="@{/busquedas/guardar}" method="post">
                         <input type="hidden" name="ruta" th:value="${urlBusqueda}">
                         <th:block th:if="${busquedaEnEdicion != null}">
@@ -46,15 +46,16 @@
                         <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#mapa"></use></svg> Mapa
                     </a>
                 </nav>
-                <div class="orden-catalogo" th:if="${totalFiltrados > 0}">
+                <form class="orden-catalogo" th:if="${totalFiltrados > 0}" th:action="@{/}" method="get">
+                    <input type="hidden" th:each="parametro : ${parametrosParaOrdenar}" th:name="${parametro.key}" th:value="${parametro.value}">
                     <label class="visually-hidden" for="ordenCatalogo">Orden de resultados</label>
-                    <select id="ordenCatalogo" name="orden" form="formularioFiltros" class="form-select">
+                    <select id="ordenCatalogo" name="orden" class="form-select">
                         <option value="" th:selected="${ordenSel == ''}">Más recientes</option>
                         <option value="precio-asc" th:selected="${ordenSel == 'precio-asc'}">Menor precio</option>
                         <option value="precio-desc" th:selected="${ordenSel == 'precio-desc'}">Mayor precio</option>
                     </select>
-                    <button type="submit" form="formularioFiltros" class="btn btn-outline-secondary">Ordenar</button>
-                </div>
+                    <button type="submit" class="btn btn-outline-secondary">Ordenar</button>
+                </form>
             </div>
 
             <ul class="filtros-activos list-unstyled" aria-label="Filtros aplicados" th:unless="${#lists.isEmpty(filtrosActivos)}">

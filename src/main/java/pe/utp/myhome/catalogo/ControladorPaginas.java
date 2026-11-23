@@ -193,6 +193,7 @@ public class ControladorPaginas {
             }
             String rutaNavegacion = RutasCatalogo.editarBusqueda(busqueda, editarBusqueda);
             modelo.addAttribute("urlBusqueda", busqueda);
+            modelo.addAttribute("parametrosParaOrdenar", RutasCatalogo.parametrosParaOrdenar(rutaNavegacion));
             modelo.addAttribute("urlLista", RutasCatalogo.modo(rutaNavegacion, false));
             modelo.addAttribute("urlMapa", RutasCatalogo.modo(rutaNavegacion, true));
             modelo.addAttribute("urlSinFiltros", RutasCatalogo.sinFiltros(rutaNavegacion));

@@ -81,6 +81,18 @@ class NavegacionCatalogoTest extends PruebasBackendBase {
     }
 
     @Test
+    void ordenarReutilizaLosFiltrosAplicadosConSusAcentosYElModoMapa() throws Exception {
+        var propietario = cuenta("Propietario para ordenar", "PROPIETARIO");
+        anunciar(propietario, "Inmueble en Zárate", "Zárate", "1100");
+
+        String html = pagina(get("/").param("vista", "buscar").param("zona", "Zárate")
+                .param("modo", "mapa").param("orden", "precio-asc"));
+
+        assertThat(html).contains("name=\"zona\" value=\"Zárate\"", "name=\"modo\" value=\"mapa\"",
+                "id=\"ordenCatalogo\" name=\"orden\" class=\"form-select\"", "name=\"orden\" value=\"precio-asc\"");
+    }
+
+    @Test
     void visitaRetomaLaFichaConLosFiltrosYLaVistaDeOrigen() throws Exception {
         var inmueble = anunciar(cuenta("Propietario", "PROPIETARIO"), "Piso en Bayóvar", "Bayóvar", "1000");
         var visitante = cuenta("Visitante", "INQUILINO");

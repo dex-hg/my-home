@@ -100,6 +100,13 @@ public final class RutasCatalogo {
         return ruta.build(true).toUriString();
     }
 
+    static Map<String, String> parametrosParaOrdenar(String busqueda) {
+        var parametros = new LinkedHashMap<>(UriComponentsBuilder.fromUri(URI.create(busqueda))
+                .replaceQueryParam("orden").build(true).getQueryParams().toSingleValueMap());
+        parametros.replaceAll((clave, valor) -> UriUtils.decode(valor, StandardCharsets.UTF_8));
+        return parametros;
+    }
+
     public static List<FiltroActivo> filtrosActivos(String busqueda) {
         URI uri = URI.create(busqueda);
         var parametros = UriComponentsBuilder.fromUri(uri).build(true).getQueryParams();

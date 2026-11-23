@@ -1,18 +1,20 @@
 <div th:fragment="filtros">
     <button type="button" class="btn btn-outline-secondary w-100 d-lg-none boton-filtros"
-            data-bs-toggle="collapse" data-bs-target="#filtrosCatalogo"
-            aria-expanded="false" aria-controls="filtrosCatalogo">
+            data-bs-toggle="offcanvas" data-bs-target="#filtrosCatalogo"
+            aria-haspopup="dialog" aria-controls="filtrosCatalogo">
         <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#filtros"></use></svg>
         Filtros <span th:if="${!#lists.isEmpty(filtrosActivos)}" class="cuenta-nav" th:text="${#lists.size(filtrosActivos)}"></span>
     </button>
-    <div id="filtrosCatalogo" class="collapse d-lg-block">
-        <div class="filtros-cabecera d-none d-lg-flex">
-            <h2 class="h6 mb-0">Filtros</h2>
-            <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#filtros"></use></svg>
+    <div id="filtrosCatalogo" class="offcanvas-lg offcanvas-bottom filtros-panel" tabindex="-1" aria-labelledby="titulo-filtros">
+        <div class="offcanvas-header filtros-cabecera">
+            <h2 id="titulo-filtros" class="offcanvas-title h5">Filtros</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#filtrosCatalogo" aria-label="Cerrar filtros"></button>
         </div>
-        <form method="get" action="/" id="formularioFiltros" class="filtros-formulario">
+        <h2 class="filtros-titulo h6 d-none d-lg-block">Filtros</h2>
+        <form method="get" action="/" id="formularioFiltros" class="offcanvas-body filtros-formulario">
             <input type="hidden" name="vista" value="buscar">
             <input type="hidden" name="modo" value="mapa" th:if="${modoMapa}">
+            <input type="hidden" name="orden" th:unless="${#strings.isEmpty(ordenSel)}" th:value="${ordenSel}">
             <input th:if="${busquedaEnEdicion != null}" type="hidden" name="editarBusqueda" th:value="${busquedaEnEdicion.idBusqueda}">
             <div>
                 <label class="form-label" for="filtroZona">Zona</label>
@@ -101,9 +103,11 @@
                     </select>
                 </div>
             </details>
-            <button type="submit" class="btn btn-primary">Aplicar filtros</button>
-            <a th:unless="${#lists.isEmpty(filtrosActivos)}"
-               th:href="${urlSinFiltros}" class="filtros-restablecer">Quitar todos los filtros</a>
         </form>
+        <div class="filtros-acciones">
+            <button type="submit" form="formularioFiltros" class="btn btn-primary">Aplicar filtros</button>
+            <a th:unless="${#lists.isEmpty(filtrosActivos)}"
+               th:href="${urlSinFiltros}" class="btn btn-outline-secondary">Quitar todos los filtros</a>
+        </div>
     </div>
 </div>
