@@ -25,18 +25,9 @@
     </header>
 
     <div class="ficha-disposicion">
-        <figure class="ficha-foto">
-            <div th:replace="~{fragmentos/archivos-anuncio :: galeria(${inm.idInmueble}, ${inm.titulo}, ${fotosFicha})}"></div>
-        </figure>
         <aside class="ficha-reserva superficie" aria-labelledby="titulo-reserva">
             <p class="etiqueta" th:text="${inm.tipoOperacion == 'Alquiler Temporal' ? 'ALQUILER TEMPORAL' : 'ALQUILER MENSUAL'}"></p>
             <h2 id="titulo-reserva"><strong th:insert="~{fragmentos/costos-alquiler :: moneda(${inm.costos.renta()})}"></strong> <small>de renta al mes</small></h2>
-            <dl class="costos-anuncio">
-                <dt>Costo mensual fijo</dt>
-                <dd th:insert="~{fragmentos/costos-alquiler :: total(${inm.costos.mensualFijo()})}"></dd>
-                <dt>Desembolso inicial</dt>
-                <dd th:insert="~{fragmentos/costos-alquiler :: total(${inm.costos.desembolsoInicial()})}"></dd>
-            </dl>
             <div class="ficha-reserva-acciones">
                 <button th:if="${turnosFicha != null}" type="button" class="btn btn-primary"
                         data-bs-toggle="modal" th:data-bs-target="|#modalVisita${inm.idInmueble}|">
@@ -45,11 +36,6 @@
                 </button>
                 <a th:if="${inm.visitable and usuarioActual == null}" th:href="@{/(vista='login',regreso=${regresoVisita})}"
                    class="btn btn-primary"><svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#calendario"></use></svg> Agendar visita</a>
-                <p th:if="${inm.visitable and usuarioActual == null}">Inicia sesión para elegir un turno.</p>
-                <p th:if="${!inm.visitable}">Este anuncio no admite visitas por el momento.</p>
-                <p th:if="${usuarioActual != null and inm.esPropio(usuarioActual.idUsuario)}">
-                    Este es tu anuncio. <a href="/?vista=agenda">Consulta tu agenda</a>.
-                </p>
                 <th:block th:if="${inm.visitable and (usuarioActual == null or
                                ((usuarioActual.rol == 'INQUILINO' or usuarioActual.rol == 'PROPIETARIO')
                                    and !inm.esPropio(usuarioActual.idUsuario)))}">
@@ -58,8 +44,21 @@
                         Consultar al propietario
                     </a>
                 </th:block>
+                <p th:if="${inm.visitable and usuarioActual == null}">Inicia sesión para elegir un turno o enviar un mensaje.</p>
+                <p th:if="${!inm.visitable}">Este anuncio no admite visitas por el momento.</p>
+                <a th:if="${usuarioActual != null and inm.esPropio(usuarioActual.idUsuario)}"
+                   th:href="@{/(vista='agenda')}" class="btn btn-outline-primary">Consultar mi agenda</a>
             </div>
+            <dl class="costos-anuncio">
+                <dt>Costo mensual fijo</dt>
+                <dd th:insert="~{fragmentos/costos-alquiler :: total(${inm.costos.mensualFijo()})}"></dd>
+                <dt>Desembolso inicial</dt>
+                <dd th:insert="~{fragmentos/costos-alquiler :: total(${inm.costos.desembolsoInicial()})}"></dd>
+            </dl>
         </aside>
+        <figure class="ficha-foto" th:classappend="${fotosFicha.isEmpty() ? 'ficha-foto-sin-galeria' : ''}">
+            <div th:replace="~{fragmentos/archivos-anuncio :: galeria(${inm.idInmueble}, ${inm.titulo}, ${fotosFicha})}"></div>
+        </figure>
         <div class="ficha-datos">
             <section class="ficha-seccion" aria-labelledby="titulo-inmueble">
                 <h2 id="titulo-inmueble">Sobre el inmueble</h2>
