@@ -3,9 +3,11 @@
         <h1 class="titulo-editorial titulo-pagina mb-0">Favoritos</h1>
         <div class="d-flex flex-wrap gap-2">
             <a th:unless="${bandejaFavoritos.empty}" class="btn btn-primary" th:href="@{/(vista='comparar')}">Comparar anuncios</a>
-            <a class="btn btn-outline-primary" th:href="@{/(vista='buscar')}">Explorar viviendas</a>
+            <a class="btn" th:classappend="${bandejaFavoritos.empty ? 'btn-primary' : 'btn-outline-primary'}"
+               th:href="@{/(vista='buscar')}">Explorar viviendas</a>
         </div>
     </header>
+    <nav th:replace="~{fragmentos/navegacion :: guardados}"></nav>
     <p th:if="${bandejaFavoritos.empty}" class="estado-vacio">Guarda los anuncios que te interesen para encontrarlos aquí.</p>
     <ul th:unless="${bandejaFavoritos.empty}" class="list-unstyled d-grid gap-3" aria-label="Anuncios guardados">
         <li th:each="guardado : ${bandejaFavoritos.content}" class="superficie p-3 p-md-4">
@@ -20,7 +22,7 @@
                     </th:block>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
-                    <a th:if="${guardado.anuncio() != null}" class="btn btn-sm btn-primary"
+                    <a th:if="${guardado.anuncio() != null}" class="btn btn-sm btn-outline-primary"
                        th:href="@{/(vista='buscar',inmueble=${guardado.idInmueble()},accion='ficha')}"
                        th:aria-label="|Ver ficha de ${guardado.titulo()}|">Ver ficha</a>
                     <form th:action="@{/favoritos/cambiar}" method="post">
