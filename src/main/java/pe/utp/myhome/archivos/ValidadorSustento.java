@@ -56,9 +56,10 @@ public class ValidadorSustento {
         comando.addAll(List.of("-cp", System.getProperty("java.class.path"),
                 empaquetado ? "org.springframework.boot.loader.launch.PropertiesLauncher" : clase, archivo.toString()));
         ProcessBuilder proceso = new ProcessBuilder(comando).redirectError(ProcessBuilder.Redirect.DISCARD);
-        proceso.environment().remove("JAVA_TOOL_OPTIONS");
-        proceso.environment().remove("JDK_JAVA_OPTIONS");
-        proceso.environment().remove("_JAVA_OPTIONS");
+        var entorno = proceso.environment();
+        String sistemaWindows = entorno.get("SystemRoot");
+        entorno.clear();
+        if (sistemaWindows != null) { entorno.put("SystemRoot", sistemaWindows); }
         return proceso;
     }
 

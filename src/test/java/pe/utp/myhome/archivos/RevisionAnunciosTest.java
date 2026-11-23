@@ -8,6 +8,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -69,6 +70,12 @@ class RevisionAnunciosTest extends PruebasBackendBase {
 
     @AfterAll
     static void cerrarCaptura() { if (captura != null) { captura.stop(0); } }
+
+    @Test
+    void elProcesoPdfRecibeSoloElEntornoMinimoDelSistema() {
+        var proceso = ValidadorSustento.procesoPdf(Path.of("documento.pdf"), ValidadorSustento.class);
+        assertThat(proceso.environment().keySet()).isSubsetOf("SystemRoot");
+    }
 
     @Test
     void elLoteMixtoConservaLaPortadaAdmitidaYRetiraSoloElArchivoRechazado() throws Exception {
