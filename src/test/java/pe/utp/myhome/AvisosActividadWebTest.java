@@ -18,6 +18,7 @@ import pe.utp.myhome.visitas.CitaVisita;
 import pe.utp.myhome.visitas.DatosReserva;
 import pe.utp.myhome.visitas.ServicioVisitas;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -53,7 +54,7 @@ class AvisosActividadWebTest extends PruebasBackendBase {
                         .param("inmueble", inmueble.getIdInmueble().toString())).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(historial).contains("Primer motivo privado", "Segundo motivo privado", "id=\"evento-" + primera.getIdReferencia() + "\"");
-        navegador.perform(post("/notificaciones/abrir").with(como(visitante)).header("Origin", "http://localhost")
+        navegador.perform(post("/notificaciones/abrir").with(como(visitante)).with(csrf())
                 .param("idNotificacion", primera.getIdNotificacion().toString())).andExpect(status().isNotFound());
         assertThat(inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getSelloVerificacion()).isEqualTo("RECHAZADO");
     }
@@ -87,7 +88,7 @@ class AvisosActividadWebTest extends PruebasBackendBase {
     }
 
     private void abrir(Usuario cuenta, Notificacion aviso, String destino) throws Exception {
-        navegador.perform(post("/notificaciones/abrir").with(como(cuenta)).header("Origin", "http://localhost")
+        navegador.perform(post("/notificaciones/abrir").with(como(cuenta)).with(csrf())
                 .param("idNotificacion", aviso.getIdNotificacion().toString())).andExpect(redirectedUrl(destino));
         assertThat(notificaciones.findById(aviso.getIdNotificacion()).orElseThrow().isLeida()).isTrue();
     }

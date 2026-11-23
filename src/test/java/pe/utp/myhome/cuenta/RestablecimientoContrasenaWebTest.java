@@ -88,7 +88,7 @@ class RestablecimientoContrasenaWebTest extends PruebasBackendBase {
         consultas.update("UPDATE usuarios SET dos_pasos = TRUE WHERE id_usuario = ?", cuenta.getIdUsuario());
         var anterior = iniciar(cuenta, CLAVE);
         var autenticada = sesion(navegador.perform(post("/login/codigo").session(anterior)
-                .header("Origin", "http://localhost").param("codigo", buzon.ultimo().codigo()))
+                .with(csrf()).param("codigo", buzon.ultimo().codigo()))
                 .andExpect(redirectedUrl("/?vista=panel")).andReturn());
         navegador.perform(get("/?vista=cuenta").session(autenticada)).andExpect(status().isOk());
 
@@ -108,7 +108,7 @@ class RestablecimientoContrasenaWebTest extends PruebasBackendBase {
         navegador.perform(login(cuenta, CLAVE)).andExpect(redirectedUrl(LOGIN + "&err=Credenciales+incorrectas."));
         var pendiente = iniciar(cuenta, CLAVE_NUEVA);
         assertThat(buzon.ultimo().asunto()).isEqualTo("Código de inicio de sesión de My Home");
-        navegador.perform(post("/login/codigo").session(pendiente).header("Origin", "http://localhost")
+        navegador.perform(post("/login/codigo").session(pendiente).with(csrf())
                 .param("codigo", buzon.ultimo().codigo())).andExpect(redirectedUrl("/?vista=panel"));
         assertThat(usuarios.findById(cuenta.getIdUsuario()).orElseThrow().getVersionAcceso()).isEqualTo(cuenta.getVersionAcceso() + 1);
         assertThat(consultas.queryForObject("SELECT count(*) FROM restablecimientos_contrasena WHERE usado_en IS NOT NULL", Integer.class)).isEqualTo(1);
@@ -250,7 +250,7 @@ class RestablecimientoContrasenaWebTest extends PruebasBackendBase {
     }
 
     private MockHttpServletRequestBuilder login(Usuario cuenta, String clave) {
-        return post("/login").with(ip).header("Origin", "http://localhost").param("correo", cuenta.getCorreo()).param("password", clave);
+        return post("/login").with(ip).with(csrf()).param("correo", cuenta.getCorreo()).param("password", clave);
     }
 
     private MockHttpSession iniciar(Usuario cuenta, String clave) throws Exception {

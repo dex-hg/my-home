@@ -22,6 +22,7 @@ import pe.utp.myhome.correo.CapturaCorreoPruebas.RelojPruebas;
 import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.seguridad.UsuarioAutenticado;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -238,7 +239,7 @@ class SeguridadCorreoTest extends PruebasBackendBase {
         return postSeguro(ruta).session(sesion).param("codigo", codigo);
     }
     private MockHttpServletRequestBuilder postSeguro(String ruta) {
-        return post(ruta).header("Origin", "http://localhost").with(peticion -> { peticion.setRemoteAddr(direccion); return peticion; });
+        return post(ruta).with(csrf()).with(peticion -> { peticion.setRemoteAddr(direccion); return peticion; });
     }
     private String codigoDistinto(String codigo) { return "000000".equals(codigo) ? "111111" : "000000"; }
 }

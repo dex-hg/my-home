@@ -15,6 +15,7 @@ import pe.utp.myhome.visitas.CalendarioVisitas;
 import pe.utp.myhome.visitas.DatosReserva;
 import pe.utp.myhome.visitas.ServicioVisitas;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -56,7 +57,7 @@ class NotificacionesWebTest extends PruebasBackendBase {
 
     @Test
     void abrirMarcaLeidaYVuelveALaPropuestaSinAceptarla() throws Exception {
-        navegador.perform(post("/notificaciones/abrir").with(como(inquilino)).header("Origin", "http://localhost")
+        navegador.perform(post("/notificaciones/abrir").with(como(inquilino)).with(csrf())
                         .param("idNotificacion", identificador.toString()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/?vista=miscitas#propuesta-" + propuesta.getIdPropuesta()));
@@ -68,11 +69,11 @@ class NotificacionesWebTest extends PruebasBackendBase {
     @Test
     void unIdentificadorAjenoNoPermiteAbrirNiMarcarYLaLecturaMasivaEsPrivada() throws Exception {
         for (String accion : new String[]{"abrir", "leer"}) {
-            navegador.perform(post("/notificaciones/" + accion).with(como(ajeno)).header("Origin", "http://localhost")
+            navegador.perform(post("/notificaciones/" + accion).with(como(ajeno)).with(csrf())
                             .param("idNotificacion", identificador.toString()))
                     .andExpect(status().isNotFound());
         }
-        navegador.perform(post("/notificaciones/leer-todas").with(como(ajeno)).header("Origin", "http://localhost"))
+        navegador.perform(post("/notificaciones/leer-todas").with(como(ajeno)).with(csrf()))
                 .andExpect(status().is3xxRedirection());
         assertThat(notificaciones.findById(identificador).orElseThrow().isLeida()).isFalse();
     }
@@ -89,14 +90,14 @@ class NotificacionesWebTest extends PruebasBackendBase {
                         .param("idNotificacion", identificador.toString()))
                 .andExpect(status().isForbidden());
         for (String campo : new String[]{"idDestinatario", "regreso", "tipo", "fechaLectura"}) {
-            navegador.perform(post("/notificaciones/abrir").with(como(inquilino)).header("Origin", "http://localhost")
+            navegador.perform(post("/notificaciones/abrir").with(como(inquilino)).with(csrf())
                             .param("idNotificacion", identificador.toString()).param(campo, "1"))
                     .andExpect(status().isBadRequest());
         }
-        navegador.perform(post("/notificaciones/leer").with(como(inquilino)).header("Origin", "http://localhost")
+        navegador.perform(post("/notificaciones/leer").with(como(inquilino)).with(csrf())
                         .param("idNotificacion", identificador.toString(), identificador.toString()))
                 .andExpect(status().isBadRequest());
-        navegador.perform(post("/notificaciones/leer").with(como(inquilino)).header("Origin", "http://localhost")
+        navegador.perform(post("/notificaciones/leer").with(como(inquilino)).with(csrf())
                         .param("idNotificacion", identificador.toString()).param("pagina", "0"))
                 .andExpect(status().isBadRequest());
         assertThat(notificaciones.findById(identificador).orElseThrow().isLeida()).isFalse();
@@ -104,7 +105,7 @@ class NotificacionesWebTest extends PruebasBackendBase {
 
     @Test
     void marcarLeidaConservaElFiltroYUnaPaginaVaciaMuestraElEstadoCorrecto() throws Exception {
-        navegador.perform(post("/notificaciones/leer").with(como(inquilino)).header("Origin", "http://localhost")
+        navegador.perform(post("/notificaciones/leer").with(como(inquilino)).with(csrf())
                         .param("idNotificacion", identificador.toString()).param("soloNoLeidas", "true"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/?vista=notificaciones&soloNoLeidas=true&pagina=1"));
@@ -121,7 +122,7 @@ class NotificacionesWebTest extends PruebasBackendBase {
         alquileres.aceptar(propuesta.getIdPropuesta());
         actuarComo(ajeno);
         var aviso = servicio.listar(1, true).getContent().getFirst();
-        navegador.perform(post("/notificaciones/abrir").with(como(ajeno)).header("Origin", "http://localhost")
+        navegador.perform(post("/notificaciones/abrir").with(como(ajeno)).with(csrf())
                         .param("idNotificacion", aviso.getIdNotificacion().toString()))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/?vista=miscitas#visita-" + cita.getIdCita()));
         String historial = navegador.perform(get("/?vista=miscitas").with(como(ajeno))).andExpect(status().isOk())
@@ -144,7 +145,7 @@ class NotificacionesWebTest extends PruebasBackendBase {
         assertThat(bandeja).contains("&lt;script&gt;alert(1)&lt;/script&gt;", "Siguiente", "Página 1 de 2")
                 .doesNotContain("<script>alert(1)</script>");
         assertThat(pagina(inquilino, false, 2)).contains("Anterior", "Página 2 de 2").doesNotContain(">Siguiente</a>");
-        navegador.perform(post("/notificaciones/leer-todas").with(como(inquilino)).header("Origin", "http://localhost")
+        navegador.perform(post("/notificaciones/leer-todas").with(como(inquilino)).with(csrf())
                         .param("soloNoLeidas", "true"))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/?vista=notificaciones&soloNoLeidas=true&pagina=1"));
         assertThat(pagina(inquilino, true, 1)).contains("No tienes notificaciones sin leer.");

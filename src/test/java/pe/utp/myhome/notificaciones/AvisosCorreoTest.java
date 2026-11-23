@@ -95,7 +95,7 @@ class AvisosCorreoTest extends PruebasBackendBase {
 
     private void activarCorreoDeBusquedas(Usuario cuenta) throws Exception {
         consultas.update("UPDATE usuarios SET correo_verificado_en = CURRENT_TIMESTAMP WHERE id_usuario = ?", cuenta.getIdUsuario());
-        navegador.perform(post("/cuenta/avisos-correo").with(como(cuenta)).header("Origin", "http://localhost")
+        navegador.perform(post("/cuenta/avisos-correo").with(como(cuenta)).with(csrf())
                 .param("busquedas", "true")).andExpect(redirectedUrl("/?vista=cuenta#avisos-correo"));
     }
 
@@ -108,7 +108,7 @@ class AvisosCorreoTest extends PruebasBackendBase {
     @Test
     void seRequiereCorreoVerificadoYSeRespetaCadaCategoria() throws Exception {
         var cuenta = cuenta("Propietario de avisos", "PROPIETARIO");
-        navegador.perform(post("/cuenta/avisos-correo").with(como(cuenta)).header("Origin", "http://localhost")
+        navegador.perform(post("/cuenta/avisos-correo").with(como(cuenta)).with(csrf())
                 .param("visitas", "true")).andExpect(status().isConflict());
         activarAvisosVisitas(cuenta);
         var inmueble = propiedad(cuenta);
@@ -137,7 +137,7 @@ class AvisosCorreoTest extends PruebasBackendBase {
         assertThat(notificaciones.count()).isZero();
         assertThat(consultas.queryForObject("SELECT count(*) FROM envios_notificacion", Integer.class)).isZero();
         guardar(cuenta, TipoNotificacion.VISITA_RESERVADA, 102L, null);
-        navegador.perform(post("/cuenta/avisos-correo").with(como(cuenta)).header("Origin", "http://localhost"))
+        navegador.perform(post("/cuenta/avisos-correo").with(como(cuenta)).with(csrf()))
                 .andExpect(redirectedUrl("/?vista=cuenta#avisos-correo"));
         reloj.avanzar(Duration.ofSeconds(1));
         procesador.procesar();
@@ -245,7 +245,7 @@ class AvisosCorreoTest extends PruebasBackendBase {
         assertThat(buzon.ultimo().texto()).contains("http://127.0.0.1:9010" + enlace);
         navegador.perform(get(enlace)).andExpect(redirectedUrl("/?vista=login&aviso=" + id));
         navegador.perform(get(enlace).with(como(ajeno))).andExpect(status().isNotFound());
-        var acceso = navegador.perform(post("/login").header("Origin", "http://localhost")
+        var acceso = navegador.perform(post("/login").with(csrf())
                 .param("correo", propietario.getCorreo()).param("password", CLAVE).param("aviso", id.toString()))
                 .andExpect(redirectedUrl(enlace)).andReturn();
         navegador.perform(get(enlace).session((MockHttpSession) acceso.getRequest().getSession(false)))
@@ -255,7 +255,7 @@ class AvisosCorreoTest extends PruebasBackendBase {
 
     private void activarAvisosVisitas(Usuario cuenta) throws Exception {
         consultas.update("UPDATE usuarios SET correo_verificado_en = CURRENT_TIMESTAMP WHERE id_usuario = ?", cuenta.getIdUsuario());
-        navegador.perform(post("/cuenta/avisos-correo").with(como(cuenta)).header("Origin", "http://localhost")
+        navegador.perform(post("/cuenta/avisos-correo").with(como(cuenta)).with(csrf())
                 .param("visitas", "true")).andExpect(redirectedUrl("/?vista=cuenta#avisos-correo"));
     }
 

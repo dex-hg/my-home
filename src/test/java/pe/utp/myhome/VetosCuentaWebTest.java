@@ -23,6 +23,7 @@ import pe.utp.myhome.visitas.CalendarioVisitas;
 import pe.utp.myhome.visitas.CitaVisita;
 import pe.utp.myhome.visitas.ServicioVisitas;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -200,7 +201,7 @@ class VetosCuentaWebTest extends PruebasBackendBase {
     }
 
     private MockHttpServletRequestBuilder postSeguro(String ruta) {
-        return post(ruta).header("Origin", "http://localhost").with(peticion -> {
+        return post(ruta).with(csrf()).with(peticion -> {
             peticion.setRemoteAddr(direccion);
             return peticion;
         });

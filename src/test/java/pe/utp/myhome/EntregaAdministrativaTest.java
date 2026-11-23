@@ -15,6 +15,7 @@ import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.cuenta.*;
 import pe.utp.myhome.seguridad.ServicioSesion;
 import static org.assertj.core.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -29,16 +30,16 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
 
     @Test
     void soloElPrincipalPuedeEmitirInvitaciones() throws Exception {
-        navegador.perform(post("/admin/invitaciones").header("Origin", "http://localhost")
+        navegador.perform(post("/admin/invitaciones").with(csrf())
                         .param("correo", "cliente@example.invalid")).andExpect(status().is3xxRedirection());
         var propietario = cuenta("Propietario", "PROPIETARIO");
-        navegador.perform(post("/admin/invitaciones").with(como(propietario)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/invitaciones").with(como(propietario)).with(csrf())
                         .param("correo", "cliente@example.invalid")).andExpect(status().isForbidden());
         var operativo = cuenta("Operativo", "ADMIN");
-        navegador.perform(post("/admin/invitaciones").with(como(operativo)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/invitaciones").with(como(operativo)).with(csrf())
                 .param("correo", "cliente@example.invalid").param("contrasenaActual", CLAVE)).andExpect(status().isForbidden());
         var administrador = designarPrincipal(cuenta("Administrador", "ADMIN"));
-        navegador.perform(post("/admin/invitaciones").with(como(administrador)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/invitaciones").with(como(administrador)).with(csrf())
                         .param("correo", "cliente@example.invalid").param("rol", "ADMIN")).andExpect(status().isBadRequest());
         assertThat(invitaciones.count()).isZero();
     }
@@ -47,23 +48,23 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
     void emitirYRevocarExigenLaContrasenaActualParaCadaAccion() throws Exception {
         var administrador = designarPrincipal(cuenta("Administrador", "ADMIN"));
         String correo = "cliente@example.invalid";
-        navegador.perform(post("/admin/invitaciones").with(como(administrador)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/invitaciones").with(como(administrador)).with(csrf())
                         .param("correo", correo))
                 .andExpect(flash().attributeExists("mensajeError"));
         assertThat(invitaciones.count()).isZero();
-        navegador.perform(post("/admin/invitaciones").with(como(administrador)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/invitaciones").with(como(administrador)).with(csrf())
                         .param("correo", correo).param("contrasenaActual", CLAVE))
                 .andExpect(flash().attributeExists("invitacionCreada"));
         var invitacion = invitaciones.findAll().getFirst();
         String id = invitacion.getIdInvitacion().toString();
-        navegador.perform(post("/admin/invitaciones/revocar").with(como(administrador)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/invitaciones/revocar").with(como(administrador)).with(csrf())
                         .param("idInvitacion", id).param("contrasenaActual", "Clave incorrecta"))
                 .andExpect(flash().attribute("mensajeError", "La contraseña actual no es correcta."));
         assertThat(invitaciones.findById(invitacion.getIdInvitacion()).orElseThrow().getRevocadaEn()).isNull();
         navegador.perform(post("/admin/invitaciones/revocar").with(como(administrador))
                         .param("idInvitacion", id).param("contrasenaActual", CLAVE))
                 .andExpect(status().isForbidden());
-        navegador.perform(post("/admin/invitaciones/revocar").with(como(administrador)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/invitaciones/revocar").with(como(administrador)).with(csrf())
                         .param("idInvitacion", id).param("contrasenaActual", CLAVE))
                 .andExpect(flash().attribute("mensajeExito", "Invitación revocada."));
         assertThat(invitaciones.findById(invitacion.getIdInvitacion()).orElseThrow().getRevocadaEn()).isNotNull();
@@ -87,7 +88,7 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
         assertThat(cliente.isAdministradorPrincipal()).isFalse();
         assertThat(cliente.getNombreCompleto()).isEqualTo("Nombre de prueba Ficticio");
         assertThat(codificador.matches(CLAVE, cliente.getContrasenaHash())).isTrue();
-        navegador.perform(post("/login").header("Origin", "http://localhost").param("correo", cliente.getCorreo())
+        navegador.perform(post("/login").with(csrf()).param("correo", cliente.getCorreo())
                         .param("password", CLAVE)).andExpect(redirectedUrl("/?vista=admin"));
         assertThatThrownBy(() -> servicio.activar(invitacion.token(), "71999112", CLAVE, CLAVE))
                 .isInstanceOf(ExcepcionOperacion.class);
@@ -194,9 +195,9 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
         perfiles.cambiarContrasena(CLAVE, nueva, nueva);
         assertThat(sesiones.actual()).isNull();
         navegador.perform(get("/?vista=admin").with(como(administrador))).andExpect(redirectedUrl("/?vista=login"));
-        navegador.perform(post("/login").header("Origin", "http://localhost").param("correo", administrador.getCorreo())
+        navegador.perform(post("/login").with(csrf()).param("correo", administrador.getCorreo())
                         .param("password", CLAVE)).andExpect(redirectedUrlPattern("/?vista=login&err=*"));
-        navegador.perform(post("/login").header("Origin", "http://localhost").param("correo", administrador.getCorreo())
+        navegador.perform(post("/login").with(csrf()).param("correo", administrador.getCorreo())
                         .param("password", nueva)).andExpect(redirectedUrl("/?vista=admin"));
     }
 
@@ -236,7 +237,7 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
 
     private MockHttpServletRequestBuilder datosActivacion(ServicioInvitaciones.InvitacionCreada invitacion, String dni,
                                                             String confirmacion) {
-        return post("/activar-acceso").header("Origin", "http://localhost").accept(MediaType.TEXT_HTML)
+        return post("/activar-acceso").with(csrf()).accept(MediaType.TEXT_HTML)
                 .param("token", invitacion.token()).param("dni", dni).param("contrasena", CLAVE).param("confirmacion", confirmacion)
                 .with(solicitud -> {
                     solicitud.setRemoteAddr(direccionPrueba);

@@ -87,7 +87,7 @@ class FavoritosWebTest extends PruebasBackendBase {
 
     private MvcResult ingresar(Usuario interesado, String regreso) throws Exception {
         var envio = navegador.perform(post("/login").with(solicitud -> { solicitud.setRemoteAddr("192.0.2.57"); return solicitud; })
-                .header("Origin", "http://localhost").param("correo", interesado.getCorreo())
+                .with(csrf()).param("correo", interesado.getCorreo())
                 .param("password", CLAVE).param("regreso", regreso));
         return envio.andExpect(redirectedUrl(regreso)).andReturn();
     }
