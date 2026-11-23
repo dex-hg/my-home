@@ -67,8 +67,7 @@ Cuando Spring confirme el arranque, abre My Home en el puerto configurado. Reini
 | --- | --- | --- |
 | `MYHOME_PUERTO` | `server.port` | Puerto HTTP de My Home. Predeterminado `8080`. Usa otro, como `8081`, si está ocupado. |
 | `MYHOME_DIRECCION` | `server.address` | Dirección de escucha. Predeterminada `127.0.0.1`. Si tu despliegue requiere escuchar en todas las interfaces, usa `0.0.0.0`. |
-| `MYHOME_ORIGEN_PUBLICO` | `myhome.origen-publico` | Déjalo vacío para el acceso local directo. Con un proxy HTTPS, usa el origen exacto que abre el navegador, como `https://myhome.example.invalid`, sin ruta ni barra final. |
-| `MYHOME_HTTPS` | `server.servlet.session.cookie.secure` | Predeterminado `false`. Usa `true` cuando el navegador acceda por HTTPS para que la cookie de sesión se envíe únicamente por HTTPS. |
+| `MYHOME_HTTPS` | `server.servlet.session.cookie.secure` | Predeterminado `false` en local. El perfil `supabase` activa la cookie segura. Usa `true` en otros perfiles cuando el navegador acceda por HTTPS. |
 
 ## APIs Perú para verificar el DNI
 
@@ -131,7 +130,7 @@ Los avisos pendientes conservan el contenido preparado. Al salir por Gmail, se e
 
 ### Preparar la recuperación para el piloto
 
-Usa `MYHOME_CORREO_URL_PUBLICA` y `MYHOME_ORIGEN_PUBLICO` con el origen HTTPS del despliegue y activa la cookie segura con `MYHOME_HTTPS=true`. Configura el contacto de soporte y verifica el remitente, ambos formatos y los enlaces con un buzón controlado por el equipo.
+Usa `MYHOME_CORREO_URL_PUBLICA` con el origen HTTPS del despliegue. El perfil `supabase` activa la cookie segura. Configura el contacto de soporte y verifica el remitente, ambos formatos y los enlaces con un buzón controlado por el equipo.
 
 El enlace lleva el código en un fragmento de la URL. El navegador lo envía en el cuerpo de un formulario para obtener una sesión limitada. Si mantienes registros de acceso en un proxy, guarda el método, la ruta y el estado. Excluye las cadenas de consulta, las cookies y los cuerpos de solicitudes y respuestas del recorrido `/recuperar-contrasena`. Mantén `spring.mvc.log-request-details=false` y evita activar trazas de cuerpos en el transporte de correo o en el proxy.
 

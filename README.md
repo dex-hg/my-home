@@ -1,6 +1,6 @@
 # My Home
 
-Plataforma de búsqueda de vivienda, publicaciones, visitas y reseñas para San Juan de Lurigancho. Backend Java 21, Spring Boot 4.1.2, Spring MVC, Thymeleaf, Spring Data JPA y PostgreSQL 18.
+Plataforma de búsqueda de vivienda, publicaciones, visitas y reseñas para San Juan de Lurigancho. Backend Java 21, Spring Boot 4.1.3, Spring MVC, Thymeleaf, Spring Data JPA y PostgreSQL 18.
 
 ## Arranque local
 
@@ -31,7 +31,7 @@ Para recorrer el sistema con cuentas y escenarios ficticios, consulta [la carga 
 | [src/main/resources/static/](src/main/resources/static/) | Estilos y JavaScript de My Home. |
 | [src/test/](src/test/) | Pruebas de backend y migraciones. |
 
-La plataforma usa Spring Boot 4.1.2, Spring MVC, Thymeleaf, Spring Data JPA y Flyway 12.4.0. Spring Boot administra las versiones de los componentes Java.
+La plataforma usa Spring Boot 4.1.3, Spring MVC, Thymeleaf, Spring Data JPA y Flyway 12.4.0. El servidor integrado usa Tomcat 11.0.29 con las correcciones de seguridad de esa versión. [Avisos de seguridad de Tomcat 11](https://tomcat.apache.org/security-11.html)
 
 ## Configurar la conexión
 
@@ -44,8 +44,7 @@ Copia [el ejemplo](config/application-local.example.properties) a `config/applic
 | `MYHOME_DB_CLAVE` | Contraseña local, sin valor predeterminado. |
 | `MYHOME_PUERTO` | Puerto HTTP; predeterminado 8080. |
 | `MYHOME_DIRECCION` | Dirección de escucha; predeterminada 127.0.0.1. |
-| `MYHOME_ORIGEN_PUBLICO` | Origen HTTPS exacto si se utiliza proxy; sin ruta ni barra final. |
-| `MYHOME_HTTPS` | `true` para enviar la cookie de sesión exclusivamente por HTTPS. |
+| `MYHOME_HTTPS` | `true` para enviar la cookie de sesión exclusivamente por HTTPS. El perfil `supabase` activa esta protección. |
 | `APISPERU_TOKEN` | Token privado para verificar el DNI en todas las altas de cuentas. |
 
 Los argumentos de arranque tienen prioridad sobre el archivo local y la configuración predeterminada. Para operar, usar una cuenta con permisos limitados; la aplicación no necesita ser superusuario. La cuenta utilizada al migrar sí requiere permisos para crear y modificar los objetos de su esquema.
@@ -142,9 +141,9 @@ Desde la hora de inicio de una visita confirmada con fecha registrada, el propie
 
 El historial conserva las citas canceladas y los horarios heredados sin fecha. Si la administración rechaza un inmueble, las citas futuras pasan al historial con el motivo de cancelación. La cancelación conserva quién la realizó y cuándo.
 
-Los formularios de recuperación, favoritos y búsquedas guardadas requieren un token CSRF válido de Spring Security. También lo requieren las operaciones para finalizar el alquiler, completar sus fechas y adjuntar el contrato. Las demás solicitudes de modificación también pueden comprobar el origen exacto mediante Origin o Referer. Origen ausente, nulo, diferente o metadatos de otro sitio no habilitan la excepción por mismo origen. Los clientes programáticos pueden obtener un token en `GET /sesion/csrf`, conservar su cookie y enviar la cabecera indicada. El criterio de origen sigue la [guía de OWASP sobre CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#using-standard-headers-to-verify-origin).
+Las solicitudes de escritura requieren un token CSRF de la sesión. Los formularios envían sus datos en el cuerpo. En las cargas de archivos, el navegador envía el token por cabecera antes de que el servidor procese el contenido. Los clientes programáticos obtienen el token con `GET /sesion/csrf`, conservan la cookie y envían la cabecera indicada. Vuelve a solicitar el token después del inicio de sesión. [Protección CSRF de Spring Security](https://docs.spring.io/spring-security/reference/7.1/servlet/exploits/csrf.html)
 
-El enlace GET de cierre de sesión se conserva transitoriamente para mantener el HTML intacto: también exige origen interno comprobado o token. No acepta un cierre desde un sitio externo. Cuando se autorice trabajar en la interfaz, debe sustituirse por un formulario POST con token. La aplicación no confía automáticamente en cabeceras Forwarded de un proxy.
+Cerrar sesión requiere `POST /logout` y el token vigente. La vista de mensajes usa un POST protegido para marcar como leídos los mensajes que muestra. El inicio de sesión limita los intentos por IP y por correo normalizado en cada instancia de la aplicación.
 
 ## Catálogo
 
