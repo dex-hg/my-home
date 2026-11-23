@@ -10,6 +10,7 @@ import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.ServicioInmuebles;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -104,10 +105,10 @@ class CorreccionAnunciosWebTest extends PruebasBackendBase {
                 .param("versionInmueble", inmueble.getVersion().toString())).andExpect(status().isForbidden());
         navegador.perform(reenvio().param("idPropietario", ajeno.getIdUsuario().toString())).andExpect(status().isBadRequest());
         navegador.perform(reenvio().param("titulo", "Valor duplicado")).andExpect(status().isBadRequest());
-        navegador.perform(post("/admin/aprobar").with(como(administrador)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/aprobar").with(como(administrador)).with(csrf())
                         .param("idInmueble", inmueble.getIdInmueble().toString())).andExpect(status().isBadRequest());
         navegador.perform(reenvio()).andExpect(status().is3xxRedirection());
-        navegador.perform(post("/admin/aprobar").with(como(administrador)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/aprobar").with(como(administrador)).with(csrf())
                         .param("idInmueble", inmueble.getIdInmueble().toString()).param("versionInmueble", inmueble.getVersion().toString()))
                 .andExpect(status().isConflict());
     }
@@ -119,7 +120,7 @@ class CorreccionAnunciosWebTest extends PruebasBackendBase {
     private MockHttpServletRequestBuilder reenvio(String campo, String valor) {
         var datos = datosPublicacion();
         datos.set(campo, valor);
-        return post("/inmuebles/reenviar").with(como(propietario)).header("Origin", "http://localhost")
+        return post("/inmuebles/reenviar").with(como(propietario)).with(csrf())
                 .params(datos).param("idInmueble", inmueble.getIdInmueble().toString())
                 .param("versionInmueble", inmueble.getVersion().toString());
     }

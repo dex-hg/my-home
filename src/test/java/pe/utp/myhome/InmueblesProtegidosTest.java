@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -18,7 +19,7 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         var propietario = cuenta("Propietario original", "PROPIETARIO");
         var otro = cuenta("Otro propietario", "PROPIETARIO");
         var inmueble = propiedad(propietario);
-        navegador.perform(post("/publicar").with(como(otro)).header("Origin", "http://localhost")
+        navegador.perform(post("/publicar").with(como(otro)).with(csrf())
                 .params(datosPublicacion()).param("idInmueble", inmueble.getIdInmueble().toString()))
                 .andExpect(status().isBadRequest());
         assertThat(inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getIdPropietario()).isEqualTo(propietario.getIdUsuario());
@@ -28,7 +29,7 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
     @Test
     void noSePuedeAutoaprobarDesdeLaPublicacion() throws Exception {
         var propietario = cuenta("Propietario nuevo", "PROPIETARIO");
-        navegador.perform(post("/publicar").with(como(propietario)).header("Origin", "http://localhost")
+        navegador.perform(post("/publicar").with(como(propietario)).with(csrf())
                 .params(datosPublicacion()).param("selloVerificacion", "PROPIETARIO VERIFICADO"))
                 .andExpect(status().isBadRequest());
         assertThat(inmuebles.count()).isZero();
@@ -37,7 +38,7 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
     @Test
     void publicacionDerivaTitularYEstadoDelServidor() throws Exception {
         var propietario = cuenta("Propietario auténtico", "PROPIETARIO");
-        navegador.perform(post("/publicar").with(como(propietario)).header("Origin", "http://localhost")
+        navegador.perform(post("/publicar").with(como(propietario)).with(csrf())
                 .params(datosPublicacion()).param("propietarioNombre", "Nombre manipulado"))
                 .andExpect(status().is3xxRedirection());
         var inmueble = inmuebles.findAll().get(0);
@@ -52,7 +53,7 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         var propietario = cuenta("Propietario de prueba", "PROPIETARIO");
         var datos = datosPublicacion();
         datos.set("precioMensualSoles", "-100");
-        navegador.perform(post("/publicar").with(como(propietario)).header("Origin", "http://localhost").params(datos))
+        navegador.perform(post("/publicar").with(como(propietario)).with(csrf()).params(datos))
                 .andExpect(status().isBadRequest());
         assertThat(inmuebles.count()).isZero();
     }
@@ -62,7 +63,7 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         var propietario = cuenta("Propietario de prueba", "PROPIETARIO");
         var datos = datosPublicacion();
         datos.set("precioMensualSoles", "999.999");
-        navegador.perform(post("/publicar").with(como(propietario)).header("Origin", "http://localhost").params(datos))
+        navegador.perform(post("/publicar").with(como(propietario)).with(csrf()).params(datos))
                 .andExpect(status().isBadRequest());
         assertThat(inmuebles.count()).isZero();
     }
@@ -71,7 +72,7 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
     void propietarioNoPuedeAprobarAnuncios() throws Exception {
         var propietario = cuenta("Propietario de prueba", "PROPIETARIO");
         var inmueble = propiedad(propietario);
-        navegador.perform(post("/admin/aprobar").with(como(propietario)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/aprobar").with(como(propietario)).with(csrf())
                 .param("idInmueble", inmueble.getIdInmueble().toString()).param("sello", "REPRESENTANTE AUTORIZADO"))
                 .andExpect(status().isForbidden());
     }
@@ -85,7 +86,7 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         inmuebles.saveAndFlush(inmueble);
         String identificador = inmueble.getIdInmueble().toString();
 
-        var ingreso = navegador.perform(post("/login").header("Origin", "http://localhost")
+        var ingreso = navegador.perform(post("/login").with(csrf())
                         .param("correo", administrador.getCorreo()).param("password", CLAVE))
                 .andExpect(redirectedUrl("/?vista=admin")).andReturn();
         var sesion = (MockHttpSession) ingreso.getRequest().getSession(false);
@@ -165,7 +166,7 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         var propietario = cuenta("Propietario de prueba", "PROPIETARIO");
         var administrador = cuenta("Administrador de prueba", "ADMIN");
         var inmueble = propiedad(propietario);
-        navegador.perform(post("/admin/aprobar").with(como(administrador)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/aprobar").with(como(administrador)).with(csrf())
                 .param("idInmueble", inmueble.getIdInmueble().toString()).param("versionInmueble", inmueble.getVersion().toString()).param("sello", "SELLO INVENTADO"))
                 .andExpect(status().isBadRequest());
     }
@@ -212,7 +213,7 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         var propietario = cuenta("Propietario", "PROPIETARIO");
         var datos = datosPublicacion();
         datos.set("perfilFamiliar", "Pareja o persona sola");
-        navegador.perform(post("/publicar").with(como(propietario)).header("Origin", "http://localhost").params(datos))
+        navegador.perform(post("/publicar").with(como(propietario)).with(csrf()).params(datos))
                 .andExpect(status().isBadRequest());
         assertThat(inmuebles.count()).isZero();
     }
@@ -244,12 +245,12 @@ class InmueblesProtegidosTest extends PruebasBackendBase {
         String pagina = navegador.perform(get("/?vista=admin&estado=todos").with(como(administrador)))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(pagina).contains("data-confirmar=\"Asignar propietario\"", propietario.getCorreo());
-        navegador.perform(post("/admin/inmuebles/asignar").with(como(administrador)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/inmuebles/asignar").with(como(administrador)).with(csrf())
                 .param("idInmueble", identificador).param("idPropietario", cuenta)
                 .param("versionInmueble", Long.toString(anuncio.getVersion() + 1)))
                 .andExpect(status().isConflict());
         assertThat(inmuebles.findById(anuncio.getIdInmueble()).orElseThrow().getIdPropietario()).isNull();
-        navegador.perform(post("/admin/inmuebles/asignar").with(como(administrador)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/inmuebles/asignar").with(como(administrador)).with(csrf())
                 .param("idInmueble", identificador).param("idPropietario", cuenta).param("versionInmueble", anuncio.getVersion().toString()))
                 .andExpect(status().is3xxRedirection());
         var conciliado = inmuebles.findById(inmueble.getIdInmueble()).orElseThrow();

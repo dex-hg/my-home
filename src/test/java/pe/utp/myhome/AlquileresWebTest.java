@@ -14,6 +14,7 @@ import pe.utp.myhome.visitas.CitaVisita;
 import pe.utp.myhome.visitas.DatosReserva;
 import pe.utp.myhome.visitas.ServicioVisitas;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -49,7 +50,7 @@ class AlquileresWebTest extends PruebasBackendBase {
         assertThat(cita.permiteProponer(inicio.plusNanos(1))).isTrue();
         assertThat(pagina("agenda", propietario)).contains("Podrás proponer el alquiler desde el inicio", "15:30")
                 .doesNotContain("Enviar propuesta al inquilino");
-        navegador.perform(post("/alquileres/proponer").with(como(propietario)).header("Origin", "http://localhost")
+        navegador.perform(post("/alquileres/proponer").with(como(propietario)).with(csrf())
                         .param("idCita", cita.getIdCita().toString()).param("versionInmueble", inmueble.getVersion().toString())
                         .params(formularioAcuerdo()))
                 .andExpect(status().isConflict());
@@ -62,7 +63,7 @@ class AlquileresWebTest extends PruebasBackendBase {
     void propietarioEInquilinoCompletanElRecorridoDesdeSusPaneles() throws Exception {
         String agenda = pagina("agenda", propietario);
         assertThat(agenda).contains("Proponer alquiler", "Enviar propuesta al inquilino", "versionInmueble");
-        navegador.perform(post("/alquileres/proponer").with(como(propietario)).header("Origin", "http://localhost")
+        navegador.perform(post("/alquileres/proponer").with(como(propietario)).with(csrf())
                         .param("idCita", cita.getIdCita().toString()).param("versionInmueble", inmueble.getVersion().toString())
                         .params(formularioAcuerdo()))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/?vista=agenda#propuestas-alquiler"));
@@ -71,7 +72,7 @@ class AlquileresWebTest extends PruebasBackendBase {
                 .doesNotContain("Enviar propuesta al inquilino");
         assertThat(pagina("miscitas", inquilino)).contains("Propietario de la propuesta privada", "1,000.00",
                 "Aceptar propuesta de alquiler", "Inicio acordado", "Condiciones", acuerdoDePrueba().detalle());
-        navegador.perform(post("/alquileres/aceptar").with(como(inquilino)).header("Origin", "http://localhost")
+        navegador.perform(post("/alquileres/aceptar").with(como(inquilino)).with(csrf())
                         .param("idPropuesta", propuesta.getIdPropuesta().toString()))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/?vista=miscitas#propuestas-alquiler"));
         assertThat(pagina("miscitas", inquilino)).contains("Alquiler confirmado por ambas partes")
@@ -110,11 +111,11 @@ class AlquileresWebTest extends PruebasBackendBase {
         assertThat(pagina("miscitas", ajeno)).contains("Todavía no has recibido propuestas de alquiler.")
                 .doesNotContain("Propietario de la propuesta privada", "Inquilino de la propuesta privada", "idPropuesta");
         for (String accion : new String[]{"aceptar", "rechazar"}) {
-            navegador.perform(post("/alquileres/" + accion).with(como(ajeno)).header("Origin", "http://localhost")
+            navegador.perform(post("/alquileres/" + accion).with(como(ajeno)).with(csrf())
                             .param("idPropuesta", propuesta.getIdPropuesta().toString()))
                     .andExpect(status().isForbidden());
         }
-        navegador.perform(post("/alquileres/retirar").with(como(ajeno)).header("Origin", "http://localhost")
+        navegador.perform(post("/alquileres/retirar").with(como(ajeno)).with(csrf())
                         .param("idPropuesta", propuesta.getIdPropuesta().toString()))
                 .andExpect(status().isForbidden());
         assertThat(propuestas.findById(propuesta.getIdPropuesta()).orElseThrow().isPendiente()).isTrue();
@@ -122,16 +123,16 @@ class AlquileresWebTest extends PruebasBackendBase {
 
     @Test
     void formulariosRechazanIdentidadesImportesYCamposRepetidos() throws Exception {
-        navegador.perform(post("/alquileres/proponer").with(como(inquilino)).header("Origin", "http://localhost")
+        navegador.perform(post("/alquileres/proponer").with(como(inquilino)).with(csrf())
                         .param("idCita", cita.getIdCita().toString()).param("versionInmueble", inmueble.getVersion().toString()))
                 .andExpect(status().isForbidden());
         for (String campo : new String[]{"idInquilino", "idPropietario", "precioMensualSoles", "garantiaSoles", "estado"}) {
-            navegador.perform(post("/alquileres/proponer").with(como(propietario)).header("Origin", "http://localhost")
+            navegador.perform(post("/alquileres/proponer").with(como(propietario)).with(csrf())
                             .param("idCita", cita.getIdCita().toString()).param("versionInmueble", inmueble.getVersion().toString())
                             .param(campo, "1"))
                     .andExpect(status().isBadRequest());
         }
-        navegador.perform(post("/alquileres/proponer").with(como(propietario)).header("Origin", "http://localhost")
+        navegador.perform(post("/alquileres/proponer").with(como(propietario)).with(csrf())
                         .param("idCita", cita.getIdCita().toString(), cita.getIdCita().toString())
                         .param("versionInmueble", inmueble.getVersion().toString()))
                 .andExpect(status().isBadRequest());
@@ -161,7 +162,7 @@ class AlquileresWebTest extends PruebasBackendBase {
         actuarComo(propietario);
         var propuesta = alquileres.proponer(cita.getIdCita(), inmueble.getVersion(), acuerdoDePrueba());
         alquileres.retirar(propuesta.getIdPropuesta());
-        navegador.perform(post("/alquileres/aceptar").with(como(inquilino)).header("Origin", "http://localhost")
+        navegador.perform(post("/alquileres/aceptar").with(como(inquilino)).with(csrf())
                         .header("Accept", "text/html").param("idPropuesta", propuesta.getIdPropuesta().toString()))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/?vista=miscitas#propuestas-alquiler"))
                 .andExpect(flash().attribute("mensajeError", "Esta propuesta ya fue resuelta. Actualiza la página."));

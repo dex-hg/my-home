@@ -38,7 +38,7 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
                         .file(foto("sala.png", 800, 600, Color.BLUE))
                         .file(foto("patio.png", 2000, 1000, Color.GREEN))
                         .param("portadaFoto", "nueva-1").params(datosPublicacion()).with(como(propietario))
-                        .header("Origin", "http://localhost"))
+                        .with(csrf().asHeader()))
                 .andExpect(redirectedUrl("/?vista=publicar"));
         var inmueble = inmuebles.findAll().getFirst();
         Long patio = consultas.queryForObject("SELECT id_foto FROM fotos_inmueble WHERE nombre='patio.png'", Long.class);
@@ -85,11 +85,11 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
         var administrador = cuenta("Revisor ficticio", "ADMIN");
         var original = pdf("primera-version.pdf", 1);
         navegador.perform(multipart("/publicar").file(original).params(datosPublicacion())
-                        .with(como(propietario)).header("Origin", "http://localhost"))
+                        .with(como(propietario)).with(csrf().asHeader()))
                 .andExpect(status().is3xxRedirection());
         var inmueble = inmuebles.findAll().getFirst();
         String identificador = inmueble.getIdInmueble().toString();
-        navegador.perform(post("/admin/rechazar").with(como(administrador)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/rechazar").with(como(administrador)).with(csrf().asHeader())
                         .param("idInmueble", identificador).param("versionInmueble", inmueble.getVersion().toString())
                         .param("motivo", "Adjunta una copia legible del documento."))
                 .andExpect(status().is3xxRedirection());
@@ -98,11 +98,11 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
                 .andExpect(content().string(containsString("primera-version.pdf")));
         navegador.perform(multipart("/inmuebles/reenviar").file(pdf("segunda-version.pdf", 2)).params(datosPublicacion())
                         .param("idInmueble", identificador).param("versionInmueble", rechazado.getVersion().toString())
-                        .with(como(propietario)).header("Origin", "http://localhost"))
+                        .with(como(propietario)).with(csrf().asHeader()))
                 .andExpect(redirectedUrl("/?vista=publicar"));
         var corregido = actual(inmueble);
         assertThat(corregido.getIdSustentoActual()).isNotEqualTo(inmueble.getIdSustentoActual());
-        navegador.perform(post("/admin/aprobar").with(como(administrador)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/aprobar").with(como(administrador)).with(csrf().asHeader())
                         .param("idInmueble", identificador).param("versionInmueble", rechazado.getVersion().toString()))
                 .andExpect(status().isConflict());
         aprobar(corregido, administrador);
@@ -122,7 +122,7 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
         var propietario = cuenta("Titular ficticio", "PROPIETARIO");
         var falso = new MockMultipartFile("sustento", "partida.pdf", "application/pdf", new byte[]{1, 2, 3});
         var respuesta = navegador.perform(multipart("/publicar").file(falso).file(foto("sala.png", 320, 240, Color.BLUE))
-                        .params(datosPublicacion()).with(como(propietario)).header("Origin", "http://localhost")
+                        .params(datosPublicacion()).with(como(propietario)).with(csrf().asHeader())
                         .accept(MediaType.TEXT_HTML))
                 .andExpect(redirectedUrl("/?vista=publicar&nuevo=true"))
                 .andExpect(flash().attributeExists("publicacionPrevia"))
@@ -136,11 +136,11 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
         navegador.perform(get("/?vista=publicar").with(como(propietario)))
                 .andExpect(content().string(not(containsString("id=\"publicacionInmueble\""))));
         navegador.perform(multipart("/publicar").file(foto("miniatura.png", 80, 60, Color.BLUE))
-                        .params(datosPublicacion()).with(como(propietario)).header("Origin", "http://localhost"))
+                        .params(datosPublicacion()).with(como(propietario)).with(csrf().asHeader()))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(containsString("miniatura.png")));
         navegador.perform(multipart("/publicar").file(pdf("exceso-de-paginas.pdf", 13))
-                        .params(datosPublicacion()).with(como(propietario)).header("Origin", "http://localhost"))
+                        .params(datosPublicacion()).with(como(propietario)).with(csrf().asHeader()))
                 .andExpect(status().isBadRequest());
         assertThat(inmuebles.count()).isZero();
         assertThat(consultas.queryForObject("SELECT count(*) FROM fotos_inmueble", Integer.class)).isZero();
@@ -153,7 +153,7 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
         var administrador = cuenta("Revisor ficticio", "ADMIN");
         var inmueble = propiedad(propietario);
         navegador.perform(multipart("/inmuebles/archivos").file(foto("sala.png", 320, 240, Color.BLUE))
-                        .file(foto("patio.png", 320, 240, Color.GREEN)).with(como(propietario)).header("Origin", "http://localhost")
+                        .file(foto("patio.png", 320, 240, Color.GREEN)).with(como(propietario)).with(csrf().asHeader())
                         .param("idInmueble", inmueble.getIdInmueble().toString())
                         .param("versionInmueble", inmueble.getVersion().toString()))
                 .andExpect(status().is3xxRedirection());
@@ -162,7 +162,7 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
         String identificador = inmueble.getIdInmueble().toString();
         navegador.perform(get("/").param("vista", "archivos").param("inmueble", identificador).with(como(propietario)))
                 .andExpect(content().string(containsString("Retirar sala.png")));
-        navegador.perform(multipart("/inmuebles/archivos").with(como(propietario)).header("Origin", "http://localhost")
+        navegador.perform(multipart("/inmuebles/archivos").with(como(propietario)).with(csrf().asHeader())
                         .param("idInmueble", identificador).param("versionInmueble", aprobado.getVersion().toString())
                         .param("retirarFoto", aprobado.getIdFotoPortada().toString()))
                 .andExpect(status().is3xxRedirection());
@@ -184,7 +184,7 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
         var datos = datosPublicacion();
         navegador.perform(multipart("/publicar").params(datos).with(como(propietario)).with(csrf()))
                 .andExpect(status().isForbidden());
-        navegador.perform(multipart("/publicar").params(datos).with(como(visitante)).header("Origin", "http://localhost"))
+        navegador.perform(multipart("/publicar").params(datos).with(como(visitante)).with(csrf().asHeader()))
                 .andExpect(status().isForbidden());
         var inesperado = new MockMultipartFile("idPropietario", "otro.txt", "text/plain", "1".getBytes(StandardCharsets.UTF_8));
         navegador.perform(multipart("/publicar").file(inesperado).params(datos).with(como(propietario)).with(csrf().asHeader()))
@@ -200,7 +200,7 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
                 WHERE l.id_inmueble=? ORDER BY r.id_revision
                 """, Long.class, inmueble.getIdInmueble());
         for (Long revision : revisiones) {
-            navegador.perform(post("/admin/fotos/decidir").with(como(administrador)).header("Origin", "http://localhost")
+            navegador.perform(post("/admin/fotos/decidir").with(como(administrador)).with(csrf().asHeader())
                             .param("idInmueble", inmueble.getIdInmueble().toString())
                             .param("idRevision", revision.toString()).param("accion", "ADMITIR"))
                     .andExpect(status().is3xxRedirection());
@@ -208,7 +208,7 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
     }
 
     private void aprobar(Inmueble inmueble, Usuario administrador) throws Exception {
-        navegador.perform(post("/admin/aprobar").with(como(administrador)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/aprobar").with(como(administrador)).with(csrf().asHeader())
                         .param("idInmueble", inmueble.getIdInmueble().toString()).param("versionInmueble", inmueble.getVersion().toString()))
                 .andExpect(redirectedUrl("/?vista=admin"));
     }

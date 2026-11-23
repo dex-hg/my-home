@@ -26,6 +26,7 @@ import pe.utp.myhome.visitas.DatosReserva;
 import pe.utp.myhome.visitas.ServicioDisponibilidad;
 import pe.utp.myhome.visitas.ServicioVisitas;
 import static org.assertj.core.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -52,7 +53,7 @@ class DisponibilidadVisitasTest extends PruebasBackendBase {
         String inicial = navegador.perform(get(ruta).with(como(propietario))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(inicial).contains("Disponibilidad de visitas", "Sábados a las 10:30 y 15:30");
-        navegador.perform(cambioSemana(-1).with(como(propietario)).header("Origin", "http://localhost")
+        navegador.perform(cambioSemana(-1).with(como(propietario)).with(csrf())
                         .param("sabado.inicios", "09:00", "13:00").param("sabado.fines", "10:45", "14:30"))
                 .andExpect(redirectedUrl(ruta)).andExpect(flash().attributeExists("mensajeExito"));
         String ficha = navegador.perform(get("/?vista=buscar&inmueble=" + inmueble.getIdInmueble()).with(como(visitante)))
@@ -92,12 +93,12 @@ class DisponibilidadVisitasTest extends PruebasBackendBase {
     @Test
     void bloqueaEdicionesInvalidasAjenasYSinCsrf() throws Exception {
         var ajeno = cuenta("Propietario ajeno", "PROPIETARIO");
-        navegador.perform(cambioSemana(-1).with(como(ajeno)).header("Origin", "http://localhost")).andExpect(status().isNotFound());
-        navegador.perform(cambioSemana(-1).with(como(visitante)).header("Origin", "http://localhost")).andExpect(status().isForbidden());
+        navegador.perform(cambioSemana(-1).with(como(ajeno)).with(csrf())).andExpect(status().isNotFound());
+        navegador.perform(cambioSemana(-1).with(como(visitante)).with(csrf())).andExpect(status().isForbidden());
         navegador.perform(cambioSemana(-1).with(como(propietario))).andExpect(status().isForbidden());
-        navegador.perform(cambioSemana(-1).with(como(propietario)).header("Origin", "http://localhost")
+        navegador.perform(cambioSemana(-1).with(como(propietario)).with(csrf())
                 .param("sabado.inicios", "10:00", "10:30").param("sabado.fines", "11:00", "11:30")).andExpect(status().isBadRequest());
-        var error = navegador.perform(cambioSemana(-1).with(como(propietario)).header("Origin", "http://localhost")
+        var error = navegador.perform(cambioSemana(-1).with(como(propietario)).with(csrf())
                 .accept(MediaType.TEXT_HTML).param("sabado.inicios", "10:00").param("sabado.fines", "10:15"))
                 .andExpect(flash().attributeExists("semanaPrevia", "mensajeError")).andReturn();
         String html = navegador.perform(get(error.getResponse().getRedirectedUrl()).with(como(propietario))
@@ -191,7 +192,7 @@ class DisponibilidadVisitasTest extends PruebasBackendBase {
     }
 
     private MockHttpServletRequestBuilder cambioExcepcion(long version, String fecha, String modalidad) {
-        return post("/visitas/disponibilidad/excepcion").with(como(propietario)).header("Origin", "http://localhost")
+        return post("/visitas/disponibilidad/excepcion").with(como(propietario)).with(csrf())
                 .param("idInmueble", inmueble.getIdInmueble().toString()).param("version", Long.toString(version))
                 .param("fecha", fecha).param("modalidad", modalidad);
     }

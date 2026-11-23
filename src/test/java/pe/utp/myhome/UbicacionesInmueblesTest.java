@@ -18,6 +18,7 @@ import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.inmuebles.*;
 import pe.utp.myhome.visitas.*;
 import static org.assertj.core.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -42,7 +43,7 @@ class UbicacionesInmueblesTest extends PruebasBackendBase {
         var datos = datosPublicacion();
         datos.set("latitud", "-11.986");
         datos.set("longitud", "-76.995");
-        navegador.perform(post("/publicar").with(como(propietario)).header("Origin", "http://localhost").params(datos))
+        navegador.perform(post("/publicar").with(como(propietario)).with(csrf()).params(datos))
                 .andExpect(status().is3xxRedirection());
         var nuevo = inmuebles.findAll().stream().filter(fila -> !fila.getIdInmueble().equals(inmueble.getIdInmueble())).findFirst().orElseThrow();
         assertThat(nuevo.getLatitud()).isEqualTo(-11.986);
@@ -56,7 +57,7 @@ class UbicacionesInmueblesTest extends PruebasBackendBase {
         for (String campo : List.of("latitud", "longitud", "confirmarUbicacion")) {
             var datos = datosPublicacion();
             datos.remove(campo);
-            navegador.perform(post("/publicar").with(como(propietario)).header("Origin", "http://localhost").params(datos))
+            navegador.perform(post("/publicar").with(como(propietario)).with(csrf()).params(datos))
                     .andExpect(status().isBadRequest());
         }
         assertThat(inmuebles.count()).isEqualTo(1);
@@ -100,13 +101,13 @@ class UbicacionesInmueblesTest extends PruebasBackendBase {
     @Test
     void impideCambiosDeOtraCuentaSinCsrfOConCamposAjenos() throws Exception {
         var ajeno = cuenta("Otro propietario", "PROPIETARIO");
-        navegador.perform(post("/inmuebles/ubicacion").with(como(ajeno)).header("Origin", "http://localhost")
+        navegador.perform(post("/inmuebles/ubicacion").with(como(ajeno)).with(csrf())
                         .param("idInmueble", inmueble.getIdInmueble().toString()).param("versionInmueble", actual().getVersion().toString())
                         .param("latitud", "-11.986").param("longitud", "-76.995").param("confirmarUbicacion", "true"))
                 .andExpect(status().isNotFound());
         navegador.perform(get("/?vista=ubicacion&inmueble=" + inmueble.getIdInmueble()).with(como(ajeno))).andExpect(status().isNotFound());
         navegador.perform(post("/inmuebles/ubicacion").with(como(propietario))).andExpect(status().isForbidden());
-        navegador.perform(post("/inmuebles/ubicacion").with(como(propietario)).header("Origin", "http://localhost")
+        navegador.perform(post("/inmuebles/ubicacion").with(como(propietario)).with(csrf())
                         .param("ubicacionConfirmada", "true")).andExpect(status().isBadRequest());
         navegador.perform(get("/ubicaciones/buscar?direccion=San+Carlos").with(como(administrador))).andExpect(status().isForbidden());
         navegador.perform(get("/datos/limite-sjl.geojson")).andExpect(status().isOk());

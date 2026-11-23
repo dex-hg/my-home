@@ -21,6 +21,7 @@ import pe.utp.myhome.visitas.CitaVisita;
 import pe.utp.myhome.visitas.DatosReserva;
 import pe.utp.myhome.visitas.ServicioVisitas;
 import static org.assertj.core.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -153,7 +154,7 @@ class VisitasProtegidasTest extends PruebasBackendBase {
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(html).contains("Fecha y hora disponibles").doesNotContain("value=\"" + TURNO + "\"");
 
-        var resultado = navegador.perform(post("/visitas/agendar").with(como(visitante)).header("Origin", "http://localhost")
+        var resultado = navegador.perform(post("/visitas/agendar").with(como(visitante)).with(csrf())
                 .accept(MediaType.TEXT_HTML).param("idInmueble", inmueble.getIdInmueble().toString())
                 .param("telefonoInquilino", "900000001").param("fechaHoraVisita", TURNO).param("regreso", regreso))
                 .andExpect(redirectedUrl(regreso + "&inmueble=" + inmueble.getIdInmueble() + "&accion=visita"))
@@ -201,7 +202,7 @@ class VisitasProtegidasTest extends PruebasBackendBase {
         var propietario = cuenta("Propietario", "PROPIETARIO");
         var inquilino = cuenta("Identidad real", "INQUILINO");
         var inmueble = propiedad(propietario);
-        navegador.perform(post("/visitas/agendar").with(como(inquilino)).header("Origin", "http://localhost")
+        navegador.perform(post("/visitas/agendar").with(como(inquilino)).with(csrf())
                 .param("idInmueble", inmueble.getIdInmueble().toString()).param("telefonoInquilino", "900000001")
                 .param("fechaHoraVisita", TURNO).param("nombreInquilino", "Suplantación")
                 .param("dniInquilino", "11111111").param("tituloInmueble", "Título falso"))
@@ -250,12 +251,12 @@ class VisitasProtegidasTest extends PruebasBackendBase {
         var inmueble = propiedad(propietario);
         var cita = reservar(inquilino, inmueble);
         String identificador = inmueble.getIdInmueble().toString();
-        navegador.perform(post("/admin/rechazar").with(como(propietario)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/rechazar").with(como(propietario)).with(csrf())
                 .param("idInmueble", identificador)
                         .param("versionInmueble", inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getVersion().toString()).param("motivo", "Motivo de prueba válido"))
                 .andExpect(status().isForbidden());
         for (String motivo : java.util.Arrays.asList(null, "", "   ", "\u00a0\u00a0\u00a0", "No", "x".repeat(501))) {
-            var solicitud = post("/admin/rechazar").with(como(administrador)).header("Origin", "http://localhost")
+            var solicitud = post("/admin/rechazar").with(como(administrador)).with(csrf())
                     .param("idInmueble", identificador)
                         .param("versionInmueble", inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getVersion().toString());
             if (motivo != null) { solicitud.param("motivo", motivo); }
@@ -264,7 +265,7 @@ class VisitasProtegidasTest extends PruebasBackendBase {
             assertThat(inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getMotivoRechazo()).isNull();
         }
 
-        navegador.perform(post("/admin/rechazar").with(como(administrador)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/rechazar").with(como(administrador)).with(csrf())
                 .param("idInmueble", identificador)
                         .param("versionInmueble", inmuebles.findById(inmueble.getIdInmueble()).orElseThrow().getVersion().toString()).param("motivo", "El sustento corresponde a otra dirección."))
                 .andExpect(status().is3xxRedirection());

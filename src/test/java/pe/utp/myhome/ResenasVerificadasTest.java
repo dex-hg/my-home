@@ -8,6 +8,7 @@ import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.resenas.DatosResena;
 import pe.utp.myhome.resenas.ServicioResenas;
 import static org.assertj.core.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -37,7 +38,7 @@ class ResenasVerificadasTest extends PruebasBackendBase {
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(antes).doesNotContain(modal);
         navegador.perform(post("/admin/resenas/acreditar-formulario").with(como(administrador))
-                .header("Origin", "http://localhost").param("idInmueble", inmueble.getIdInmueble().toString())
+                .with(csrf()).param("idInmueble", inmueble.getIdInmueble().toString())
                 .param("correoInquilino", visitante.getCorreo()).param("codigoContrato", "CONTRATO-FICTICIO")
                 .param("observacion", "Acreditación ficticia de la prueba."))
                 .andExpect(redirectedUrl("/?vista=admin&seccion=contratos#acreditar-resena"));
@@ -66,7 +67,7 @@ class ResenasVerificadasTest extends PruebasBackendBase {
         var propietario = cuenta("Propietario", "PROPIETARIO");
         var inquilino = cuenta("Inquilino", "INQUILINO");
         var inmueble = propiedad(propietario);
-        navegador.perform(post("/resenas/publicar").with(como(inquilino)).header("Origin", "http://localhost")
+        navegador.perform(post("/resenas/publicar").with(como(inquilino)).with(csrf())
                 .param("idInmueble", inmueble.getIdInmueble().toString()).param("codigoContratoCerrado", "CODIGO-FALSO")
                 .param("comentario", "Comentario ficticio sin puntuaciones."))
                 .andExpect(status().isBadRequest());
@@ -114,7 +115,7 @@ class ResenasVerificadasTest extends PruebasBackendBase {
         var inquilino = cuenta("Autor real", "INQUILINO");
         var inmueble = propiedad(propietario);
         acreditar(administrador, inquilino, inmueble);
-        navegador.perform(post("/resenas/publicar").with(como(inquilino)).header("Origin", "http://localhost")
+        navegador.perform(post("/resenas/publicar").with(como(inquilino)).with(csrf())
                 .param("idInmueble", inmueble.getIdInmueble().toString()).param("codigoContratoCerrado", "CONTRATO-FICTICIO")
                 .param("nombreAutor", "Autor suplantado").param("tituloInmueble", "Título suplantado")
                 .param("ptsComunicacion", "5").param("ptsVeracidadFotos", "5").param("ptsTratoMascotas", "5")
@@ -130,7 +131,7 @@ class ResenasVerificadasTest extends PruebasBackendBase {
     @Test
     void usuarioNoAdministrativoNoPuedeAcreditarResenas() throws Exception {
         var inquilino = cuenta("Inquilino", "INQUILINO");
-        navegador.perform(post("/admin/resenas/acreditar").with(como(inquilino)).header("Origin", "http://localhost")
+        navegador.perform(post("/admin/resenas/acreditar").with(como(inquilino)).with(csrf())
                 .param("idInmueble", "1").param("idInquilino", inquilino.getIdUsuario().toString())
                 .param("codigoContrato", "CONTRATO-FALSO").param("observacion", "Intento ficticio sin permisos."))
                 .andExpect(status().isForbidden());

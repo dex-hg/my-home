@@ -9,6 +9,7 @@ import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.ServicioInmuebles;
 import pe.utp.myhome.inmuebles.TipoVivienda;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -39,7 +40,7 @@ class FichaViviendaWebTest extends PruebasBackendBase {
         datos.set("ficha.fechaDisponible", "2032-11-29");
         String formulario = pagina(get("/?vista=publicar&nuevo=true").with(como(propietario)));
         assertThat(formulario).contains("Tipo de vivienda", "Alquiler temporal", "data-minimo-area=\"5\"", "Mantenimiento mensual");
-        navegador.perform(post("/publicar").with(como(propietario)).header("Origin", "http://localhost").params(datos))
+        navegador.perform(post("/publicar").with(como(propietario)).with(csrf()).params(datos))
                 .andExpect(redirectedUrl("/?vista=publicar"));
         var cuarto = inmuebles.findAll().getFirst();
         assertThat(cuarto.tipoVivienda()).isEqualTo(TipoVivienda.CUARTO);
@@ -121,12 +122,12 @@ class FichaViviendaWebTest extends PruebasBackendBase {
     }
 
     private void publicarInvalido(Usuario titular, org.springframework.util.MultiValueMap<String, String> datos) throws Exception {
-        navegador.perform(post("/publicar").with(como(titular)).header("Origin", "http://localhost").params(datos))
+        navegador.perform(post("/publicar").with(como(titular)).with(csrf()).params(datos))
                 .andExpect(status().isBadRequest());
     }
 
     private MockHttpServletRequestBuilder editar(Usuario titular, Inmueble vivienda) {
-        return post("/inmuebles/datos-ficha").with(como(titular)).header("Origin", "http://localhost")
+        return post("/inmuebles/datos-ficha").with(como(titular)).with(csrf())
                 .param("idInmueble", vivienda.getIdInmueble().toString()).param("versionInmueble", vivienda.getVersion().toString())
                 .param("areaM2", vivienda.getAreaM2().toString()).param("habitaciones", vivienda.getHabitaciones().toString());
     }
