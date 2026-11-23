@@ -2,13 +2,18 @@ package pe.utp.myhome.mensajes;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.List;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.FormulariosWeb;
@@ -29,10 +34,15 @@ public class ControladorChat {
         return mostrar(chat.consultar(conversacion, null), respuesta, modelo);
     }
 
-    @PostMapping(RUTA_HILO)
-    public String registrarLectura(@PathVariable Long conversacion, @RequestParam(required = false) Long antes,
-                                    HttpServletResponse respuesta, Model modelo) {
-        return mostrar(chat.registrarLectura(conversacion, antes), respuesta, modelo);
+    public record Actualizacion(boolean puedeEnviar, String anteriores, List<ServicioChat.Mensaje> mensajes) { }
+
+    @PostMapping(path = RUTA_HILO, produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public ResponseEntity<Actualizacion> registrarLectura(@PathVariable Long conversacion, @RequestParam(required = false) Long antes) {
+        var hilo = chat.registrarLectura(conversacion, antes);
+        String anteriores = hilo.anteriores() == null ? null : hilo.anteriores().toString();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(new Actualizacion(hilo.puedeEnviar(), anteriores, hilo.mensajes()));
     }
 
     private String mostrar(ServicioChat.Hilo hilo, HttpServletResponse respuesta, Model modelo) {

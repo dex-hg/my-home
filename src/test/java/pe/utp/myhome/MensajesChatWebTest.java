@@ -27,7 +27,10 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -80,7 +83,13 @@ class MensajesChatWebTest extends PruebasBackendBase {
         navegador.perform(post(fragmento).with(como(propietario))).andExpect(status().isForbidden());
         navegador.perform(formulario(fragmento, ajeno)).andExpect(status().isNotFound());
         assertThat(notificaciones.findById(aviso.getIdNotificacion()).orElseThrow().isLeida()).isFalse();
-        navegador.perform(formulario(fragmento, propietario)).andExpect(status().isOk());
+        navegador.perform(formulario(fragmento, propietario).accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.mensajes[0].id").isString())
+                .andExpect(jsonPath("$.mensajes[0].contenido").value("¿El precio incluye <b>agua</b>?"))
+                .andExpect(jsonPath("$.contraparte").doesNotExist());
         assertThat(notificaciones.findById(aviso.getIdNotificacion()).orElseThrow().isLeida()).isTrue();
         navegador.perform(formulario("/mensajes/enviar", propietario).param("conversacion", hilo.toString())
                 .param("contenido", "Sí, está incluida.")).andExpect(redirectedUrl(ServicioChat.ruta(hilo)));

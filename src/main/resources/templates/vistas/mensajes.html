@@ -62,6 +62,9 @@
                 <p>Protege tus datos personales y bancarios. Puedes reportar un mensaje para que la Mesa lo revise.</p>
             </aside>
             <div th:replace="~{fragmentos/chat-hilo :: mensajes}"></div>
+            <template data-chat-fila th:if="${hiloChat.idConversacion() != null and hiloChat.antes() == null}">
+                <li th:replace="~{fragmentos/chat-hilo :: fila(${null})}"></li>
+            </template>
             <p class="chat-estado" data-chat-estado role="status" hidden></p>
             <th:block th:if="${hiloChat.antes() == null}">
                 <p class="chat-estado" data-chat-cerrado th:hidden="${hiloChat.puedeEnviar()}">Esta conversación está disponible para consulta.</p>

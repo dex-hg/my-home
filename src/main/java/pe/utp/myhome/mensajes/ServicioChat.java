@@ -1,5 +1,6 @@
 package pe.utp.myhome.mensajes;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -63,7 +64,8 @@ public class ServicioChat {
     public record Hilo(Long idConversacion, Long idInmueble, String titulo, String contraparte, boolean puedeEnviar,
                        String enlaceVisitas, String accionVisitas, List<Mensaje> mensajes, Long antes, Long anteriores) { }
 
-    public record Mensaje(Long id, String contenido, String fecha, boolean propio, boolean reportado) { }
+    public record Mensaje(@JsonFormat(shape = JsonFormat.Shape.STRING) Long id, String contenido, String fecha,
+                          boolean propio, boolean reportado) { }
 
     public Slice<?> bandeja(int pagina) {
         Validaciones.numero(pagina, 1, 1_000_000, "página");
