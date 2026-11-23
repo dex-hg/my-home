@@ -1,4 +1,17 @@
 <div th:fragment="contenido" th:if="${vistaActiva == 'activar'}" class="marco pagina">
+    <div th:if="${invitacionInvalida == null and tokenActivacion == null}" class="activacion superficie">
+        <h1 class="titulo-editorial">Abre tu invitación</h1>
+        <p id="estadoEnlace" role="status" hidden>Estamos validando tu enlace.</p>
+        <form id="formularioEnlace" method="post" th:action="@{/activar-acceso/enlace}" class="formulario-vertical">
+            <div>
+                <p class="text-body-secondary" id="ayudaEnlace">Si el enlace no se abrió automáticamente, copia el código que aparece después de <code>#token=</code>.</p>
+                <label for="codigoEnlace" class="form-label">Código de invitación</label>
+                <input id="codigoEnlace" name="token" type="password" class="form-control" aria-describedby="ayudaEnlace"
+                       autocomplete="off" minlength="43" maxlength="43" pattern="[A-Za-z0-9_\-]{43}" required>
+            </div>
+            <div><button class="btn btn-primary" type="submit">Validar invitación</button></div>
+        </form>
+    </div>
     <div th:if="${invitacionInvalida != null}" class="activacion superficie">
         <h1 class="titulo-editorial">Invitación no disponible</h1>
         <p th:text="${invitacionInvalida}"></p>

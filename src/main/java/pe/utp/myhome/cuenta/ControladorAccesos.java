@@ -139,19 +139,30 @@ public class ControladorAccesos {
     }
 
     @GetMapping("/activar-acceso")
-    public String activacion(@RequestParam(required = false) String token, Model modelo, HttpServletResponse respuesta) {
-        respuesta.setHeader("Cache-Control", "no-store");
-        respuesta.setHeader("Referrer-Policy", "no-referrer");
+    public String activacion(@RequestParam(required = false) String token, Model modelo, RedirectAttributes redireccion) {
+        if (token != null) { return abrirInvitacion(token, redireccion); }
         modelo.addAttribute("vistaActiva", "activar");
         modelo.addAttribute("usuarioActual", null);
+        Object pendiente = modelo.asMap().remove("tokenActivacionPendiente");
+        if (!(pendiente instanceof String recibido)) { return "index"; }
         try {
-            var invitacion = invitaciones.consultar(token);
+            var invitacion = invitaciones.consultar(recibido);
             modelo.addAttribute("correoInvitado", invitacion.getCorreo());
-            modelo.addAttribute("tokenActivacion", token);
+            modelo.addAttribute("tokenActivacion", recibido);
         } catch (ExcepcionOperacion excepcion) {
             modelo.addAttribute("invitacionInvalida", excepcion.getMessage());
         }
         return "index";
+    }
+
+    @PostMapping("/activar-acceso/enlace")
+    public String abrirInvitacion(@RequestParam String token, RedirectAttributes redireccion) {
+        if (TokensAcceso.formatoValido(token)) {
+            redireccion.addFlashAttribute("tokenActivacionPendiente", token);
+        } else {
+            redireccion.addFlashAttribute("invitacionInvalida", "Revisa el enlace de invitación o solicita uno nuevo.");
+        }
+        return "redirect:/activar-acceso";
     }
 
     @PostMapping("/activar-acceso")
@@ -170,8 +181,7 @@ public class ControladorAccesos {
                     : "El correo o DNI ya tiene una cuenta.";
             redireccion.addFlashAttribute("mensajeError", mensaje);
             redireccion.addFlashAttribute("dniActivacionPrevio", limitar(dni, 8));
-            if (token.matches("[A-Za-z0-9_-]{43}")) { redireccion.addAttribute("token", token); }
-            return "redirect:/activar-acceso";
+            return abrirInvitacion(token, redireccion);
         }
     }
 

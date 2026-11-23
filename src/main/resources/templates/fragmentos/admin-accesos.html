@@ -12,7 +12,7 @@
         <label for="enlaceInvitacion" class="form-label">Enlace de activación</label>
         <div class="copiar-enlace">
             <input type="text" id="enlaceInvitacion" class="form-control" readonly
-                   th:attr="data-enlace-relativo=@{/activar-acceso(token=${invitacionCreada.token()})}">
+                   th:attr="data-enlace-relativo=|@{/activar-acceso}#token=${invitacionCreada.token()}|">
             <button type="button" class="btn btn-outline-primary" data-copiar-enlace="enlaceInvitacion">Copiar enlace</button>
         </div>
         <p class="form-text mb-0" role="status" data-resultado-copia>El enlace se muestra una sola vez. Si necesitas otro, genera una nueva invitación.</p>
