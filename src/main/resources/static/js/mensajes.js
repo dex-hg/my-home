@@ -6,6 +6,7 @@
     const estado = conversacion.querySelector('[data-chat-estado]');
     const formulario = conversacion.querySelector('[data-chat-escribir]');
     const cerrado = conversacion.querySelector('[data-chat-cerrado]');
+    const antes = conversacion.dataset.chatAntes;
     let actualizando = false;
 
     historial.scrollTop = historial.scrollHeight;
@@ -30,8 +31,10 @@
         actualizando = true;
         try {
             const respuesta = await fetch(conversacion.dataset.chatUrl, {
+                method: 'POST',
                 cache: 'no-store',
-                headers: { Accept: 'text/html' }
+                headers: { Accept: 'text/html', [conversacion.dataset.chatCabecera]: conversacion.dataset.chatToken },
+                body: antes ? new URLSearchParams({ antes }) : undefined
             });
             if (respuesta.redirected || respuesta.status === 403 || respuesta.status === 404) {
                 window.clearInterval(intervalo);
@@ -39,6 +42,11 @@
                 return;
             }
             if (!respuesta.ok) throw new Error('Actualización no disponible');
+            if (antes) {
+                window.clearInterval(intervalo);
+                mostrarEstado('');
+                return;
+            }
             const plantilla = document.createElement('template');
             plantilla.innerHTML = await respuesta.text();
             const nuevo = plantilla.content.querySelector('[data-chat-mensajes]');
@@ -64,4 +72,5 @@
     }
 
     const intervalo = window.setInterval(actualizar, 5000);
+    actualizar();
 })();

@@ -24,6 +24,7 @@ import pe.utp.myhome.visitas.DatosReserva;
 import pe.utp.myhome.visitas.ServicioVisitas;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
@@ -72,8 +73,14 @@ class MensajesChatWebTest extends PruebasBackendBase {
         assertThat(aviso.getTipo()).isEqualTo(TipoNotificacion.MENSAJE_CHAT);
         navegador.perform(get(aviso.getDestino()).with(como(propietario))).andExpect(redirectedUrl(ServicioChat.ruta(hilo)));
         assertThat(pagina(ServicioChat.ruta(hilo), propietario))
-                .contains("&lt;b&gt;agua&lt;/b&gt;", "Reportar", "Ver agenda")
-                .doesNotContain("<b>agua</b>", "Sin leer", inquilino.getDni(), inquilino.getCorreo());
+                .contains("&lt;b&gt;agua&lt;/b&gt;", "Reportar", "Ver agenda", "data-chat-token")
+                .doesNotContain("<b>agua</b>", inquilino.getDni(), inquilino.getCorreo());
+        String fragmento = "/mensajes/" + hilo + "/hilo";
+        assertThat(pagina(fragmento, propietario)).contains("Reportar");
+        navegador.perform(post(fragmento).with(como(propietario))).andExpect(status().isForbidden());
+        navegador.perform(formulario(fragmento, ajeno)).andExpect(status().isNotFound());
+        assertThat(notificaciones.findById(aviso.getIdNotificacion()).orElseThrow().isLeida()).isFalse();
+        navegador.perform(formulario(fragmento, propietario)).andExpect(status().isOk());
         assertThat(notificaciones.findById(aviso.getIdNotificacion()).orElseThrow().isLeida()).isTrue();
         navegador.perform(formulario("/mensajes/enviar", propietario).param("conversacion", hilo.toString())
                 .param("contenido", "Sí, está incluida.")).andExpect(redirectedUrl(ServicioChat.ruta(hilo)));
@@ -244,7 +251,7 @@ class MensajesChatWebTest extends PruebasBackendBase {
     }
 
     private MockHttpServletRequestBuilder formulario(String ruta, Usuario usuario) {
-        return post(ruta).with(como(usuario)).header("Origin", "http://localhost");
+        return post(ruta).with(como(usuario)).with(csrf());
     }
 
     private MockHttpServletRequestBuilder reporte(Usuario usuario, long hilo, Long mensaje) {

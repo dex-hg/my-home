@@ -46,8 +46,8 @@
                th:href="@{/(vista='buscar')}">Explorar viviendas</a>
         </aside>
         <section th:if="${hiloChat != null}" class="superficie chat-conversacion" aria-labelledby="titulo-hilo-chat"
-                 th:attr="data-chat-url=${hiloChat.idConversacion() != null and hiloChat.antes() == null}
-                     ? @{/mensajes/{id}/hilo(id=${hiloChat.idConversacion()})} : null">
+                 th:attr="data-chat-url=${hiloChat.idConversacion() != null} ? @{/mensajes/{id}/hilo(id=${hiloChat.idConversacion()})} : null,
+                          data-chat-antes=${hiloChat.antes()}, data-chat-cabecera=${_csrf.headerName}, data-chat-token=${_csrf.token}">
             <header class="chat-cabecera">
                 <a class="chat-volver enlace-icono" th:href="@{/(vista='mensajes')}">Volver a conversaciones</a>
                 <div>

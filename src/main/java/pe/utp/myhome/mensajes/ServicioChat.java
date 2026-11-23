@@ -82,8 +82,16 @@ public class ServicioChat {
         return hilo;
     }
 
-    @Transactional
     public Hilo consultar(Long id, Long antes) {
+        return consultar(id, antes, false);
+    }
+
+    @Transactional
+    public Hilo registrarLectura(Long id, Long antes) {
+        return consultar(id, antes, true);
+    }
+
+    private Hilo consultar(Long id, Long antes, boolean registrarLectura) {
         Long cuenta = exigirCuentaParticipante().getIdUsuario();
         ConversacionChat conversacion = exigirConversacion(id, cuenta);
         if (antes != null) { Validaciones.identificador(antes); }
@@ -96,7 +104,7 @@ public class ServicioChat {
         List<Mensaje> contenido = visibles.reversed().stream().map(mensaje -> new Mensaje(mensaje.id(),
                 mensaje.contenido(), FECHA.format(mensaje.enviadoEn()), cuenta.equals(mensaje.remitente()),
                 reportados.contains(mensaje.id()))).toList();
-        notificaciones.atenderMensajes(recibidos);
+        if (registrarLectura) { notificaciones.atenderMensajes(recibidos); }
         return prepararHilo(id, buscarInmueble(conversacion.inmueble()), buscarCuenta(conversacion.propietario()),
                 buscarCuenta(conversacion.inquilino()), cuenta.equals(conversacion.propietario()), contenido, antes, anteriores);
     }

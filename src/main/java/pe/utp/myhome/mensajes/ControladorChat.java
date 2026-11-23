@@ -15,6 +15,7 @@ import pe.utp.myhome.compartido.FormulariosWeb;
 
 @Controller
 public class ControladorChat {
+    private static final String RUTA_HILO = "/mensajes/{conversacion}/hilo";
     private final ServicioChat chat;
     private final ServicioReportesChat reportes;
 
@@ -23,10 +24,20 @@ public class ControladorChat {
         this.reportes = reportes;
     }
 
-    @GetMapping("/mensajes/{conversacion}/hilo")
+    @GetMapping(RUTA_HILO)
     public String actualizar(@PathVariable Long conversacion, HttpServletResponse respuesta, Model modelo) {
+        return mostrar(chat.consultar(conversacion, null), respuesta, modelo);
+    }
+
+    @PostMapping(RUTA_HILO)
+    public String registrarLectura(@PathVariable Long conversacion, @RequestParam(required = false) Long antes,
+                                    HttpServletResponse respuesta, Model modelo) {
+        return mostrar(chat.registrarLectura(conversacion, antes), respuesta, modelo);
+    }
+
+    private String mostrar(ServicioChat.Hilo hilo, HttpServletResponse respuesta, Model modelo) {
         respuesta.setHeader("Cache-Control", "no-store");
-        modelo.addAttribute("hiloChat", chat.consultar(conversacion, null));
+        modelo.addAttribute("hiloChat", hilo);
         modelo.addAttribute("motivosReporteChat", reportes.motivos());
         return "fragmentos/chat-hilo :: mensajes";
     }
