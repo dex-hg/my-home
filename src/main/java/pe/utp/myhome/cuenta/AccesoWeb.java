@@ -6,17 +6,25 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.stereotype.Component;
 
 @Component
 class AccesoWeb {
     static final String CONFIRMACION_ADMIN = "verificacionInvitacion";
     private final SecurityContextRepository contexto;
+    private final ChangeSessionIdAuthenticationStrategy renovarSesion = new ChangeSessionIdAuthenticationStrategy();
+    private final CsrfAuthenticationStrategy renovarToken;
 
-    AccesoWeb(SecurityContextRepository contexto) { this.contexto = contexto; }
+    AccesoWeb(SecurityContextRepository contexto, CsrfTokenRepository tokens) {
+        this.contexto = contexto;
+        renovarToken = new CsrfAuthenticationStrategy(tokens);
+    }
 
     void abrir(Authentication identidad, HttpServletRequest solicitud, HttpServletResponse respuesta) {
-        new ChangeSessionIdAuthenticationStrategy().onAuthentication(identidad, solicitud, respuesta);
+        renovarSesion.onAuthentication(identidad, solicitud, respuesta);
+        renovarToken.onAuthentication(identidad, solicitud, respuesta);
         var nuevoContexto = SecurityContextHolder.createEmptyContext();
         nuevoContexto.setAuthentication(identidad);
         SecurityContextHolder.setContext(nuevoContexto);

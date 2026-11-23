@@ -79,7 +79,8 @@ public class ControladorCuenta {
             if (!pagina) { throw excepcion; }
             return devolverRegistro(datos, regreso, redireccion, "El correo o DNI ya se encuentra registrado.");
         }
-        return continuar(autenticar(datos.correo(), datos.contrasena()), regreso, null, solicitud, respuesta, redireccion);
+        return continuar(autenticar(Validaciones.correo(datos.correo()), datos.contrasena()),
+                regreso, null, solicitud, respuesta, redireccion);
     }
 
     @PostMapping("/login")
@@ -89,9 +90,11 @@ public class ControladorCuenta {
                            HttpServletResponse respuesta, RedirectAttributes redireccion) {
         boolean pagina = FormulariosWeb.solicitaPagina(solicitud);
         try {
-            limite.comprobar(solicitud.getRemoteAddr());
+            limite.comprobar("ingreso-ip:" + solicitud.getRemoteAddr());
+            String normalizado = Validaciones.correo(correo);
+            limite.comprobar("ingreso-cuenta:" + normalizado);
             Validaciones.contrasena(contrasena);
-            var identidad = autenticar(correo, contrasena);
+            var identidad = autenticar(normalizado, contrasena);
             return continuar(identidad, regreso, aviso, solicitud, respuesta, redireccion);
         } catch (AuthenticationException excepcion) {
             return devolverAcceso(pagina ? correo : null, regreso, aviso, redireccion, "Credenciales incorrectas.");
@@ -111,15 +114,15 @@ public class ControladorCuenta {
         return Map.of("token", token.getToken(), "parametro", token.getParameterName(), "cabecera", token.getHeaderName());
     }
 
-    @RequestMapping(value = "/logout", method = {RequestMethod.GET, RequestMethod.POST})
+    @PostMapping("/logout")
     public String salir(HttpServletRequest solicitud, HttpServletResponse respuesta, Authentication identidad) {
         new SecurityContextLogoutHandler().logout(solicitud, respuesta, identidad);
         return "redirect:/?vista=inicio";
     }
 
-    private Authentication autenticar(String correo, String contrasena) {
+    private Authentication autenticar(String correoNormalizado, String contrasena) {
         return autenticador.authenticate(
-                UsernamePasswordAuthenticationToken.unauthenticated(Validaciones.correo(correo), contrasena));
+                UsernamePasswordAuthenticationToken.unauthenticated(correoNormalizado, contrasena));
     }
 
     private String continuar(Authentication identidad, String regreso, Long aviso, HttpServletRequest solicitud,

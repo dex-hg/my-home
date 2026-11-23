@@ -8,6 +8,7 @@ import java.util.HashSet;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
 import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.util.WebUtils;
@@ -35,12 +36,16 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
             entry("/admin/invitaciones/revocar", Set.of("idInvitacion", "contrasenaActual")),
             entry("/admin/invitaciones/codigo", Set.of("codigo")),
             entry("/admin/invitaciones/codigo/reenviar", Set.of()),
+            entry("/admin/resenas/eliminar", Set.of("idResena")),
+            entry("/admin/resenas/acreditar", Set.of("idInmueble", "idInquilino", "codigoContrato", "observacion")),
+            entry("/admin/resenas/acreditar-formulario", Set.of("idInmueble", "correoInquilino", "codigoContrato", "observacion")),
             entry("/admin/cuentas/accion", Set.of("cuenta", "operacion", "vencimiento", "motivo", "contrasenaActual")),
             entry("/admin/cuentas/codigo", Set.of("intento", "codigo")),
             entry("/admin/cuentas/codigo/reenviar", Set.of("intento")),
             entry("/login", Set.of("correo", "password", "regreso", "aviso")),
             entry("/login/codigo", Set.of("codigo")),
             entry("/login/codigo/reenviar", Set.of()),
+            entry("/logout", Set.of()),
             entry("/recuperar-contrasena", Set.of("correo")),
             entry("/recuperar-contrasena/enlace", Set.of("token")),
             entry("/recuperar-contrasena/nueva", Set.of("nueva", "confirmacion")),
@@ -63,6 +68,7 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
             entry("/alquileres/fechas", Set.of("idPropuesta", "fechaInicio", "fechaFin")),
             entry(ProteccionCargas.RUTA_CONTRATO, Set.of("idPropuesta")),
             entry("/mensajes/enviar", Set.of("inmueble", "conversacion", "contenido")),
+            entry("/mensajes/{conversacion}/hilo", Set.of("antes")),
             entry("/mensajes/reportar", Set.of("conversacion", "mensaje", "motivo")),
             entry("/admin/reportes-chat/resolver", Set.of("reporte", "decision")),
             entry("/notificaciones/abrir", Set.of("idNotificacion")),
@@ -87,6 +93,7 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
                     "cantidadHijosCita", "tieneMascotas", "cantidadMascotasCita", "regreso")),
             entry("/visitas/disponibilidad/semana", Set.of("idInmueble", "version", "modalidad")),
             entry("/visitas/disponibilidad/excepcion", Set.of("idInmueble", "version", "fecha", "modalidad")),
+            entry("/visitas/cancelar", Set.of("idCita", "origen")),
             entry("/resenas/publicar", Set.of("idInmueble", "tituloInmueble", "nombreAutor", "codigoContratoCerrado",
                     "ptsComunicacion", "ptsVeracidadFotos", "ptsTratoMascotas", "ptsInstalaciones",
                     "ptsSeguridadRuidoSjl", "ptsCumplimiento", "comentario", "regreso")));
@@ -102,12 +109,13 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
 
     @Override
     public boolean preHandle(HttpServletRequest solicitud, HttpServletResponse respuesta, Object manejador) {
-        String ruta = solicitud.getRequestURI().substring(solicitud.getContextPath().length());
+        if (!"POST".equals(solicitud.getMethod())) { return true; }
+        if (solicitud.getQueryString() != null) {
+            throw ExcepcionOperacion.datosInvalidos("Envía los datos en el cuerpo del formulario.");
+        }
+        if (!(solicitud.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE) instanceof String ruta)) { return true; }
         Set<String> permitidos = CAMPOS.get(ruta);
-        if (permitidos != null && "POST".equals(solicitud.getMethod())) {
-            if (ruta.startsWith("/recuperar-contrasena") && solicitud.getQueryString() != null) {
-                throw ExcepcionOperacion.datosInvalidos("Envía los datos de recuperación en el formulario.");
-            }
+        if (permitidos != null) {
             solicitud.getParameterMap().forEach((nombre, valores) -> {
                 boolean franja = switch (ruta) {
                     case "/visitas/disponibilidad/semana" -> FRANJAS_SEMANALES.contains(nombre);

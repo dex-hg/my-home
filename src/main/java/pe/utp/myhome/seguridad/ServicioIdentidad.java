@@ -21,6 +21,7 @@ public class ServicioIdentidad implements UserDetailsService {
     public UserDetails loadUserByUsername(String correo) {
         try {
             return usuarios.buscarPorCorreo(Validaciones.correo(correo))
+                    .filter(usuario -> "ACTIVO".equals(usuario.getEstadoCuenta()))
                     .filter(usuario -> usuario.getRol() != null && Set.of("ADMIN", "PROPIETARIO", "INQUILINO", "REPRESENTANTE").contains(usuario.getRol()))
                     .filter(usuario -> usuario.getContrasenaHash() != null
                             && usuario.getContrasenaHash().matches("\\$2[aby]\\$(0[4-9]|1[0-6])\\$[./A-Za-z0-9]{53}"))

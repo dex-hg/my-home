@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import pe.utp.myhome.seguridad.UsuarioAutenticado;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -25,7 +26,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
     @Test
     void registroWebConClaveCortaMuestraElErrorYConservaLosOtrosCampos() throws Exception {
         String clave = CLAVE.substring(0, 7);
-        var resultado = navegador.perform(post("/registro").header("Origin", "http://localhost")
+        var resultado = navegador.perform(post("/registro").with(csrf())
                 .accept(MediaType.TEXT_HTML)
                 .param("correo", "corregir@example.invalid").param("password", clave)
                 .param("dni", "81111111").param("rol", "INQUILINO"))
@@ -42,18 +43,38 @@ class CuentasSegurasTest extends PruebasBackendBase {
     void loginRetomaUnaVisitaLocalEIgnoraUnDestinoExterno() throws Exception {
         var usuario = cuenta("Cuenta con reserva", "INQUILINO");
         String destino = "/?vista=buscar&zona=Bay%C3%B3var&inmueble=123&accion=visita";
-        navegador.perform(post("/login").header("Origin", "http://localhost")
+        navegador.perform(post("/login").with(csrf())
                 .param("correo", usuario.getCorreo()).param("password", CLAVE).param("regreso", destino))
                 .andExpect(redirectedUrl(destino));
-        navegador.perform(post("/login").header("Origin", "http://localhost")
+        navegador.perform(post("/login").with(csrf())
                 .param("correo", usuario.getCorreo()).param("password", CLAVE)
                 .param("regreso", "//externo.example.invalid/?vista=buscar"))
                 .andExpect(redirectedUrl("/?vista=panel"));
     }
 
     @Test
+    void limiteDeIngresoAgrupaElMismoCorreoAunqueCambieLaDireccion() throws Exception {
+        var cuenta = cuenta("Cuenta protegida", "INQUILINO");
+        String correo = cuenta.getCorreo();
+        for (int intento = 1; intento <= 10; intento++) {
+            String direccion = "198.51.100." + intento;
+            navegador.perform(post("/login").with(csrf()).with(solicitud -> {
+                solicitud.setRemoteAddr(direccion);
+                return solicitud;
+            }).param("correo", correo.toUpperCase(java.util.Locale.ROOT))
+                    .param("password", "clave incorrecta de prueba"))
+                    .andExpect(redirectedUrlPattern("/?vista=login&err=*"));
+        }
+        navegador.perform(post("/login").with(csrf()).with(solicitud -> {
+            solicitud.setRemoteAddr("198.51.100.11");
+            return solicitud;
+        }).param("correo", correo).param("password", CLAVE))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
     void registroPublicoRechazaAdministrador() throws Exception {
-        navegador.perform(post("/registro").header("Origin", "http://localhost")
+        navegador.perform(post("/registro").with(csrf())
                 .param("correo", "administrador@example.invalid")
                 .param("password", CLAVE).param("dni", "81111111").param("rol", "ADMIN"))
                 .andExpect(status().isBadRequest());
@@ -63,7 +84,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
     @Test
     void registroNoAceptaIdentificadorNiEstadoInterno() throws Exception {
         var victima = cuenta("Cuenta preservada", "INQUILINO");
-        navegador.perform(post("/registro").header("Origin", "http://localhost")
+        navegador.perform(post("/registro").with(csrf())
                 .param("idUsuario", victima.getIdUsuario().toString()).param("estadoCuenta", "ACTIVO")
                 .param("correo", "otra@example.invalid")
                 .param("password", CLAVE).param("dni", "82222222").param("rol", "PROPIETARIO"))
@@ -74,7 +95,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
 
     @Test
     void registroSinContrasenaNoCreaCuenta() throws Exception {
-        navegador.perform(post("/registro").header("Origin", "http://localhost")
+        navegador.perform(post("/registro").with(csrf())
                 .param("correo", "sinclave@example.invalid")
                 .param("dni", "83333333").param("rol", "INQUILINO"))
                 .andExpect(status().isBadRequest());
@@ -84,7 +105,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
     @Test
     void registroConservaFormularioYGuardaSoloHash() throws Exception {
         simularDniEncontrado("04444444");
-        navegador.perform(post("/registro").header("Origin", "http://localhost")
+        navegador.perform(post("/registro").with(csrf())
                 .param("correo", " CUENTA@EXAMPLE.INVALID ")
                 .param("password", CLAVE).param("dni", "04444444").param("rol", "INQUILINO"))
                 .andExpect(status().is3xxRedirection());
@@ -199,7 +220,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
             navegador.perform(datosRegistroConDni(usuario.getDni())).andExpect(status().isConflict());
         }
         navegador.perform(datosRegistroConDni("81111111")).andExpect(status().isTooManyRequests());
-        navegador.perform(post("/login").header("Origin", "http://localhost")
+        navegador.perform(post("/login").with(csrf())
                 .param("correo", usuario.getCorreo()).param("password", CLAVE)
                 .with(desdeDireccionPrueba()))
                 .andExpect(redirectedUrl("/?vista=panel"));
@@ -207,7 +228,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
     }
 
     private MockHttpServletRequestBuilder datosRegistroConDni(String dni) {
-        return post("/registro").header("Origin", "http://localhost")
+        return post("/registro").with(csrf())
                 .param("correo", "dni@example.invalid")
                 .param("password", CLAVE).param("dni", dni).param("rol", "INQUILINO")
                 .with(desdeDireccionPrueba());
@@ -226,7 +247,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
         MockHttpSession anterior = new MockHttpSession();
         anterior.setAttribute("idsCitasSesion", java.util.List.of(999L));
         String identificadorAnterior = anterior.getId();
-        var resultado = navegador.perform(post("/login").session(anterior).header("Origin", "http://localhost")
+        var resultado = navegador.perform(post("/login").session(anterior).with(csrf())
                 .with(solicitud -> {
                     solicitud.setRequestedSessionId(identificadorAnterior);
                     solicitud.setRequestedSessionIdValid(true);
@@ -246,7 +267,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
         var usuario = cuenta("Cuenta inactiva", "INQUILINO");
         usuario.setEstadoCuenta("INACTIVO");
         usuarios.saveAndFlush(usuario);
-        var resultado = navegador.perform(post("/login").header("Origin", "http://localhost")
+        var resultado = navegador.perform(post("/login").with(csrf())
                 .param("correo", usuario.getCorreo()).param("password", CLAVE))
                 .andExpect(redirectedUrlPattern("/?vista=login&err=*")).andReturn();
         assertThat(resultado.getRequest().getSession(false)).isNull();
@@ -258,7 +279,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
         consultas.update("UPDATE roles SET id_rol = 123 WHERE nombre_rol='PROPIETARIO'");
         try {
             simularDniEncontrado("85555555");
-            navegador.perform(post("/registro").header("Origin", "http://localhost")
+            navegador.perform(post("/registro").with(csrf())
                     .param("correo", "rol@example.invalid")
                     .param("password", CLAVE).param("dni", "85555555").param("rol", "PROPIETARIO"))
                     .andExpect(status().is3xxRedirection());
@@ -272,7 +293,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
     @Test
     void mismoCorreoNormalizadoNoSeRegistraDosVeces() throws Exception {
         var usuario = cuenta("Primera cuenta", "INQUILINO");
-        navegador.perform(post("/registro").header("Origin", "http://localhost")
+        navegador.perform(post("/registro").with(csrf())
                 .param("correo", usuario.getCorreo().toUpperCase(java.util.Locale.ROOT))
                 .param("password", UUID.randomUUID().toString()).param("dni", "86666666").param("rol", "INQUILINO"))
                 .andExpect(status().isConflict());
