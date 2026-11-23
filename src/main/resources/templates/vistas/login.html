@@ -1,14 +1,5 @@
 <div th:fragment="contenido" th:if="${vistaActiva == 'login'}" class="marco pagina">
     <div class="acceso superficie">
-        <aside class="acceso-contexto" aria-label="Acerca de tu cuenta">
-            <p class="etiqueta">MY HOME · SJL</p>
-            <h2 class="titulo-editorial" th:text="${regreso != null ? 'Continúa donde lo dejaste' : 'Tus alquileres y visitas, en un solo lugar'}"></h2>
-            <p th:text="${regreso != null ? 'Al ingresar volverás al anuncio que estabas consultando.' : 'Consulta tus visitas o administra las viviendas que publicaste.'}"></p>
-            <a th:href="${regreso != null ? regreso : '/?vista=buscar'}" class="enlace-icono">
-                <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#izquierda"></use></svg>
-                <span th:text="${regreso != null ? 'Volver al anuncio' : 'Explorar alquileres'}"></span>
-            </a>
-        </aside>
         <div class="acceso-formulario">
             <h1 class="titulo-editorial">Inicia sesión</h1>
             <p class="text-body-secondary" th:text="${avisoIngreso != null ? 'Inicia sesión para ver el detalle de tu aviso.' : 'Ingresa con el correo de tu cuenta My Home.'}"></p>
@@ -29,5 +20,14 @@
             </form>
             <p class="acceso-pie">¿Aún no tienes cuenta? <a th:href="@{/(vista='registro',regreso=${regreso})}">Crea una cuenta</a></p>
         </div>
+        <aside class="acceso-contexto" aria-label="Acerca de tu cuenta">
+            <p class="etiqueta">MY HOME · SJL</p>
+            <h2 class="titulo-editorial" th:text="${regreso != null ? 'Continúa donde lo dejaste' : 'Tus alquileres y visitas, en un solo lugar'}"></h2>
+            <p th:text="${regreso != null ? 'Al ingresar volverás a la página desde la que llegaste.' : 'Consulta tus visitas o administra las viviendas que publicaste.'}"></p>
+            <a th:href="${regreso != null ? regreso : '/?vista=buscar'}" class="enlace-icono">
+                <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#izquierda"></use></svg>
+                <span th:text="${regreso != null ? 'Volver a la página anterior' : 'Explorar alquileres'}"></span>
+            </a>
+        </aside>
     </div>
 </div>

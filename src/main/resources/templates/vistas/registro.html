@@ -1,12 +1,5 @@
 <div th:fragment="contenido" th:if="${vistaActiva == 'registro'}" class="marco pagina">
     <div class="acceso superficie">
-        <aside class="acceso-contexto" aria-label="Tipos de cuenta">
-            <p class="etiqueta">MY HOME · SJL</p>
-            <h2 class="titulo-editorial" th:text="${regreso != null ? 'Tu búsqueda sigue aquí' : 'Elige cómo quieres usar My Home'}"></h2>
-            <p th:if="${regreso != null}">Cuando termines, volverás al anuncio que estabas consultando.</p>
-            <p><strong>Inquilino:</strong> busca y agenda visitas.</p>
-            <p><strong>Propietario:</strong> publica inmuebles y administra tus visitas.</p>
-        </aside>
         <div class="acceso-formulario">
             <h1 class="titulo-editorial">Crea tu cuenta</h1>
             <p class="text-body-secondary">Verificaremos tu DNI con APIs Perú y guardaremos el nombre que devuelva el servicio.</p>
@@ -49,5 +42,12 @@
             </form>
             <p class="acceso-pie">¿Ya tienes cuenta? <a th:href="@{/(vista='login',regreso=${regreso})}">Inicia sesión</a></p>
         </div>
+        <aside class="acceso-contexto" aria-label="Tipos de cuenta">
+            <p class="etiqueta">MY HOME · SJL</p>
+            <h2 class="titulo-editorial" th:text="${regreso != null ? 'Continúa donde lo dejaste' : 'Elige cómo quieres usar My Home'}"></h2>
+            <p th:if="${regreso != null}">Cuando termines, volverás a la página desde la que llegaste.</p>
+            <p><strong>Inquilino:</strong> busca y agenda visitas.</p>
+            <p><strong>Propietario:</strong> publica inmuebles y administra tus visitas.</p>
+        </aside>
     </div>
 </div>
