@@ -48,8 +48,8 @@ class NotificacionesWebTest extends PruebasBackendBase {
         navegador.perform(get("/").param("vista", "notificaciones")).andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/?vista=login"));
         assertThat(pagina(inquilino, false, 1)).contains("Nueva propuesta de alquiler", "Propietario de notificación privada",
-                "Notificaciones: 1 sin leer", "Marcar como leída", "noindex, nofollow");
-        assertThat(pagina(ajeno, false, 1)).contains("Tu bandeja está vacía", "Notificaciones: 0 sin leer")
+                "aria-label=\"Avisos: 1 sin leer\"", "Marcar como leída", "noindex, nofollow");
+        assertThat(pagina(ajeno, false, 1)).contains("Tu bandeja está vacía", "aria-label=\"Avisos: 0 sin leer\"")
                 .doesNotContain("Propietario de notificación privada", "Nueva propuesta de alquiler", "idNotificacion");
         assertThat(notificaciones.findById(identificador).orElseThrow().isLeida()).isFalse();
     }
@@ -60,7 +60,7 @@ class NotificacionesWebTest extends PruebasBackendBase {
                         .param("idNotificacion", identificador.toString()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/?vista=miscitas#propuesta-" + propuesta.getIdPropuesta()));
-        assertThat(pagina(inquilino, false, 1)).contains("Notificaciones: 0 sin leer", ">Leída</span>")
+        assertThat(pagina(inquilino, false, 1)).contains("aria-label=\"Avisos: 0 sin leer\"", ">Leída</span>")
                 .doesNotContain("Marcar como leída", "Marcar todas como leídas");
         assertThat(propuestas.findById(propuesta.getIdPropuesta()).orElseThrow().isPendiente()).isTrue();
     }

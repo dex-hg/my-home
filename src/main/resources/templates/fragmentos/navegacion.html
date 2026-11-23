@@ -1,6 +1,8 @@
 <header th:fragment="cabecera" class="cabecera sticky-top"
         th:classappend="${usuarioActual != null and usuarioActual.rol == 'ADMIN' ? 'cabecera-administrativa' : ''}"
-        th:with="rol=${usuarioActual != null ? usuarioActual.rol : ''}, explorando=${vistaActiva == 'buscar' or vistaActiva == 'ficha'}">
+        th:with="rol=${usuarioActual != null ? usuarioActual.rol : ''}, usaPanel=${rol == 'INQUILINO' or rol == 'PROPIETARIO'},
+                 explorando=${vistaActiva == 'buscar' or vistaActiva == 'ficha'},
+                 enGuardados=${vistaActiva == 'favoritos' or vistaActiva == 'busquedas' or vistaActiva == 'comparar'}">
     <nav class="marco navbar navbar-expand-xl" aria-label="Navegación principal">
         <a href="/" class="marca" aria-label="My Home, inicio" th:attr="aria-current=${vistaActiva == 'inicio' ? 'page' : null}">
             <img src="/images/marca.svg" alt="" width="38" height="38">
@@ -13,7 +15,7 @@
         </button>
         <div id="menuPrincipal" class="collapse navbar-collapse menu-principal">
             <ul class="navbar-nav enlaces-principales" th:if="${rol != 'ADMIN'}">
-                <li class="nav-item" th:if="${rol == 'INQUILINO' or rol == 'PROPIETARIO'}">
+                <li class="nav-item" th:if="${usaPanel}">
                     <a class="nav-link" href="/?vista=panel" th:classappend="${vistaActiva == 'panel' ? 'active' : ''}"
                        th:attr="aria-current=${vistaActiva == 'panel' ? 'page' : null}">Mi panel</a>
                 </li>
@@ -37,13 +39,17 @@
                         Agenda <span class="cuenta-nav" th:if="${cantidadCitasAgenda > 0}" th:text="${cantidadCitasAgenda}"></span>
                     </a>
                 </li>
-                <li class="nav-item" th:if="${rol == 'INQUILINO' or rol == 'PROPIETARIO'}">
+                <li class="nav-item" th:if="${usaPanel}">
+                    <a class="nav-link" th:href="@{/(vista='favoritos')}" th:classappend="${enGuardados ? 'active' : ''}"
+                       th:attr="aria-current=${enGuardados ? (vistaActiva == 'favoritos' ? 'page' : 'location') : null}">Guardados</a>
+                </li>
+                <li class="nav-item" th:if="${usaPanel}">
                     <a class="nav-link" th:href="@{/(vista='mensajes')}" th:classappend="${vistaActiva == 'mensajes' ? 'active' : ''}"
                        th:attr="aria-current=${vistaActiva == 'mensajes' ? 'page' : null}">Mensajes</a>
                 </li>
                 <li class="nav-item" th:if="${usuarioActual != null}">
                     <a class="nav-link" href="/?vista=notificaciones" th:classappend="${vistaActiva == 'notificaciones' ? 'active' : ''}"
-                       th:attr="aria-current=${vistaActiva == 'notificaciones' ? 'page' : null},aria-label=|Notificaciones: ${cantidadNotificacionesSinLeer} sin leer|">
+                       th:attr="aria-current=${vistaActiva == 'notificaciones' ? 'page' : null},aria-label=|Avisos: ${cantidadNotificacionesSinLeer} sin leer|">
                         Avisos <span class="cuenta-nav" aria-hidden="true" th:if="${cantidadNotificacionesSinLeer > 0}" th:text="${cantidadNotificacionesSinLeer}"></span>
                     </a>
                 </li>
@@ -82,7 +88,7 @@
                         Mis visitas como inquilino <span class="cuenta-nav" th:if="${cantidadCitasPropias > 0}" th:text="${cantidadCitasPropias}"></span>
                     </a>
                     <a th:if="${rol == 'ADMIN'}" class="dropdown-item" href="/?vista=notificaciones">Mis avisos</a>
-                    <a th:if="${rol != 'INQUILINO' and rol != 'PROPIETARIO'}" class="dropdown-item" href="/?vista=favoritos">Favoritos</a>
+                    <a th:unless="${usaPanel}" class="dropdown-item" href="/?vista=favoritos">Favoritos</a>
                     <form method="post" th:action="@{/logout}">
                         <button type="submit" class="dropdown-item">Cerrar sesión</button>
                     </form>
@@ -91,6 +97,12 @@
         </div>
     </nav>
 </header>
+<nav th:fragment="guardados" class="navegacion-guardados" aria-label="Guardados">
+    <a class="btn btn-outline-secondary" th:href="@{/(vista='favoritos')}"
+       th:attr="aria-current=${vistaActiva == 'favoritos' ? 'page' : null}">Favoritos</a>
+    <a class="btn btn-outline-secondary" th:href="@{/(vista='busquedas')}"
+       th:attr="aria-current=${vistaActiva == 'busquedas' ? 'page' : null}">Búsquedas guardadas</a>
+</nav>
 <footer th:fragment="pie" class="pie-sitio" th:with="administrando=${usuarioActual != null and usuarioActual.rol == 'ADMIN'}">
     <div class="marco pie-interior">
         <div>
