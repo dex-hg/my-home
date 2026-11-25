@@ -1,6 +1,6 @@
 # Variables de entorno de My Home
 
-Para arrancar My Home necesitas JDK 21 y acceso a PostgreSQL 18. Para crear usuarios también necesitas un token de APIs Perú. Gmail habilita el envío de correo y Gemini puede asistir a la Mesa de Validación.
+Para arrancar My Home necesitas JDK 21 y acceso a PostgreSQL 18. Para crear usuarios también necesitas un token de APIs Perú. Mailjet habilita el envío de correo y Gemini puede asistir a la Mesa de Validación.
 
 ## Preparar la carpeta `config/`
 
@@ -81,24 +81,29 @@ Cuando Spring confirme el arranque, abre My Home en el puerto configurado. Reini
 
 Puedes arrancar My Home con las credenciales de correo vacías. Para activar el envío, configura las variables del entorno donde arranca el backend o las propiedades equivalentes en tu archivo privado `config/application-local.properties`.
 
-### Enviar por Gmail desde tu equipo
+### Enviar por Mailjet
 
-Usa la dirección completa de Gmail y su contraseña de aplicación de 16 caracteres sin espacios. My Home se conecta a `smtp.gmail.com:587` con STARTTLS obligatorio y usa la cuenta autenticada como remitente con el nombre «My Home». [Configuración SMTP de Gmail](https://support.google.com/mail/answer/7104828?hl=es) · [Contraseñas de aplicación de Google](https://support.google.com/accounts/answer/185833?hl=es)
+My Home envía por la API de Mailjet v3.1 sobre HTTPS. El remitente predeterminado es `My Home <myhomeavisos@gmail.com>`. En Mailjet, agrega la dirección en **Senders & Domains** y confirma el enlace que llega al buzón hasta que figure **Active** para la API Key que usarás. Mailjet advierte que los mensajes enviados desde cuentas de Gmail pueden llegar a spam o ser rechazados. Prueba el primer envío en un buzón que controles. [Verificar el remitente](https://documentation.mailjet.com/hc/en-us/articles/360042759253-How-to-add-a-sender-address) · [Entrega con direcciones de Gmail](https://documentation.mailjet.com/hc/en-us/articles/19308800104091-Why-you-should-avoid-free-webmail-as-a-sender-address)
 
-En PowerShell, escribe lo siguiente en la misma terminal desde la que iniciarás My Home. El aviso de contraseña oculta lo que escribes.
+
+Para probar el envío desde tu equipo, usa PowerShell en la misma terminal desde la que iniciarás My Home. Los avisos ocultan las claves mientras las introduces.
 
 ```powershell
-$env:MYHOME_CORREO_SMTP_USUARIO = 'myhomeavisos@gmail.com'
-$env:MYHOME_CORREO_SMTP_CONTRASENA = [System.Net.NetworkCredential]::new(
-    '', (Read-Host 'Contraseña de aplicación de Gmail sin espacios' -AsSecureString)
+$env:MYHOME_MAILJET_API_KEY = [System.Net.NetworkCredential]::new(
+    '', (Read-Host 'API Key de Mailjet' -AsSecureString)
+).Password
+$env:MYHOME_MAILJET_SECRET_KEY = [System.Net.NetworkCredential]::new(
+    '', (Read-Host 'Secret Key de Mailjet' -AsSecureString)
 ).Password
 $env:MYHOME_CORREO_URL_PUBLICA = 'http://127.0.0.1:8080'
 .\mvnw.cmd -Pdesarrollo spring-boot:run
 ```
 
-Deja vacía `MYHOME_CORREO_CAPTURA_URL` y su propiedad equivalente si figura en tu archivo privado. Si migras desde Resend, elimina `MYHOME_RESEND_API_KEY` y `MYHOME_RESEND_REMITENTE` o sus propiedades anteriores. Conserva `MYHOME_CORREO_CLAVE_CODIGOS` si ya la usas para confirmar buzones y verificar el acceso en dos pasos.
+Deja vacía `MYHOME_CORREO_CAPTURA_URL` y su propiedad equivalente si figura en tu archivo privado. Al completar la migración puedes retirar las variables del transporte anterior, `MYHOME_CORREO_SMTP_USUARIO` y `MYHOME_CORREO_SMTP_CONTRASENA`. Conserva `MYHOME_CORREO_CLAVE_CODIGOS` si ya la usas para confirmar buzones y verificar el acceso en dos pasos.
 
 La aplicación usa `myhome.correo.url-publica` para construir los enlaces. Si ya tiene un valor fijo en tu archivo privado, actualízalo ahí cuando cambie el origen. Para que otras personas puedan abrir los enlaces, usa el origen HTTPS del despliegue.
+
+Los avisos pendientes conservan su contenido y se emiten desde el remitente configurado en Mailjet. Cada reintento conserva el `CustomID` para localizar el envío. Si la API acepta el mensaje y se pierde la respuesta, un reintento puede generar un duplicado. [Identificadores de envío en Mailjet](https://dev.mailjet.com/docs/email-api/send-api-v31/tag-email-messages)
 
 ### Capturar correos durante las pruebas
 
@@ -113,17 +118,16 @@ myhome.correo.soporte=soporte@example.invalid
 
 Con la captura activa, My Home usa `My Home <captura@example.invalid>` para los mensajes nuevos y los entrega al receptor local. Usa destinatarios ficticios para revisar `html` y `text`.
 
-Los avisos pendientes conservan el contenido preparado. Al salir por Gmail, se emiten desde la cuenta SMTP configurada. Cada reintento SMTP conserva el mismo `Message-ID`. Si se pierde la confirmación después de que Gmail aceptó el mensaje, el reintento puede generar un duplicado.
-
 ### Variables de correo
 
 | Variable | Propiedad | Valor que debes usar |
 | --- | --- | --- |
-| `MYHOME_CORREO_SMTP_USUARIO` | `spring.mail.username` | Dirección completa de la cuenta que envía, `myhomeavisos@gmail.com`. |
-| `MYHOME_CORREO_SMTP_CONTRASENA` | `spring.mail.password` | Contraseña de aplicación de Gmail sin espacios. |
+| `MYHOME_MAILJET_API_KEY` | `myhome.mailjet.api-key` | API Key pública de Mailjet. |
+| `MYHOME_MAILJET_SECRET_KEY` | `myhome.mailjet.secret-key` | Secret Key asociada a la API Key. Guárdala como secreto del backend. |
+| `MYHOME_MAILJET_REMITENTE` | `myhome.mailjet.remitente` | Remitente activo en Mailjet. Predeterminado `myhomeavisos@gmail.com`. |
 | `MYHOME_CORREO_URL_PUBLICA` | `myhome.correo.url-publica` | Origen de My Home para los enlaces. Usa HTTPS o HTTP en `127.0.0.1` o `localhost`. Escribe solo esquema, host y puerto si corresponde. |
 | `MYHOME_CORREO_CLAVE_CODIGOS` | `myhome.correo.clave-codigos` | Secreto propio de al menos 32 bytes aleatorios en Base64. Se requiere para confirmar el correo y verificar el acceso en dos pasos. Para enviar solo avisos, déjalo vacío. |
-| `MYHOME_CORREO_CAPTURA_URL` | `myhome.correo.captura-url` | Origen HTTP del receptor de pruebas en `127.0.0.1`. My Home añade la ruta `/emails`. Déjalo vacío para Gmail. |
+| `MYHOME_CORREO_CAPTURA_URL` | `myhome.correo.captura-url` | Origen HTTP del receptor de pruebas en `127.0.0.1`. My Home añade la ruta `/emails`. Déjalo vacío para Mailjet. |
 | `MYHOME_CORREO_SOPORTE` | `myhome.correo.soporte` | Dirección de soporte del equipo. Se muestra al solicitar recuperación y se usa en los avisos de veto y de contraseña cambiada. |
 | `MYHOME_CORREO_INTERVALOAVISOS` | `myhome.correo.intervalo-avisos` | Frecuencia del procesamiento de avisos. Predeterminado `PT15S` (15 segundos). |
 | `MYHOME_BUSQUEDAS_INTERVALO` | `myhome.busquedas.intervalo` | Frecuencia de revisión de coincidencias para grupos de hasta 50 cuentas con alertas activas. Predeterminado `PT1M` (un minuto). |
@@ -132,7 +136,7 @@ Los avisos pendientes conservan el contenido preparado. Al salir por Gmail, se e
 
 Usa `MYHOME_CORREO_URL_PUBLICA` con el origen HTTPS del despliegue. El perfil `supabase` activa la cookie segura. Configura el contacto de soporte y verifica el remitente, ambos formatos y los enlaces con un buzón controlado por el equipo.
 
-El enlace lleva el código en un fragmento de la URL. El navegador lo envía en el cuerpo de un formulario para obtener una sesión limitada. Si mantienes registros de acceso en un proxy, guarda el método, la ruta y el estado. Excluye las cadenas de consulta, las cookies y los cuerpos de solicitudes y respuestas del recorrido `/recuperar-contrasena`. Mantén `spring.mvc.log-request-details=false` y evita activar trazas de cuerpos en el transporte de correo o en el proxy.
+El enlace lleva el código en un fragmento de la URL. My Home desactiva el seguimiento de clics y aperturas en cada envío. El navegador envía el código en el cuerpo de un formulario para obtener una sesión limitada. Si mantienes registros de acceso en un proxy, guarda el método, la ruta y el estado. Excluye las cadenas de consulta, las cookies y los cuerpos de solicitudes y respuestas del recorrido `/recuperar-contrasena`. Mantén `spring.mvc.log-request-details=false` y evita activar trazas de cuerpos en el transporte de correo o en el proxy.
 
 Si hay un proxy, asegúrate de que Tomcat reciba la IP del cliente desde ese salto de confianza. Restringe el acceso directo a la aplicación y haz que el proxy reemplace las cabeceras de IP que envía el cliente. Por defecto, los límites usan la dirección remota que entrega Tomcat. Si esta corresponde a un proxy sin configurar, todos sus usuarios comparten ese límite. [Configurar Tomcat detrás de un proxy](https://docs.spring.io/spring-boot/4.1/how-to/webserver.html#howto.webserver.use-behind-a-proxy-server)
 
@@ -158,10 +162,11 @@ try {
 | Lo que indica el error | Qué revisar |
 | --- | --- |
 | `MYHOME_CORREO_URL_PUBLICA` | Copia el origen con el que abres My Home. Por ejemplo, `http://127.0.0.1:8080`. Quita rutas, parámetros y comillas. |
-| `MYHOME_CORREO_CAPTURA_URL` | Déjala vacía para Gmail. Para captura, usa `http://127.0.0.1` con el puerto del receptor. |
+| `MYHOME_CORREO_CAPTURA_URL` | Déjala vacía para Mailjet. Para captura, usa `http://127.0.0.1` con el puerto del receptor. |
 | `MYHOME_CORREO_CLAVE_CODIGOS` | Genera el secreto con el comando anterior y pega el Base64 completo, sin comillas. |
-| Gmail rechazó la autenticación SMTP | Comprueba la dirección completa y que la contraseña de aplicación siga activa y esté escrita sin espacios. [Ayuda de Google](https://support.google.com/accounts/answer/185833?hl=es) |
-| La aplicación arranca y el correo no llega | Confirma que el entorno pueda conectarse a `smtp.gmail.com:587` y revisa los límites de envío de tu cuenta. [Límites de Gmail](https://support.google.com/mail/answer/22839?hl=es) |
+| Mailjet rechazó la autenticación | Comprueba que las dos claves correspondan a la misma cuenta o subcuenta. [Autenticación de la API](https://dev.mailjet.com/docs/email-api/email-api-overview/authentication) |
+| Mailjet no autorizó el envío | Comprueba que el remitente figure **Active** para la API Key que configuraste. [Verificar el remitente](https://documentation.mailjet.com/hc/en-us/articles/360042759253-How-to-add-a-sender-address) |
+| Mailjet aceptó el envío y el mensaje no llega | Revisa el estado de entrega en Mailjet y la carpeta de correo no deseado del destinatario. [Problemas de entrega](https://documentation.mailjet.com/hc/en-us/articles/19308800104091-Why-you-should-avoid-free-webmail-as-a-sender-address) |
 
 ## Gemini para la revisión de anuncios
 

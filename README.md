@@ -67,7 +67,7 @@ Desde el inicio de sesión, abre **¿Olvidaste tu contraseña?** para recuperar 
 
 En **Mi cuenta → Avisos por correo**, elige visitas, anuncios o alquileres. Estos avisos incluyen un enlace privado al detalle. Las acciones de administración de cuentas piden un código adicional cuando el administrador principal tiene activados los dos pasos.
 
-My Home prepara los correos en HTML y texto plano. Puedes probar ambos formatos con un receptor local o enviar desde una cuenta de Gmail por SMTP. Para que otras personas abran los enlaces, usa el origen HTTPS de tu despliegue. [Configurar el correo](config/README.md#configurar-el-correo)
+My Home prepara los correos en HTML y texto plano. El envío utiliza la API HTTPS de Mailjet y ambos formatos se pueden probar con un receptor local. Para que otras personas abran los enlaces, usa el origen HTTPS de tu despliegue. [Configurar el correo](config/README.md#configurar-el-correo)
 
 ## Crear el administrador o restablecer una cuenta
 
