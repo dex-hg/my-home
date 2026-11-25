@@ -1,0 +1,22 @@
+# Solo se incluyen las fuentes y las migraciones necesarias para compilar.
+**
+!pom.xml
+!src/
+src/**
+!src/main/
+!src/main/**
+!db/
+db/**
+!db/migration/
+!db/migration/**
+
+# Mantener fuera cualquier configuración privada copiada bajo esas rutas.
+**/.env
+**/.env.*
+**/application-local.*
+**/supabase-ca.crt
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
