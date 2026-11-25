@@ -120,6 +120,61 @@ Para una cuenta existente, usa `MYHOME_CUENTA_ACCION=restablecer`, su correo y u
 
 Las claves nuevas necesitan al menos ocho caracteres y hasta 72 bytes UTF-8. Se utiliza bcrypt con coste 12 y sal aleatoria. Las cuentas públicas solo pueden registrarse como inquilino o propietario. El rol REPRESENTANTE conserva sus datos existentes, pero su recorrido específico sigue pendiente de definición.
 
+### Crear el administrador principal en Supabase desde Windows
+
+En Supabase, My Home guarda sus cuentas en `myhome.usuarios` y verifica las contraseñas con Spring Security. Una vez aplicado Flyway, ejecuta el perfil `supabase,mantenimiento` en tu equipo para que My Home valide el DNI con APIs Perú, genere el hash bcrypt e inserte la cuenta en Supabase. Guarda la contraseña web en tu gestor local.
+
+El archivo `.github/workflows/mantenimiento-supabase.yml` ofrece las operaciones manuales `migrar-supabase`, `crear-admin` y `designar-principal`. Puedes reservar el workflow para las migraciones e introducir la contraseña, el correo y el DNI administrativos en la terminal de tu equipo. [Ejecución manual en GitHub Actions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+
+Para consultar el ID entre las dos operaciones, ejecuta este bloque en el **SQL Editor** del proyecto de Supabase. Busca la fila con el correo que acabas de indicar. Si la cuenta ya existe con rol `ADMIN`, usa su ID para ejecutar solo `designar-principal` con la misma conexión.
+
+```sql
+BEGIN;
+SET LOCAL ROLE myhome_migraciones;
+SELECT id_usuario, correo, administrador_principal
+FROM myhome.usuarios
+WHERE rol = 'ADMIN';
+COMMIT;
+```
+
+Ejecuta el siguiente bloque en una terminal PowerShell nueva, en la raíz del proyecto. Usa el host y la referencia que aparecen en **Connect → Session pooler**, el certificado CA descargado de Supabase y la contraseña del rol PostgreSQL `myhome_aplicacion`. La conexión valida el servidor con TLS. [Conectar a PostgreSQL en Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres)
+
+```powershell
+$argumentosMantenimiento = '-Dspring-boot.run.arguments=--spring.profiles.active=supabase,mantenimiento --spring.main.web-application-type=none'
+try {
+    $env:MYHOME_DB_HOST = Read-Host 'Host del Session pooler'
+    $env:MYHOME_DB_PROYECTO = Read-Host 'Referencia del proyecto'
+    $env:MYHOME_DB_PUERTO = '5432'
+    $env:MYHOME_DB_CERTIFICADO = Read-Host 'Ruta local del certificado CA de Supabase'
+    $claveBase = Read-Host 'Contraseña del rol myhome_aplicacion' -AsSecureString
+    $tokenDni = Read-Host 'Token de APIs Perú' -AsSecureString
+    $env:MYHOME_DB_CLAVE = [System.Net.NetworkCredential]::new('', $claveBase).Password
+    $env:MYHOME_APISPERU_TOKEN = [System.Net.NetworkCredential]::new('', $tokenDni).Password
+
+    $env:MYHOME_CUENTA_ACCION = 'crear-admin'
+    $env:MYHOME_CUENTA_CORREO = Read-Host 'Correo real del administrador'
+    $env:MYHOME_CUENTA_DNI = Read-Host 'DNI de ocho dígitos'
+    $claveCuenta = Read-Host 'Contraseña web guardada en tu gestor' -AsSecureString
+    $env:MYHOME_CUENTA_CLAVE = [System.Net.NetworkCredential]::new('', $claveCuenta).Password
+    .\mvnw.cmd spring-boot:run $argumentosMantenimiento
+    if ($LASTEXITCODE -ne 0) { throw 'Revisa la salida del alta antes de continuar.' }
+    Remove-Item Env:MYHOME_CUENTA_CLAVE, Env:MYHOME_CUENTA_DNI, Env:MYHOME_CUENTA_CORREO, Env:MYHOME_APISPERU_TOKEN
+
+    $env:MYHOME_CUENTA_ACCION = 'designar-principal'
+    $env:MYHOME_CUENTA_ID = Read-Host 'Consulta el id_usuario en el SQL Editor e introdúcelo aquí'
+    .\mvnw.cmd spring-boot:run $argumentosMantenimiento
+    if ($LASTEXITCODE -ne 0) { throw 'Revisa la salida de la designación.' }
+} finally {
+    Remove-Item Env:MYHOME_DB_HOST, Env:MYHOME_DB_PROYECTO, Env:MYHOME_DB_PUERTO,
+                Env:MYHOME_DB_CERTIFICADO, Env:MYHOME_DB_CLAVE, Env:MYHOME_APISPERU_TOKEN,
+                Env:MYHOME_CUENTA_ACCION, Env:MYHOME_CUENTA_CORREO, Env:MYHOME_CUENTA_DNI,
+                Env:MYHOME_CUENTA_CLAVE, Env:MYHOME_CUENTA_ID -ErrorAction SilentlyContinue
+    $claveBase = $tokenDni = $claveCuenta = $null
+}
+```
+
+Vuelve a consultar la cuenta y comprueba que `administrador_principal = true`. My Home admite un único administrador principal. Desde **Administradores**, esa cuenta puede invitar a administradores operativos. Cada persona invitada elige su propia contraseña al activar el enlace.
+
 ## Resolver problemas de arranque
 
 - En la terminal de PowerShell de VS Code, comprueba el Java que utiliza My Home con `.\mvnw.cmd -v`. La salida debe indicar Java 21. El wrapper selecciona Java para Maven y los procesos que este inicia.
