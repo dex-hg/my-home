@@ -1,8 +1,11 @@
 package pe.utp.myhome;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.json.JsonMapper;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -19,7 +22,15 @@ class ProteccionSolicitudesTest extends PruebasBackendBase {
 
     @Test
     void formularioDesdeOtroOrigenEsRechazado() throws Exception {
-        navegador.perform(post("/registro").header("Origin", "https://otro.example.invalid"))
+        navegador.perform(post("/registro").accept(MediaType.TEXT_HTML)
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .header("Origin", "https://otro.example.invalid").header("Sec-Fetch-Site", "cross-site"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void unaCargaDeArchivosSinTokenSigueRechazada() throws Exception {
+        navegador.perform(multipart("/publicar").accept(MediaType.TEXT_HTML).header("Sec-Fetch-Site", "same-origin"))
                 .andExpect(status().isForbidden());
     }
 
@@ -75,6 +86,63 @@ class ProteccionSolicitudesTest extends PruebasBackendBase {
     }
 
     @Test
+    void registroRecuperaElFormularioDespuesDePerderLaSesion() throws Exception {
+        String anterior = tokenDeSesion(new MockHttpSession());
+        String correo = "propietario-recuperado@example.invalid";
+        String dni = "87777776";
+        var respuesta = navegador.perform(formulario("/registro", anterior)
+                        .param("correo", correo).param("password", CLAVE).param("dni", dni).param("rol", "PROPIETARIO"))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl("/?vista=registro")).andReturn();
+        assertThat(usuarios.buscarPorCorreo(correo)).isEmpty();
+
+        var recuperada = (MockHttpSession) respuesta.getRequest().getSession(false);
+        navegador.perform(get("/?vista=registro").session(recuperada))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("El formulario caducó.")))
+                .andExpect(content().string(containsString("data-renovar-csrf=\"/sesion/csrf\"")));
+        simularDniEncontrado(dni);
+        navegador.perform(formulario("/registro", tokenDeSesion(recuperada)).session(recuperada)
+                        .param("correo", correo).param("password", CLAVE).param("dni", dni).param("rol", "PROPIETARIO"))
+                .andExpect(redirectedUrl("/?vista=panel"));
+        assertThat(usuarios.buscarPorCorreo(correo).orElseThrow().getRol()).isEqualTo("PROPIETARIO");
+    }
+
+    @Test
+    void verificacionDesdeUnaSesionPerdidaPideVolverAIngresar() throws Exception {
+        String anterior = tokenDeSesion(new MockHttpSession());
+        var respuesta = navegador.perform(formulario("/cuenta/seguridad/codigo/iniciar", anterior)
+                        .param("accion", "verificar").param("actual", CLAVE))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl("/?vista=login")).andReturn();
+        navegador.perform(get("/?vista=login").session((MockHttpSession) respuesta.getRequest().getSession(false)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Tu sesión terminó. Inicia sesión para continuar.")));
+        assertThat(consultas.queryForObject("SELECT count(*) FROM verificaciones_correo", Integer.class)).isZero();
+    }
+
+    @Test
+    void cerrarUnaSesionPerdidaVuelveAlInicioConUnAviso() throws Exception {
+        var respuesta = navegador.perform(formulario("/logout", tokenDeSesion(new MockHttpSession())))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl("/?vista=inicio")).andReturn();
+        navegador.perform(get("/?vista=inicio").session((MockHttpSession) respuesta.getRequest().getSession(false)))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Tu sesión ya terminó.")));
+    }
+
+    @Test
+    void formularioViejoDeCierreMantieneUnaSesionAutenticada() throws Exception {
+        var usuario = cuenta("Usuario que mantiene la sesión", "INQUILINO");
+        var sesion = new MockHttpSession();
+        String anterior = tokenDeSesion(sesion);
+        navegador.perform(formulario("/login", anterior).session(sesion)
+                        .param("correo", usuario.getCorreo()).param("password", CLAVE))
+                .andExpect(redirectedUrl("/?vista=panel"));
+        navegador.perform(formulario("/logout", anterior).session(sesion))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl("/?vista=cuenta"));
+        navegador.perform(get("/?vista=cuenta").session(sesion))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Vuelve a pulsar Cerrar sesión.")));
+    }
+
+    @Test
     void protegeLaPaginaYLosEnlacesDeActivacionConCabeceras() throws Exception {
         navegador.perform(get("/?vista=login")).andExpect(status().isOk())
                 .andExpect(header().string("Content-Security-Policy", containsString("script-src 'self'")))
@@ -87,6 +155,11 @@ class ProteccionSolicitudesTest extends PruebasBackendBase {
         navegador.perform(get("/activar-acceso").param("token", "invitacion-ficticia"))
                 .andExpect(header().string("Referrer-Policy", "no-referrer"))
                 .andExpect(header().string("Cache-Control", "no-store"));
+    }
+
+    private MockHttpServletRequestBuilder formulario(String ruta, String token) {
+        return post(ruta).accept(MediaType.TEXT_HTML).contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .header("Sec-Fetch-Site", "same-origin").param("_csrf", token);
     }
 
     private String tokenDeSesion(MockHttpSession sesion) throws Exception {

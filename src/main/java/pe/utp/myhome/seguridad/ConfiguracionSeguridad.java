@@ -106,6 +106,7 @@ public class ConfiguracionSeguridad {
                 .addFilterBefore(new FiltroSesionVigente(sesiones), AuthorizationFilter.class)
                 .addFilterAfter(cargas, AuthorizationFilter.class)
                 .exceptionHandling(configuracion -> configuracion
+                        .accessDeniedHandler(new RecuperacionFormularioCsrf())
                         .authenticationEntryPoint((solicitud, respuesta, excepcion) ->
                                 respuesta.sendRedirect(solicitud.getContextPath() + "/?vista=login")))
                 .requestCache(configuracion -> configuracion.requestCache(new NullRequestCache()))

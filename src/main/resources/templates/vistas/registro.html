@@ -3,7 +3,7 @@
         <div class="acceso-formulario">
             <h1 class="titulo-editorial">Crea tu cuenta</h1>
             <p class="text-body-secondary">Verificaremos tu DNI con APIs Perú y guardaremos el nombre que devuelva el servicio.</p>
-            <form method="post" th:action="@{/registro}">
+            <form method="post" th:action="@{/registro}" th:data-renovar-csrf="@{/sesion/csrf}">
                 <input th:if="${regreso != null}" type="hidden" name="regreso" th:value="${regreso}">
                 <div>
                     <label for="registroCorreo" class="form-label">Correo electrónico</label>

@@ -1,3 +1,41 @@
+function prepararFormulariosAcceso() {
+    for (const formulario of document.querySelectorAll('form[data-renovar-csrf]')) {
+        const campo = formulario.querySelector('input[type="hidden"][name="_csrf"]');
+        if (!campo) continue;
+
+        let renovando = false;
+        let continuarEnvio = false;
+        formulario.addEventListener('submit', async evento => {
+            if (evento.defaultPrevented || continuarEnvio) return;
+            evento.preventDefault();
+            if (renovando) return;
+            renovando = true;
+
+            try {
+                const respuesta = await fetch(formulario.dataset.renovarCsrf, {
+                    mode: 'same-origin', cache: 'no-store',
+                    headers: { Accept: 'application/json' },
+                    signal: AbortSignal.timeout(15000)
+                });
+                if (respuesta.ok) {
+                    const { parametro, token } = await respuesta.json();
+                    if (parametro === campo.name && typeof token === 'string' && token) campo.value = token;
+                }
+            } catch {
+                // Si el token caducó, el servidor volverá al formulario con un aviso.
+            }
+
+            continuarEnvio = true;
+            try {
+                formulario.requestSubmit(evento.submitter ?? undefined);
+            } finally {
+                continuarEnvio = false;
+                renovando = false;
+            }
+        });
+    }
+}
+
 function mostrarFotoAusente(imagen) {
     imagen.hidden = true;
     imagen.parentElement?.querySelector('.foto-ausente')?.removeAttribute('aria-hidden');
@@ -137,6 +175,7 @@ document.addEventListener('error', evento => {
     }
 }, true);
 document.addEventListener('DOMContentLoaded', () => {
+    prepararFormulariosAcceso();
     for (const imagen of document.querySelectorAll('.imagen-inmueble')) {
         if (imagen.complete && imagen.naturalWidth === 0) mostrarFotoAusente(imagen);
     }

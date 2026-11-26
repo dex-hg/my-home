@@ -3,7 +3,7 @@
         <div class="acceso-formulario">
             <h1 class="titulo-editorial">Inicia sesión</h1>
             <p class="text-body-secondary" th:text="${avisoIngreso != null ? 'Inicia sesión para ver el detalle de tu aviso.' : 'Ingresa con el correo de tu cuenta My Home.'}"></p>
-            <form method="post" th:action="@{/login}">
+            <form method="post" th:action="@{/login}" th:data-renovar-csrf="@{/sesion/csrf}">
                 <input th:if="${regreso != null}" type="hidden" name="regreso" th:value="${regreso}">
                 <input th:if="${avisoIngreso != null}" type="hidden" name="aviso" th:value="${avisoIngreso}">
                 <div>
