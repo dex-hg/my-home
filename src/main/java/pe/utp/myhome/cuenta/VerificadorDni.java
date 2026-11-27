@@ -1,11 +1,17 @@
 package pe.utp.myhome.cuenta;
 
 import java.net.http.HttpClient;
+import java.text.Normalizer;
 import java.time.Duration;
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -18,69 +24,120 @@ import tools.jackson.databind.JsonNode;
 @Component
 @Lazy
 public class VerificadorDni {
-    private static final String CONSULTA = "https://dniruc.apisperu.com/api/v1/dni/{dni}?token={token}";
-    private static final String SIN_RESULTADOS = "No se encontraron resultados.";
+    private static final Logger REGISTRO = LoggerFactory.getLogger(VerificadorDni.class);
+    private static final String CONSULTA = "https://api-consultas.intifact.com/api/v1/dni/{dni}";
+    private static final int LIMITE_NOMBRE = 150;
     private static final Pattern PARTE_NOMBRE = Pattern.compile("[\\p{L}\\p{M}\\p{Pd} .'’·]+");
-    private final String token;
+    private static final Pattern ESPACIOS = Pattern.compile("(?U)\\s+");
+    private static final Pattern SEPARADORES = Pattern.compile("[^\\p{L}\\p{M}]+");
+    private static final Pattern FRASE_INSTITUCIONAL = Pattern.compile("(?:^| )(?:OFICINA DE SEGURIDAD"
+            + "|SEGURIDAD Y SALUD EN EL TRABAJO|MUNICIPALIDAD DISTRITAL DE"
+            + "|MUNICIPALIDAD PROVINCIAL DE|SOCIEDAD ANONIMA CERRADA)(?: |$)");
+    private final String claveApi;
     private final RestClient cliente;
 
     @Autowired
-    public VerificadorDni(@Value("${myhome.apisperu.token:}") String token) {
-        this(token, crearCliente());
+    public VerificadorDni(@Value("${myhome.intifact.api-key:}") String claveApi) {
+        this(claveApi, crearCliente());
     }
 
-    public VerificadorDni(String token, RestClient cliente) {
-        this.token = token.strip();
+    public VerificadorDni(String claveApi, RestClient cliente) {
+        this.claveApi = claveApi == null ? "" : claveApi.strip();
         this.cliente = cliente;
     }
 
     String consultarNombre(String dni) {
-        if (token.isEmpty()) {
+        if (claveApi.isEmpty()) {
             throw noDisponible();
         }
 
-        JsonNode datos;
-        try {
-            datos = cliente.get().uri(CONSULTA, dni, token).accept(MediaType.APPLICATION_JSON)
-                    .exchange((solicitud, respuesta) -> {
-                        if (!respuesta.getStatusCode().is2xxSuccessful()) {
-                            throw noDisponible();
-                        }
-                        return respuesta.bodyTo(JsonNode.class);
-                    });
-        } catch (RestClientException excepcion) {
-            // La URL del proveedor incluye el token. No propagar errores que puedan contenerla.
+        JsonNode respuesta = solicitarDni(dni);
+        if (respuesta == null || !respuesta.isObject() || !respuesta.path("success").booleanValue(false)) {
             throw noDisponible();
         }
-        if (datos == null || !datos.isObject()) {
-            throw noDisponible();
-        }
-        JsonNode exito = datos.path("success");
-        if (!exito.isMissingNode() && !exito.booleanValue(false)) {
-            if (exito.isBoolean() && SIN_RESULTADOS.equalsIgnoreCase(datos.path("message").stringValue("").strip())) {
-                throw ExcepcionOperacion.datosInvalidos("No encontramos el DNI ingresado. Revisa el número.");
-            }
-            throw noDisponible();
-        }
-        if (!dni.equals(datos.path("dni").stringValue(""))) {
-            throw noDisponible();
+        JsonNode datos = respuesta.path("data");
+        if (!datos.isObject() || !dni.equals(datos.path("dni").stringValue(null))) {
+            throw nombreInvalido();
         }
 
         String nombres = leerParteDelNombre(datos, "nombres");
         String apellidos = (leerParteDelNombre(datos, "apellidoPaterno") + " "
                 + leerParteDelNombre(datos, "apellidoMaterno")).strip();
         String nombreCompleto = nombres + " " + apellidos;
-        if (nombreCompleto.length() > 150 || !PARTE_NOMBRE.matcher(nombreCompleto).matches()
-                || nombres.codePoints().noneMatch(Character::isLetter)
-                || apellidos.codePoints().noneMatch(Character::isLetter)) {
-            throw new ExcepcionOperacion(HttpStatus.SERVICE_UNAVAILABLE,
-                    "No pudimos obtener un nombre válido para tu DNI. Intenta más tarde.");
+        if (nombres.isEmpty() || apellidos.isEmpty() || nombreCompleto.length() > LIMITE_NOMBRE
+                || contieneFraseInstitucional(nombreCompleto)
+                || !coincideConNombreCompleto(datos.path("nombreCompleto"), nombres, apellidos)) {
+            throw nombreInvalido();
         }
         return nombreCompleto;
     }
 
+    private JsonNode solicitarDni(String dni) {
+        long inicio = System.nanoTime();
+        try {
+            return cliente.get().uri(CONSULTA, dni).accept(MediaType.APPLICATION_JSON)
+                    .headers(cabeceras -> cabeceras.setBearerAuth(claveApi))
+                    .exchange((solicitud, respuesta) -> {
+                        int estado = respuesta.getStatusCode().value();
+                        REGISTRO.debug("Consulta de DNI. HTTP {} en {} ms.",
+                                estado, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - inicio));
+                        return switch (estado) {
+                            case 200 -> respuesta.bodyTo(JsonNode.class);
+                            case 404 -> throw documentoNoEncontrado(respuesta.bodyTo(JsonNode.class));
+                            case 429 -> throw limiteProveedor(respuesta.getHeaders());
+                            default -> throw noDisponible();
+                        };
+                    });
+        } catch (RestClientException | IllegalArgumentException excepcion) {
+            REGISTRO.debug("Consulta de DNI fallida tras {} ms.",
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - inicio));
+            throw noDisponible();
+        }
+    }
+
     private static String leerParteDelNombre(JsonNode datos, String campo) {
-        return datos.path(campo).stringValue("").replaceAll("(?U)\\s+", " ").strip();
+        JsonNode valor = datos.path(campo);
+        if (valor.isMissingNode() || valor.isNull()) {
+            return "";
+        }
+        String texto = valor.stringValue(null);
+        if (texto == null) {
+            throw nombreInvalido();
+        }
+        String parte = normalizarNombre(texto);
+        if (!parte.isEmpty() && (!PARTE_NOMBRE.matcher(parte).matches()
+                || parte.codePoints().noneMatch(Character::isLetter))) {
+            throw nombreInvalido();
+        }
+        return parte;
+    }
+
+    private static String normalizarNombre(String nombre) {
+        return ESPACIOS.matcher(Normalizer.normalize(nombre, Normalizer.Form.NFC)).replaceAll(" ").strip();
+    }
+
+    private static boolean coincideConNombreCompleto(JsonNode dato, String nombres, String apellidos) {
+        if (dato.isMissingNode() || dato.isNull()) {
+            return true;
+        }
+        String texto = dato.stringValue(null);
+        if (texto == null) {
+            return false;
+        }
+        String resumen = normalizarNombre(texto);
+        if (resumen.isEmpty()) {
+            return true;
+        }
+        String[] partes = resumen.split(",", -1);
+        return partes.length == 2 && apellidos.equalsIgnoreCase(partes[0].strip())
+                && nombres.equalsIgnoreCase(partes[1].strip());
+    }
+
+    private static boolean contieneFraseInstitucional(String nombre) {
+        String mayusculas = nombre.toUpperCase(Locale.ROOT)
+                .replace('Á', 'A').replace('É', 'E').replace('Í', 'I').replace('Ó', 'O').replace('Ú', 'U');
+        String palabras = SEPARADORES.matcher(mayusculas).replaceAll(" ");
+        return FRASE_INSTITUCIONAL.matcher(palabras).find();
     }
 
     private static RestClient crearCliente() {
@@ -93,8 +150,51 @@ public class VerificadorDni {
         return RestClient.builder().requestFactory(solicitudes).build();
     }
 
+    private static ExcepcionOperacion documentoNoEncontrado(JsonNode respuesta) {
+        if (respuesta != null && respuesta.isObject() && !respuesta.path("success").booleanValue(true)) {
+            return ExcepcionOperacion.datosInvalidos("No encontramos el DNI ingresado. Revisa el número.");
+        }
+        return noDisponible();
+    }
+
+    private static ExcepcionOperacion limiteProveedor(HttpHeaders cabeceras) {
+        long segundos = segundosParaReintentar(cabeceras);
+        if (segundos < 0) {
+            return new ExcepcionOperacion(HttpStatus.SERVICE_UNAVAILABLE,
+                    "La verificación de DNI alcanzó su límite de consultas. Intenta más adelante.");
+        }
+        String plazo = segundos == 1 ? "1 segundo" : segundos + " segundos";
+        if (segundos == 0) {
+            plazo = "unos segundos";
+        }
+        return new ExcepcionOperacion(HttpStatus.SERVICE_UNAVAILABLE,
+                "La verificación de DNI está ocupada. Vuelve a intentarlo en " + plazo + ".");
+    }
+
+    private static long segundosParaReintentar(HttpHeaders cabeceras) {
+        String encabezado = cabeceras.getFirst(HttpHeaders.RETRY_AFTER);
+        if (encabezado == null) {
+            return -1;
+        }
+        String valor = encabezado.strip();
+        try {
+            if (valor.matches("[0-9]+")) {
+                return Long.parseLong(valor);
+            }
+            long espera = cabeceras.getFirstDate(HttpHeaders.RETRY_AFTER) - System.currentTimeMillis();
+            return espera > 0 ? TimeUnit.MILLISECONDS.toSeconds(espera - 1) + 1 : 0;
+        } catch (IllegalArgumentException excepcion) {
+            return -1;
+        }
+    }
+
     private static ExcepcionOperacion noDisponible() {
         return new ExcepcionOperacion(HttpStatus.SERVICE_UNAVAILABLE,
                 "No pudimos verificar tu DNI en este momento. Intenta más tarde.");
+    }
+
+    private static ExcepcionOperacion nombreInvalido() {
+        return new ExcepcionOperacion(HttpStatus.SERVICE_UNAVAILABLE,
+                "No pudimos obtener un nombre válido para tu DNI. Revisa el número e inténtalo más tarde.");
     }
 }

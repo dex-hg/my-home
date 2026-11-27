@@ -23,6 +23,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.ResponseCreator;
 import org.springframework.test.web.servlet.MockMvc;
@@ -47,6 +48,7 @@ import pe.utp.myhome.visitas.CalendarioVisitas;
 import pe.utp.myhome.visitas.CitaVisita;
 import pe.utp.myhome.visitas.RepositorioCitas;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -150,15 +152,27 @@ public abstract class PruebasBackendBase {
     }
 
     protected void simularDniEncontrado(String dni) {
+        simularDatosDni(dni, """
+                {"dni":"%s","nombres":"Nombre de prueba","apellidoPaterno":"Ficticio",
+                 "nombreCompleto":"FICTICIO, NOMBRE DE PRUEBA"}
+                """.formatted(dni));
+    }
+
+    protected void simularDatosDni(String dni, String datos) {
         simularConsultaDni(dni, withSuccess("""
-                {"dni":"%s","nombres":"Nombre de prueba","apellidoPaterno":"Ficticio"}
-                """.formatted(dni), MediaType.APPLICATION_JSON));
+                {"success":true,"data":%s}
+                """.formatted(datos), MediaType.APPLICATION_JSON));
     }
 
     protected void simularConsultaDni(String dni, ResponseCreator respuesta) {
+        simularConsultaDni(dni, ExpectedCount.once(), respuesta);
+    }
+
+    protected void simularConsultaDni(String dni, ExpectedCount veces, ResponseCreator respuesta) {
         dniSimulado.servidor()
-                .expect(requestTo("https://dniruc.apisperu.com/api/v1/dni/" + dni + "?token=token%2Bpruebas%3D"))
+                .expect(veces, requestTo("https://api-consultas.intifact.com/api/v1/dni/" + dni))
                 .andExpect(method(HttpMethod.GET))
+                .andExpect(header("Authorization", "Bearer token+pruebas="))
                 .andRespond(respuesta);
     }
 
