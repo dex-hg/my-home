@@ -31,11 +31,16 @@ class ArranquePostgresqlTest {
         argumentos.addAll(List.of("--MYHOME_CUENTA_ACCION=crear-admin", "--MYHOME_CUENTA_CORREO=admin-prueba@example.invalid",
                 "--MYHOME_CUENTA_CLAVE=" + primera, "--MYHOME_CUENTA_DNI=89999999"));
         List<String> creacion = List.copyOf(argumentos);
-        comprobarAltaRechazada(creacion, "No encontramos el DNI", withSuccess("""
-                {"success":false,"message":"No se encontraron resultados."}
+        comprobarAltaRechazada(creacion, "No encontramos el DNI",
+                withStatus(HttpStatus.NOT_FOUND).contentType(MediaType.APPLICATION_JSON)
+                        .body("""
+                              {"success":false,"message":"Documento no encontrado"}
+                              """));
+        comprobarAltaRechazada(creacion, "No pudimos obtener un nombre válido", withSuccess("""
+                {"success":true,"data":{"dni":"89999999","nombres":"Alba"}}
                 """, MediaType.APPLICATION_JSON));
         comprobarAltaRechazada(creacion, "No pudimos obtener un nombre válido", withSuccess("""
-                {"dni":"89999999","nombres":"Alba"}
+                {"success":true,"data":{"dni":"89999999","nombres":"Oficina","apellidoPaterno":"de Seguridad"}}
                 """, MediaType.APPLICATION_JSON));
         comprobarAltaRechazada(creacion, "No pudimos verificar tu DNI", withStatus(HttpStatus.SERVICE_UNAVAILABLE));
         try (var conexion = DriverManager.getConnection(url, "auditor_pruebas", ""); var consulta = conexion.createStatement();
@@ -43,7 +48,8 @@ class ArranquePostgresqlTest {
             assertThat(resultado.next()).isFalse();
         }
         var contexto = ejecutarAlta(creacion, withSuccess("""
-                {"dni":"89999999","nombres":"Alba","apellidoPaterno":"Ficticia"}
+                {"success":true,"data":{"dni":"89999999","nombres":"Alba","apellidoPaterno":"Ficticia",
+                 "nombreCompleto":"FICTICIA, ALBA"}}
                 """, MediaType.APPLICATION_JSON));
         assertThat(contexto.isActive()).isFalse();
         try (var conexion = DriverManager.getConnection(url, "auditor_pruebas", ""); var consulta = conexion.createStatement();
@@ -105,14 +111,16 @@ class ArranquePostgresqlTest {
         var constructor = RestClient.builder();
         var simulacion = MockRestServiceServer.bindTo(constructor).build();
         if (respuesta != null) {
-            simulacion.expect(requestTo("https://dniruc.apisperu.com/api/v1/dni/89999999?token=token-ficticio"))
-                    .andExpect(method(HttpMethod.GET)).andRespond(respuesta);
+            simulacion.expect(requestTo("https://api-consultas.intifact.com/api/v1/dni/89999999"))
+                    .andExpect(method(HttpMethod.GET))
+                    .andExpect(header("Authorization", "Bearer clave-ficticia"))
+                    .andRespond(respuesta);
         }
         try {
             return new SpringApplicationBuilder(MyHomeApplication.class).profiles("mantenimiento")
                     .initializers((GenericApplicationContext contexto) -> contexto.registerBean(
                             "verificadorDniSimulado", VerificadorDni.class,
-                            () -> new VerificadorDni("token-ficticio", constructor.build()), definicion -> definicion.setPrimary(true)))
+                            () -> new VerificadorDni("clave-ficticia", constructor.build()), definicion -> definicion.setPrimary(true)))
                     .run(argumentos.toArray(String[]::new));
         } finally {
             simulacion.verify();

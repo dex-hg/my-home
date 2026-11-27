@@ -2,14 +2,19 @@ package pe.utp.myhome;
 
 import java.net.SocketTimeoutException;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.context.SecurityContext;
+import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import pe.utp.myhome.seguridad.UsuarioAutenticado;
@@ -142,13 +147,14 @@ class CuentasSegurasTest extends PruebasBackendBase {
     @Test
     void registroCompletaElNombreConLosDatosDelDni() throws Exception {
         String dni = "04444443";
-        simularConsultaDni(dni, withSuccess("""
-                {"dni":"04444443","nombres":"  ÁNGELA   SOFÍA ",
-                 "apellidoPaterno":" RÍOS ", "apellidoMaterno":"MÉNDEZ"}
-                """, MediaType.APPLICATION_JSON));
+        simularDatosDni(dni, """
+                {"dni":"04444443","nombres":"  A\u0301NGELA \u00a0 SOFÍA ",
+                 "apellidoPaterno":" DE LA CRUZ ", "apellidoMaterno":"D’ÁVILA",
+                 "nombreCompleto":"de la Cruz  D’Ávila, Ángela Sofía"}
+                """);
         navegador.perform(datosRegistroConDni(dni)).andExpect(redirectedUrl("/?vista=panel"));
         var usuario = usuarios.buscarPorCorreo("dni@example.invalid").orElseThrow();
-        assertThat(usuario.getNombreCompleto()).isEqualTo("ÁNGELA SOFÍA RÍOS MÉNDEZ");
+        assertThat(usuario.getNombreCompleto()).isEqualTo("ÁNGELA SOFÍA DE LA CRUZ D’ÁVILA");
         assertThat(usuario.getDni()).isEqualTo(dni);
     }
 
@@ -161,25 +167,29 @@ class CuentasSegurasTest extends PruebasBackendBase {
 
     @Test
     void registroPorDniAdmiteUnSoloApellido() throws Exception {
-        simularConsultaDni("81111111", withSuccess("""
-                {"dni":"81111111","nombres":"Ana","apellidoPaterno":"Ríos","apellidoMaterno":null}
-                """, MediaType.APPLICATION_JSON));
+        simularDatosDni("81111111", """
+                {"dni":"81111111","nombres":"María de la Salud","apellidoPaterno":null,"apellidoMaterno":"Paz y Flores"}
+                """);
         navegador.perform(datosRegistroConDni("81111111")).andExpect(redirectedUrl("/?vista=panel"));
         assertThat(usuarios.buscarPorCorreo("dni@example.invalid").orElseThrow().getNombreCompleto())
-                .isEqualTo("Ana Ríos");
+                .isEqualTo("María de la Salud Paz y Flores");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"{\"dni\":\"81111111\"}", "{\"dni\":\"81111111\",\"nombres\":\"Ana\"}",
-            "{\"dni\":\"81111111\",\"nombres\":\"123\",\"apellidoPaterno\":\"Ríos\"}"})
+            "{\"dni\":\"81111111\",\"nombres\":\"123\",\"apellidoPaterno\":\"Ríos\"}",
+            "{\"dni\":\"81111111\",\"nombres\":\"Ana\",\"apellidoPaterno\":\"Ríos\",\"apellidoMaterno\":37}",
+            "{\"dni\":\"81111111\",\"nombres\":\"Ana\",\"apellidoPaterno\":\"Ríos\",\"apellidoMaterno\":\"---\"}",
+            "{\"dni\":\"81111111\",\"nombres\":\"Ana\",\"apellidoPaterno\":\"Ríos\",\"nombreCompleto\":\"Ríos, Luz\"}",
+            "{\"dni\":\"81111111\",\"nombres\":\"Ana\",\"apellidoPaterno\":\"Ríos\",\"nombreCompleto\":37}"})
     void registroWebConNombreInutilizablePermiteReintentar(String datos) throws Exception {
         String dni = "81111111";
-        simularConsultaDni(dni, withSuccess(datos, MediaType.APPLICATION_JSON));
+        simularDatosDni(dni, datos);
         simularDniEncontrado(dni);
         navegador.perform(datosRegistroConDni(dni).accept(MediaType.TEXT_HTML))
                 .andExpect(redirectedUrl("/?vista=registro"))
                 .andExpect(flash().attribute("mensajeError",
-                        "No pudimos obtener un nombre válido para tu DNI. Intenta más tarde."))
+                        "No pudimos obtener un nombre válido para tu DNI. Revisa el número e inténtalo más tarde."))
                 .andExpect(flash().attributeExists("registroPrevio"));
         assertThat(usuarios.count()).isZero();
         navegador.perform(datosRegistroConDni(dni))
@@ -188,11 +198,32 @@ class CuentasSegurasTest extends PruebasBackendBase {
                 .isEqualTo("Nombre de prueba Ficticio");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            """
+            {"dni":"12345678","nombres":"Y SALUD EN EL TRABAJO",
+             "apellidoPaterno":"OFICINA DE","apellidoMaterno":"SEGURIDAD",
+             "nombreCompleto":"OFICINA DE SEGURIDAD, Y SALUD EN EL TRABAJO"}
+            """,
+            """
+            {"dni":"12345678","nombres":"Sociedad","apellidoPaterno":"Anónima-Cerrada"}
+            """
+    })
+    void registroPorDniRechazaFrasesInstitucionales(String datos) throws Exception {
+        simularDatosDni("12345678", datos);
+        navegador.perform(datosRegistroConDni("12345678"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.detail").value(
+                        "No pudimos obtener un nombre válido para tu DNI. Revisa el número e inténtalo más tarde."));
+        assertThat(usuarios.count()).isZero();
+    }
+
     @Test
     void registroWebConDniSinResultadosPermiteCorregirLosDatos() throws Exception {
-        simularConsultaDni("00000000", withSuccess("""
-                {"success":false,"message":"No se encontraron resultados."}
-                """, MediaType.APPLICATION_JSON));
+        simularConsultaDni("00000000", withStatus(HttpStatus.NOT_FOUND).contentType(MediaType.APPLICATION_JSON)
+                .body("""
+                      {"success":false,"message":"Documento no encontrado"}
+                      """));
         navegador.perform(datosRegistroConDni("00000000").accept(MediaType.TEXT_HTML))
                 .andExpect(redirectedUrl("/?vista=registro"))
                 .andExpect(flash().attribute("mensajeError", "No encontramos el DNI ingresado. Revisa el número."))
@@ -201,7 +232,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {401, 429, 503})
+    @ValueSource(ints = {400, 401, 403, 404, 500, 503})
     void registroRechazaLaSolicitudCuandoElProveedorNoPuedeVerificar(int estadoProveedor) throws Exception {
         simularConsultaDni("81111111", withStatus(HttpStatus.valueOf(estadoProveedor)).body("Detalle del proveedor"));
         navegador.perform(datosRegistroConDni("81111111"))
@@ -210,8 +241,34 @@ class CuentasSegurasTest extends PruebasBackendBase {
         assertThat(usuarios.count()).isZero();
     }
 
+    @Test
+    void registroInformaLaEsperaCuandoIntiFactLimitaSolicitudes() throws Exception {
+        simularConsultaDni("81111111", withStatus(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "42"));
+        navegador.perform(datosRegistroConDni("81111111"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.detail").value(
+                        "La verificación de DNI está ocupada. Vuelve a intentarlo en 42 segundos."));
+        assertThat(usuarios.count()).isZero();
+    }
+
+    @Test
+    void registroInformaCuandoIntiFactAgotaLaCuota() throws Exception {
+        simularConsultaDni("81111111", withStatus(HttpStatus.TOO_MANY_REQUESTS)
+                .body("Mensaje de cuota del proveedor"));
+        navegador.perform(datosRegistroConDni("81111111"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.detail").value(
+                        "La verificación de DNI alcanzó su límite de consultas. Intenta más adelante."));
+        assertThat(usuarios.count()).isZero();
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"{\"dni\":\"82222222\"}", "{\"success\":false,\"message\":\"Cuota agotada\"}", "JSON inválido"})
+    @ValueSource(strings = {
+            "{\"success\":true,\"data\":{\"dni\":\"82222222\",\"nombres\":\"Ana\",\"apellidoPaterno\":\"Ríos\"}}",
+            "{\"success\":true,\"data\":{\"dni\":81111111,\"nombres\":\"Ana\",\"apellidoPaterno\":\"Ríos\"}}",
+            "{\"success\":\"true\",\"data\":{\"dni\":\"81111111\",\"nombres\":\"Ana\",\"apellidoPaterno\":\"Ríos\"}}",
+            "{\"success\":true,\"data\":[]}", "{\"success\":false,\"message\":\"Cuota agotada\"}", "JSON inválido"
+    })
     void registroNoAceptaRespuestasQueNoConfirmanElDni(String respuesta) throws Exception {
         simularConsultaDni("81111111", withSuccess(respuesta, MediaType.APPLICATION_JSON));
         navegador.perform(datosRegistroConDni("81111111")).andExpect(status().isServiceUnavailable());
@@ -249,9 +306,43 @@ class CuentasSegurasTest extends PruebasBackendBase {
         assertThat(usuarios.count()).isEqualTo(1);
     }
 
+    @Test
+    @EnabledIfEnvironmentVariable(named = "MYHOME_PRUEBAS_URL", matches = "jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/myhome_pruebas")
+    void dosAltasConElMismoDniSoloGuardanUnaCuenta() throws Exception {
+        String dni = "81111111";
+        var consultasIniciadas = new CountDownLatch(2);
+        var respuesta = withSuccess("""
+                {"success":true,"data":{"dni":"81111111","nombres":"Ana","apellidoPaterno":"Ríos"}}
+                """, MediaType.APPLICATION_JSON);
+        simularConsultaDni(dni, ExpectedCount.twice(), solicitud -> {
+            consultasIniciadas.countDown();
+            try {
+                assertThat(consultasIniciadas.await(5, TimeUnit.SECONDS)).isTrue();
+            } catch (InterruptedException excepcion) {
+                Thread.currentThread().interrupt();
+                throw new AssertionError("Se interrumpió la prueba de altas simultáneas.", excepcion);
+            }
+            return respuesta.createResponse(solicitud);
+        });
+
+        try (var ejecutor = Executors.newFixedThreadPool(2)) {
+            var primera = ejecutor.submit(() -> navegador.perform(datosRegistroConDni(dni, "primera@example.invalid"))
+                    .andReturn().getResponse().getStatus());
+            var segunda = ejecutor.submit(() -> navegador.perform(datosRegistroConDni(dni, "segunda@example.invalid"))
+                    .andReturn().getResponse().getStatus());
+            assertThat(new Integer[]{primera.get(15, TimeUnit.SECONDS), segunda.get(15, TimeUnit.SECONDS)})
+                    .containsExactlyInAnyOrder(HttpStatus.FOUND.value(), HttpStatus.CONFLICT.value());
+        }
+        assertThat(usuarios.findAll()).singleElement().satisfies(cuenta -> assertThat(cuenta.getDni()).isEqualTo(dni));
+    }
+
     private MockHttpServletRequestBuilder datosRegistroConDni(String dni) {
+        return datosRegistroConDni(dni, "dni@example.invalid");
+    }
+
+    private MockHttpServletRequestBuilder datosRegistroConDni(String dni, String correo) {
         return post("/registro").with(csrf())
-                .param("correo", "dni@example.invalid")
+                .param("correo", correo)
                 .param("password", CLAVE).param("dni", dni).param("rol", "INQUILINO")
                 .with(desdeDireccionPrueba());
     }

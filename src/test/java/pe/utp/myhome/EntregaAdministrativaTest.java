@@ -148,11 +148,14 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"{\"success\":false,\"message\":\"No se encontraron resultados.\"}",
-            "{\"dni\":\"71999111\"}", "{\"dni\":\"71999112\",\"nombres\":\"Ana\",\"apellidoPaterno\":\"Prueba\"}"})
-    void activacionRechazaUnDniInexistenteIncompletoODistinto(String datos) throws Exception {
+    @ValueSource(strings = {"{\"dni\":\"71999111\"}",
+            "{\"dni\":\"71999112\",\"nombres\":\"Ana\",\"apellidoPaterno\":\"Prueba\"}",
+            """
+            {"dni":"71999111","nombres":"Municipalidad","apellidoPaterno":"Distrital de","apellidoMaterno":"Costa"}
+            """})
+    void activacionRechazaUnaRespuestaDeDniInutilizable(String datos) throws Exception {
         var invitacion = invitar("cliente@example.invalid");
-        simularConsultaDni("71999111", withSuccess(datos, MediaType.APPLICATION_JSON));
+        simularDatosDni("71999111", datos);
         navegador.perform(datosActivacion(invitacion, "71999111", CLAVE))
                 .andExpect(redirectedUrl("/activar-acceso"))
                 .andExpect(flash().attributeExists("mensajeError"));
