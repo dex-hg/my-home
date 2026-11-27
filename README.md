@@ -45,7 +45,7 @@ Copia [el ejemplo](config/application-local.example.properties) a `config/applic
 | `MYHOME_PUERTO` | Puerto HTTP; predeterminado 8080. |
 | `MYHOME_DIRECCION` | Dirección de escucha; predeterminada 127.0.0.1. |
 | `MYHOME_HTTPS` | `true` para enviar la cookie de sesión exclusivamente por HTTPS. El perfil `supabase` activa esta protección. |
-| `APISPERU_TOKEN` | Token privado para verificar el DNI en todas las altas de cuentas. |
+| `INTIFACT_API_KEY` | Clave privada de API Consultas de IntiFact para verificar el DNI en las altas de cuentas. |
 
 Los argumentos de arranque tienen prioridad sobre el archivo local y la configuración predeterminada. Para operar, usar una cuenta con permisos limitados; la aplicación no necesita ser superusuario. La cuenta utilizada al migrar sí requiere permisos para crear y modificar los objetos de su esquema.
 
@@ -53,9 +53,9 @@ La aplicación escucha en `127.0.0.1` de forma predeterminada. Si cambias el pue
 
 ## Verificar el DNI al crear una cuenta
 
-Copia tu token a la variable de entorno `APISPERU_TOKEN` o a la propiedad `myhome.apisperu.token` en `config/application-local.properties`. Reinicia My Home para cargar el valor. El archivo local está excluido de Git. [Panel de APIs Perú](https://apisperu.com/admin/dniruc)
+Copia tu clave de API Consultas de IntiFact a la variable de entorno `INTIFACT_API_KEY` o a la propiedad `myhome.intifact.api-key` en `config/application-local.properties`. Reinicia My Home para cargar el valor. El archivo local está excluido de Git. [Documentación de API Consultas](https://docs.intifact.com/docs/consultas)
 
-El registro público, la activación por invitación y la acción de mantenimiento `crear-admin` comprueban el formato y los duplicados antes de consultar el DNI. My Home crea la cuenta cuando APIs Perú devuelve el mismo número, nombres y al menos un apellido utilizables. Si falla la verificación, corrige el número o vuelve a intentar el alta cuando el servicio esté disponible. Los formularios conservan el DNI y piden volver a escribir la contraseña. [Documentación de la consulta DNI](https://dniruc.apisperu.com/doc)
+El registro público, la activación por invitación y `crear-admin` comprueban el formato y los duplicados antes de consultar el DNI. My Home guarda el nombre devuelto por IntiFact después de verificar que el número coincida, que la respuesta contenga nombres y al menos un apellido, y que los campos sean coherentes. El servidor rechaza expresiones institucionales conocidas. El perfil muestra el nombre como dato de solo lectura. Si falla la consulta, el formulario conserva el DNI y pide volver a escribir la contraseña. [Documentación de la consulta DNI](https://docs.intifact.com/docs/consultas/dni)
 
 El correo y la contraseña sirven para iniciar sesión. El registro público también pide elegir entre inquilino y propietario.
 
@@ -122,9 +122,7 @@ Las claves nuevas necesitan al menos ocho caracteres y hasta 72 bytes UTF-8. Se 
 
 ### Crear el administrador principal en Supabase desde Windows
 
-En Supabase, My Home guarda sus cuentas en `myhome.usuarios` y verifica las contraseñas con Spring Security. Una vez aplicado Flyway, ejecuta el perfil `supabase,mantenimiento` en tu equipo para que My Home valide el DNI con APIs Perú, genere el hash bcrypt e inserte la cuenta en Supabase. Guarda la contraseña web en tu gestor local.
-
-El archivo `.github/workflows/mantenimiento-supabase.yml` ofrece las operaciones manuales `migrar-supabase`, `crear-admin` y `designar-principal`. Puedes reservar el workflow para las migraciones e introducir la contraseña, el correo y el DNI administrativos en la terminal de tu equipo. [Ejecución manual en GitHub Actions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+En Supabase, My Home guarda sus cuentas en `myhome.usuarios` y verifica las contraseñas con Spring Security. Una vez aplicado Flyway, ejecuta el perfil `supabase,mantenimiento` en tu equipo para que My Home valide el DNI con IntiFact, genere el hash bcrypt e inserte la cuenta en Supabase. Guarda la contraseña web en tu gestor local.
 
 Para consultar el ID entre las dos operaciones, ejecuta este bloque en el **SQL Editor** del proyecto de Supabase. Busca la fila con el correo que acabas de indicar. Si la cuenta ya existe con rol `ADMIN`, usa su ID para ejecutar solo `designar-principal` con la misma conexión.
 
@@ -147,9 +145,9 @@ try {
     $env:MYHOME_DB_PUERTO = '5432'
     $env:MYHOME_DB_CERTIFICADO = Read-Host 'Ruta local del certificado CA de Supabase'
     $claveBase = Read-Host 'Contraseña del rol myhome_aplicacion' -AsSecureString
-    $tokenDni = Read-Host 'Token de APIs Perú' -AsSecureString
+    $claveDni = Read-Host 'Clave de API Consultas de IntiFact' -AsSecureString
     $env:MYHOME_DB_CLAVE = [System.Net.NetworkCredential]::new('', $claveBase).Password
-    $env:MYHOME_APISPERU_TOKEN = [System.Net.NetworkCredential]::new('', $tokenDni).Password
+    $env:INTIFACT_API_KEY = [System.Net.NetworkCredential]::new('', $claveDni).Password
 
     $env:MYHOME_CUENTA_ACCION = 'crear-admin'
     $env:MYHOME_CUENTA_CORREO = Read-Host 'Correo real del administrador'
@@ -158,7 +156,7 @@ try {
     $env:MYHOME_CUENTA_CLAVE = [System.Net.NetworkCredential]::new('', $claveCuenta).Password
     .\mvnw.cmd spring-boot:run $argumentosMantenimiento
     if ($LASTEXITCODE -ne 0) { throw 'Revisa la salida del alta antes de continuar.' }
-    Remove-Item Env:MYHOME_CUENTA_CLAVE, Env:MYHOME_CUENTA_DNI, Env:MYHOME_CUENTA_CORREO, Env:MYHOME_APISPERU_TOKEN
+    Remove-Item Env:MYHOME_CUENTA_CLAVE, Env:MYHOME_CUENTA_DNI, Env:MYHOME_CUENTA_CORREO, Env:INTIFACT_API_KEY
 
     $env:MYHOME_CUENTA_ACCION = 'designar-principal'
     $env:MYHOME_CUENTA_ID = Read-Host 'Consulta el id_usuario en el SQL Editor e introdúcelo aquí'
@@ -166,7 +164,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Revisa la salida de la designación.' }
 } finally {
     Remove-Item Env:MYHOME_DB_HOST, Env:MYHOME_DB_PROYECTO, Env:MYHOME_DB_PUERTO,
-                Env:MYHOME_DB_CERTIFICADO, Env:MYHOME_DB_CLAVE, Env:MYHOME_APISPERU_TOKEN,
+                Env:MYHOME_DB_CERTIFICADO, Env:MYHOME_DB_CLAVE, Env:INTIFACT_API_KEY,
                 Env:MYHOME_CUENTA_ACCION, Env:MYHOME_CUENTA_CORREO, Env:MYHOME_CUENTA_DNI,
                 Env:MYHOME_CUENTA_CLAVE, Env:MYHOME_CUENTA_ID -ErrorAction SilentlyContinue
     $claveBase = $tokenDni = $claveCuenta = $null

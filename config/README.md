@@ -1,6 +1,6 @@
 # Variables de entorno de My Home
 
-Para arrancar My Home necesitas JDK 21 y acceso a PostgreSQL 18. Para crear usuarios también necesitas un token de APIs Perú. Mailjet habilita el envío de correo y Gemini puede asistir a la Mesa de Validación.
+Para arrancar My Home necesitas JDK 21 y acceso a PostgreSQL 18. Para crear usuarios también necesitas una clave de API Consultas de IntiFact. Mailjet habilita el envío de correo y Gemini puede asistir a la Mesa de Validación.
 
 ## Preparar la carpeta `config/`
 
@@ -69,13 +69,12 @@ Cuando Spring confirme el arranque, abre My Home en el puerto configurado. Reini
 | `MYHOME_DIRECCION` | `server.address` | Dirección de escucha. Predeterminada `127.0.0.1`. Si tu despliegue requiere escuchar en todas las interfaces, usa `0.0.0.0`. |
 | `MYHOME_HTTPS` | `server.servlet.session.cookie.secure` | Predeterminado `false` en local. El perfil `supabase` activa la cookie segura. Usa `true` en otros perfiles cuando el navegador acceda por HTTPS. |
 
-## APIs Perú para verificar el DNI
+## IntiFact para verificar el DNI
 
-`APISPERU_TOKEN` corresponde a `myhome.apisperu.token`. Se requiere al registrar una cuenta, activar una invitación para una persona sin cuenta o crear un administrador mediante mantenimiento. El valor predeterminado está vacío.
+`INTIFACT_API_KEY` corresponde a `myhome.intifact.api-key`. Se requiere al registrar una cuenta, activar una invitación para una persona sin cuenta o crear un administrador mediante mantenimiento. El valor predeterminado está vacío.
 
-1. Crea una cuenta de APIs Perú o inicia sesión en su panel. [Registro](https://www.apisperu.com/admin/register) · [Inicio de sesión](https://www.apisperu.com/admin/login)
-2. Activa el servicio **Consultas DNI y RUC** desde tu cuenta y obtén el token del servicio. Consulta la cuota de tu plan en el portal del proveedor. [Consultas DNI y RUC](https://www.apisperu.com/servicios/dniruc)
-3. Guarda el token como `APISPERU_TOKEN` en tu entorno o en `myhome.apisperu.token` del archivo privado. Reinicia My Home para aplicarlo.
+1. Genera una clave de **API Consultas** en el portal de desarrolladores de IntiFact. Revisa la cuota de consultas de tu plan. [Autenticación de API Consultas](https://docs.intifact.com/docs/consultas#autenticación) · [Planes de IntiFact](https://docs.intifact.com/docs/consultas/pricing)
+2. Guarda la clave como `INTIFACT_API_KEY` en tu entorno o en `myhome.intifact.api-key` dentro de `config/application-local.properties`. Reinicia My Home para cargarla.
 
 ## Configurar el correo
 
@@ -200,7 +199,7 @@ Usa las variables de cuentas en la terminal cuando ejecutes el perfil Spring `ma
 | `MYHOME_CUENTA_ACCION` | Elige `crear-admin`, `designar-principal`, `recuperar-admin` o `restablecer` (valor predeterminado). |
 | `MYHOME_CUENTA_CORREO` | Correo de la cuenta para `crear-admin`, `recuperar-admin` o `restablecer`. |
 | `MYHOME_CUENTA_CLAVE` | Nueva contraseña para esas tres acciones. |
-| `MYHOME_CUENTA_DNI` | DNI de ocho dígitos para `crear-admin`. Conserva los ceros iniciales y configura también `APISPERU_TOKEN`. |
+| `MYHOME_CUENTA_DNI` | DNI de ocho dígitos para `crear-admin`. Conserva los ceros iniciales y configura también `INTIFACT_API_KEY`. |
 | `MYHOME_CUENTA_ID` | Identificador interno de una cuenta administrativa activa para `designar-principal`. |
 
 `MYHOME_PRUEBAS_URL` y `MYHOME_LEGADO_URL` son las direcciones JDBC temporales que genera el verificador de PostgreSQL en cada ejecución para las pruebas del esquema vigente y del heredado. [Ejecutar las pruebas de My Home](../README.md#pruebas)
