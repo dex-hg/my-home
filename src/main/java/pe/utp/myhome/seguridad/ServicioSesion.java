@@ -1,12 +1,17 @@
 package pe.utp.myhome.seguridad;
 
 import jakarta.persistence.EntityManager;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
 import pe.utp.myhome.cuenta.RepositorioUsuarios;
@@ -14,6 +19,7 @@ import pe.utp.myhome.cuenta.Usuario;
 
 @Service
 public class ServicioSesion {
+    private static final String SESION_CONSULTADA = ServicioSesion.class.getName() + ".usuario";
     private final RepositorioUsuarios usuarios;
     private final PasswordEncoder codificador;
     private final LimiteAcceso limite;
@@ -30,6 +36,17 @@ public class ServicioSesion {
     public Usuario actual() {
         UsuarioAutenticado principal = principalActual();
         if (principal == null) { return null; }
+        if ((!TransactionSynchronizationManager.isActualTransactionActive()
+                || TransactionSynchronizationManager.isCurrentTransactionReadOnly())
+                && RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes atributos
+                && atributos.getRequest().getAttribute(SESION_CONSULTADA) instanceof UsuarioConsultado consulta
+                && consulta.principal() == principal) {
+            return consulta.usuario();
+        }
+        return consultar(principal);
+    }
+
+    private Usuario consultar(UsuarioAutenticado principal) {
         return usuarios.findById(principal.getIdentificador())
                 .filter(principal::sesionVigentePara).orElse(null);
     }
@@ -112,9 +129,18 @@ public class ServicioSesion {
         return new CuentasBloqueadas(bloquearCuenta(primera), menor);
     }
 
-    boolean tieneSesionInvalidada() {
-        return principalActual() != null && actual() == null;
+    boolean prepararSolicitud(HttpServletRequest solicitud) {
+        UsuarioAutenticado principal = principalActual();
+        if (principal == null) { return false; }
+        Usuario usuario = consultar(principal);
+        if (usuario == null) { return true; }
+        if (HttpMethod.GET.matches(solicitud.getMethod()) || HttpMethod.HEAD.matches(solicitud.getMethod())) {
+            solicitud.setAttribute(SESION_CONSULTADA, new UsuarioConsultado(principal, usuario));
+        }
+        return false;
     }
+
+    private record UsuarioConsultado(UsuarioAutenticado principal, Usuario usuario) { }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void comprobarContrasena(Usuario usuario, String contrasena) {

@@ -55,13 +55,15 @@ La aplicación escucha en `127.0.0.1` de forma predeterminada. Si cambias el pue
 
 Copia tu clave de API Consultas de IntiFact a la variable de entorno `INTIFACT_API_KEY` o a la propiedad `myhome.intifact.api-key` en `config/application-local.properties`. Reinicia My Home para cargar el valor. El archivo local está excluido de Git. [Documentación de API Consultas](https://docs.intifact.com/docs/consultas)
 
-El registro público, la activación por invitación y `crear-admin` comprueban el formato y los duplicados antes de consultar el DNI. My Home guarda el nombre devuelto por IntiFact después de verificar que el número coincida, que la respuesta contenga nombres y al menos un apellido, y que los campos sean coherentes. El servidor rechaza expresiones institucionales conocidas. El perfil muestra el nombre como dato de solo lectura. Si falla la consulta, el formulario conserva el DNI y pide volver a escribir la contraseña. [Documentación de la consulta DNI](https://docs.intifact.com/docs/consultas/dni)
+El registro público, la activación por invitación y `crear-admin` comprueban el formato y los duplicados antes de consultar el DNI. En las altas por web, la consulta se realiza después de confirmar el código enviado al correo. My Home guarda el nombre devuelto por IntiFact después de comprobar que el número coincida, que la respuesta contenga nombres y al menos un apellido, y que los campos sean coherentes. El servidor rechaza expresiones institucionales conocidas. El perfil muestra el nombre como dato de solo lectura. [Documentación de la consulta DNI](https://docs.intifact.com/docs/consultas/dni)
 
 El correo y la contraseña sirven para iniciar sesión. El registro público también pide elegir entre inquilino y propietario.
 
 ## Correo, acceso y avisos
 
-En **Mi cuenta → Seguridad**, confirma tu buzón y, si lo deseas, activa **Verificación en dos pasos por correo**. Los códigos duran hasta diez minutos y admiten cinco intentos. Cada reenvío invalida el código anterior y mantiene los intentos restantes. Si cambias el correo con los dos pasos activos, se verifica primero la dirección anterior y después la nueva.
+Al registrarte o activar una invitación, confirma el código de seis dígitos en el mismo navegador para crear la cuenta. El código dura hasta diez minutos y admite cinco intentos. Puedes reenviarlo después de un minuto. Cada reenvío invalida el código anterior y mantiene los intentos restantes. Si la sesión de registro vence, abre el formulario de nuevo.
+
+En **Mi cuenta → Seguridad**, las cuentas anteriores pueden confirmar su buzón y cualquier cuenta con correo verificado puede activar **Verificación en dos pasos por correo**. Si cambias el correo con los dos pasos activos, se verifica primero la dirección anterior y después la nueva.
 
 Desde el inicio de sesión, abre **¿Olvidaste tu contraseña?** para recuperar una cuenta activa con correo verificado y sin veto vigente. El enlace dura 30 minutos o hasta que solicites otro. Al guardar la nueva contraseña, se invalidan las sesiones anteriores y el próximo ingreso vuelve a pedir el segundo paso si está habilitado. Si perdiste acceso al buzón, utiliza el contacto de soporte que configure el equipo de My Home.
 
@@ -73,7 +75,7 @@ My Home prepara los correos en HTML y texto plano. El envío utiliza la API HTTP
 
 Desde la cuenta principal, usa **Administradores → Invitar administrador** para dar acceso operativo a la Mesa de Validación.
 Confirma con tu contraseña actual al generar o revocar un enlace. Compártelo con la persona indicada,
-que completará el DNI y elegirá su contraseña. El enlace es de un solo uso y vence a las 48 horas.
+que completará el DNI, elegirá su contraseña y confirmará el código enviado al correo de la invitación. El enlace es de un solo uso y vence a las 48 horas.
 El código está después de `#token=` en el enlace. Al abrirlo, el navegador envía el código en un formulario y limpia la barra de direcciones.
 Una nueva invitación al mismo correo invalida la anterior.
 
@@ -189,7 +191,7 @@ Las escrituras utilizan objetos de entrada específicos. Identificadores de cuen
 
 En **Agenda de visitas → Configurar disponibilidad por inmueble**, el propietario puede definir franjas semanales y cerrar una fecha o darle un horario especial. El horario predeterminado ofrece turnos los sábados a las 10:30 y 15:30, y los domingos a las 11:00 y 16:00. Los cambios se aplican a nuevas reservas.
 
-El visitante elige un día y una hora en Lima entre los turnos de 45 minutos que empiezan dentro de los próximos 28 días. En cada reserva se comprueban en una transacción las agendas del inmueble, del visitante y de su propietario. Un reenvío del mismo usuario devuelve la cita que ya confirmó.
+El visitante elige un día y una hora en Lima entre los turnos de 45 minutos que empiezan dentro de los próximos 28 días. Confirma la fecha y la hora en el mismo modal. En cada reserva se comprueban en una transacción las agendas del inmueble, del visitante y de su propietario. Un reenvío del mismo usuario devuelve la cita que ya confirmó. En **Mis visitas**, abre **Mostrar más detalles** para consultar el propietario, los costos y los servicios del anuncio cuando su ficha está disponible.
 
 Desde la hora de inicio de una visita confirmada con fecha registrada, el propietario puede enviar al visitante una propuesta. Las propuestas ya emitidas conservan sus condiciones de respuesta y los alquileres confirmados aparecen en el historial.
 

@@ -9,3 +9,12 @@
         <small class="text-body-secondary">Por confirmar</small>
     </th:block>
 </span>
+
+<th:block th:fragment="servicios(ficha)" th:each="fila : ${ficha.servicios()}" th:with="servicio=${fila.servicio()}">
+    <dt th:text="${fila.nombre()}"></dt>
+    <dd th:if="${servicio == null}">Por confirmar</dd>
+    <dd th:if="${servicio != null and servicio.cobro().name() == 'FIJO'}">
+        <span th:replace="~{fragmentos/costos-alquiler :: moneda(${servicio.importe()})}"></span> al mes
+    </dd>
+    <dd th:if="${servicio != null and servicio.cobro().name() != 'FIJO'}" th:text="${servicio.cobro().etiqueta}"></dd>
+</th:block>

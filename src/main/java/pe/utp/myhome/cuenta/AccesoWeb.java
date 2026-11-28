@@ -32,6 +32,7 @@ class AccesoWeb {
         sesion.removeAttribute("usuarioActual");
         sesion.removeAttribute("idsCitasSesion");
         sesion.removeAttribute(ControladorIngresoCorreo.INGRESO);
+        sesion.removeAttribute(ControladorRegistro.REGISTRO_PENDIENTE);
         sesion.removeAttribute(ControladorSeguridadCorreo.OPERACION);
         sesion.removeAttribute(CONFIRMACION_ADMIN);
         sesion.removeAttribute(ControladorRestablecimiento.PERMISO);

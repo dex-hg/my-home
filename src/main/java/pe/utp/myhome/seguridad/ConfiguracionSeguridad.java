@@ -21,6 +21,7 @@ import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.savedrequest.NullRequestCache;
+import org.springframework.web.util.HttpSessionMutexListener;
 import pe.utp.myhome.ubicaciones.ConfiguracionMapas;
 
 @Configuration
@@ -46,6 +47,9 @@ public class ConfiguracionSeguridad {
     public CsrfTokenRepository repositorioTokensCsrf() { return new HttpSessionCsrfTokenRepository(); }
 
     @Bean
+    HttpSessionMutexListener bloqueoDeSesion() { return new HttpSessionMutexListener(); }
+
+    @Bean
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     public SecurityFilterChain filtros(HttpSecurity http, SecurityContextRepository contexto,
                                       CsrfTokenRepository tokens, ServicioSesion sesiones,
@@ -54,6 +58,7 @@ public class ConfiguracionSeguridad {
         var rutas = PathPatternRequestMatcher.withDefaults();
         var recuperacion = rutas.matcher("/recuperar-contrasena/**");
         var activacion = rutas.matcher("/activar-acceso/**");
+        var registro = rutas.matcher("/registro/codigo/**");
         return http
                 .securityContext(configuracion -> configuracion.securityContextRepository(contexto))
                 .csrf(configuracion -> configuracion.csrfTokenRepository(tokens)
@@ -63,7 +68,7 @@ public class ConfiguracionSeguridad {
                                 POLITICA_CONTENIDO.formatted(String.join(" ", mapas.origenesBaldosas()))))
                         .referrerPolicy(politica -> politica.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                         .addHeaderWriter((solicitud, respuesta) -> {
-                            if (recuperacion.matches(solicitud) || activacion.matches(solicitud)) {
+                            if (recuperacion.matches(solicitud) || activacion.matches(solicitud) || registro.matches(solicitud)) {
                                 respuesta.setHeader("Referrer-Policy", "no-referrer");
                                 respuesta.setHeader("Cache-Control", "no-store");
                                 respuesta.setHeader("X-Robots-Tag", "noindex, nofollow");
@@ -73,9 +78,10 @@ public class ConfiguracionSeguridad {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/sesion/csrf", "/css/**", "/js/**",
                                 "/images/**", "/webjars/**", "/datos/limite-sjl.geojson", "/favicon.ico", "/activar-acceso",
-                                "/login/codigo", "/notificaciones/enlace").permitAll()
+                                "/login/codigo", "/registro/codigo", "/notificaciones/enlace").permitAll()
                         .requestMatchers(HttpMethod.POST, "/registro", "/login", "/activar-acceso", "/activar-acceso/enlace",
-                                "/login/codigo", "/login/codigo/reenviar").permitAll()
+                                "/login/codigo", "/login/codigo/reenviar", "/registro/codigo", "/registro/codigo/reenviar",
+                                "/registro/codigo/volver").permitAll()
                         .requestMatchers(HttpMethod.GET, "/recuperar-contrasena/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/recuperar-contrasena", "/recuperar-contrasena/enlace",
                                 "/recuperar-contrasena/nueva").permitAll()

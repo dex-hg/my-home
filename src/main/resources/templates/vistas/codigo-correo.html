@@ -1,15 +1,18 @@
-<div th:fragment="contenido" th:if="${vistaActiva == 'codigo-ingreso' or vistaActiva == 'codigo-seguridad' or vistaActiva == 'codigo-invitacion' or vistaActiva == 'codigo-cuentas'}"
-     class="marco pagina" th:with="ingreso=${vistaActiva == 'codigo-ingreso'}, invitacion=${vistaActiva == 'codigo-invitacion'},
+<div th:fragment="contenido" th:if="${vistaActiva == 'codigo-registro' or vistaActiva == 'codigo-ingreso' or vistaActiva == 'codigo-seguridad' or vistaActiva == 'codigo-invitacion' or vistaActiva == 'codigo-cuentas'}"
+     class="marco pagina" th:with="alta=${vistaActiva == 'codigo-registro'}, ingreso=${vistaActiva == 'codigo-ingreso'}, invitacion=${vistaActiva == 'codigo-invitacion'},
          gestion=${vistaActiva == 'codigo-cuentas'},
-         ruta=${ingreso ? '/login/codigo' : (invitacion ? '/admin/invitaciones/codigo' : (gestion ? '/admin/cuentas/codigo' : '/cuenta/seguridad/codigo'))}">
+         ruta=${alta ? '/registro/codigo' : (ingreso ? '/login/codigo' : (invitacion ? '/admin/invitaciones/codigo' : (gestion ? '/admin/cuentas/codigo' : '/cuenta/seguridad/codigo')))}">
     <div class="activacion superficie">
-        <h1 class="titulo-editorial" th:text="${ingreso ? 'Verificación en dos pasos por correo' : codigoPendiente.asunto()}"></h1>
+        <h1 class="titulo-editorial" th:text="${alta ? 'Confirma tu correo' : (ingreso ? 'Verificación en dos pasos por correo' : codigoPendiente.asunto())}"></h1>
+        <p th:if="${alta}" class="text-body-secondary text-break">
+            Ingresa el código de <strong th:text="${destinoRegistro}"></strong> para terminar de crear tu cuenta.
+        </p>
         <p th:if="${ingreso}" class="text-body-secondary">Escribe el código que enviamos al correo de tu cuenta.</p>
-        <p th:unless="${ingreso}" class="text-body-secondary text-break">
+        <p th:if="${!alta and !ingreso}" class="text-body-secondary text-break">
             Escribe el código enviado a <strong th:text="${codigoPendiente.destino()}"></strong>.
             <span th:if="${codigoPendiente.objetivo() != null}">Solicitud para <strong th:text="${codigoPendiente.objetivo()}"></strong>.</span>
         </p>
-        <form class="formulario-vertical mb-3" method="post" th:action="@{${ruta}}">
+        <form class="formulario-vertical mb-3" method="post" th:action="@{${ruta}}" data-evitar-doble-envio>
             <input th:if="${gestion}" type="hidden" name="intento" th:value="${intentoCuenta}">
             <div>
                 <label for="codigoCorreo" class="form-label">Código de seis dígitos</label>
@@ -26,7 +29,10 @@
             </form>
             <a th:if="${gestion}" class="btn btn-outline-secondary"
                th:href="@{/(vista='admin',seccion='cuentas',cuenta=${cuentaConfirmacion})}">Volver</a>
-            <a th:unless="${gestion}" class="btn btn-outline-secondary"
+            <form th:if="${alta}" method="post" th:action="@{/registro/codigo/volver}">
+                <button type="submit" class="btn btn-outline-secondary">Corregir datos</button>
+            </form>
+            <a th:if="${!alta and !gestion}" class="btn btn-outline-secondary"
                th:href="${ingreso ? '/?vista=login' : (invitacion ? '/?vista=admin&seccion=accesos' : '/?vista=cuenta#seguridad')}">Volver</a>
         </div>
     </div>

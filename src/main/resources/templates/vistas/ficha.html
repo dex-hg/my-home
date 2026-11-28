@@ -88,14 +88,7 @@
                     <dt>Mantenimiento mensual</dt><dd th:insert="~{fragmentos/costos-alquiler :: moneda(${inm.datosVivienda.mantenimientoSoles()})}"></dd>
                     <dt>Garantía</dt><dd th:insert="~{fragmentos/costos-alquiler :: moneda(${inm.costos.garantia()})}"></dd>
                     <dt>Adelanto</dt><dd th:insert="~{fragmentos/costos-alquiler :: moneda(${inm.datosVivienda.adelantoSoles()})}"></dd>
-                    <th:block th:each="fila : ${inm.datosVivienda.servicios()}" th:with="servicio=${fila.servicio()}">
-                        <dt th:text="${fila.nombre()}"></dt>
-                        <dd th:if="${servicio == null}">Por confirmar</dd>
-                        <dd th:if="${servicio != null and servicio.cobro().name() == 'FIJO'}">
-                            <span th:replace="~{fragmentos/costos-alquiler :: moneda(${servicio.importe()})}"></span> al mes
-                        </dd>
-                        <dd th:if="${servicio != null and servicio.cobro().name() != 'FIJO'}" th:text="${servicio.cobro().etiqueta}"></dd>
-                    </th:block>
+                    <th:block th:replace="~{fragmentos/costos-alquiler :: servicios(${inm.datosVivienda})}"></th:block>
                 </dl>
                 <p class="small text-body-secondary mb-0">El costo mensual fijo suma renta, mantenimiento y cargos fijos. Los servicios según consumo se pagan aparte. El desembolso inicial suma garantía y adelanto.</p>
             </section>

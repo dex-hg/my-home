@@ -4,14 +4,20 @@ import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
+import pe.utp.myhome.correo.CapturaCorreoPruebas;
+import pe.utp.myhome.correo.CapturaCorreoPruebas.BuzonPruebas;
 import pe.utp.myhome.cuenta.*;
 import pe.utp.myhome.seguridad.ServicioSesion;
 import static org.assertj.core.api.Assertions.*;
@@ -20,13 +26,24 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@Import(CapturaCorreoPruebas.class)
+@TestPropertySource(properties = {"myhome.correo.clave-codigos=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "myhome.correo.intervalo-avisos=PT1H"})
 class EntregaAdministrativaTest extends PruebasBackendBase {
+    private static final String CODIGO = "/registro/codigo";
     private static final AtomicInteger DIRECCIONES = new AtomicInteger();
-    private final String direccionPrueba = "2001:db8:1::" + Integer.toHexString(DIRECCIONES.incrementAndGet());
+    private final String numeroPrueba = Integer.toHexString(DIRECCIONES.incrementAndGet());
+    private final String direccionPrueba = "2001:db8:1::" + numeroPrueba;
+    private final String correoCliente = "cliente-" + numeroPrueba + "@example.invalid";
     @Autowired ServicioInvitaciones servicio;
     @Autowired RepositorioInvitaciones invitaciones;
     @Autowired ServicioPerfil perfiles;
     @Autowired ServicioSesion sesiones;
+    @Autowired BuzonPruebas buzon;
+    @Autowired CapturaCorreoPruebas.RelojPruebas reloj;
+
+    @BeforeEach
+    void reiniciarCorreo() { buzon.limpiar(); reloj.reiniciar(); }
 
     @Test
     void soloElPrincipalPuedeEmitirInvitaciones() throws Exception {
@@ -76,7 +93,7 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
 
     @Test
     void elClienteActivaSuCuentaYEntraConSuPropiaClave() throws Exception {
-        var invitacion = invitar("cliente@example.invalid");
+        var invitacion = invitar(correoCliente);
         var almacenada = invitaciones.findAll().getFirst();
         assertThat(almacenada.getHashToken()).hasSize(64).isNotEqualTo(invitacion.token());
         assertThat(almacenada.getVenceEn()).isAfter(OffsetDateTime.now().plusHours(47));
@@ -90,19 +107,22 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
         String pagina = navegador.perform(get("/activar-acceso").flashAttrs(validacion.getFlashMap()))
                 .andExpect(status().isOk()).andExpect(header().string("Referrer-Policy", "no-referrer"))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(pagina).contains("cliente@example.invalid", "Configura tu acceso").doesNotContain("name=\"nombreCompleto\"");
+        assertThat(pagina).contains(correoCliente, "Configura tu acceso").doesNotContain("name=\"nombreCompleto\"");
         simularDniEncontrado("71999111");
-        navegador.perform(datosActivacion(invitacion, "71999111", CLAVE))
-                .andExpect(redirectedUrl("/?vista=login"));
-        var cliente = usuarios.buscarPorCorreo("cliente@example.invalid").orElseThrow();
+        var pendiente = iniciarActivacion(invitacion);
+        assertThat(usuarios.buscarPorCorreo(correoCliente)).isEmpty();
+        assertThat(invitaciones.findAll().getFirst().getUsadaEn()).isNull();
+        assertThat(buzon.ultimo().destinatario()).isEqualTo(correoCliente);
+        navegador.perform(confirmar(pendiente)).andExpect(redirectedUrl("/?vista=login"));
+        var cliente = usuarios.buscarPorCorreo(correoCliente).orElseThrow();
         assertThat(cliente.getRol()).isEqualTo("ADMIN");
+        assertThat(cliente.isCorreoVerificado()).isTrue();
         assertThat(cliente.isAdministradorPrincipal()).isFalse();
         assertThat(cliente.getNombreCompleto()).isEqualTo("Nombre de prueba Ficticio");
         assertThat(codificador.matches(CLAVE, cliente.getContrasenaHash())).isTrue();
         navegador.perform(post("/login").with(csrf()).param("correo", cliente.getCorreo())
                         .param("password", CLAVE)).andExpect(redirectedUrl("/?vista=admin"));
-        assertThatThrownBy(() -> servicio.activar(invitacion.token(), "71999112", CLAVE, CLAVE))
-                .isInstanceOf(ExcepcionOperacion.class);
+        assertThatThrownBy(() -> servicio.consultar(invitacion.token())).isInstanceOf(ExcepcionOperacion.class);
         assertThat(usuarios.count()).isEqualTo(2);
     }
 
@@ -154,10 +174,10 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
             {"dni":"71999111","nombres":"Municipalidad","apellidoPaterno":"Distrital de","apellidoMaterno":"Costa"}
             """})
     void activacionRechazaUnaRespuestaDeDniInutilizable(String datos) throws Exception {
-        var invitacion = invitar("cliente@example.invalid");
+        var invitacion = invitar(correoCliente);
         simularDatosDni("71999111", datos);
-        navegador.perform(datosActivacion(invitacion, "71999111", CLAVE))
-                .andExpect(redirectedUrl("/activar-acceso"))
+        navegador.perform(confirmar(iniciarActivacion(invitacion)))
+                .andExpect(redirectedUrl(CODIGO))
                 .andExpect(flash().attributeExists("mensajeError"));
         assertThat(invitaciones.findAll().getFirst().getUsadaEn()).isNull();
         assertThat(usuarios.count()).isEqualTo(1);
@@ -165,41 +185,37 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
 
     @Test
     void activacionReintentaLaMismaInvitacionDespuesDeUnaCaida() throws Exception {
-        var invitacion = invitar("cliente@example.invalid");
+        var invitacion = invitar(correoCliente);
         simularConsultaDni("71999111", withStatus(HttpStatus.SERVICE_UNAVAILABLE));
         simularDniEncontrado("71999111");
-        var respuesta = navegador.perform(datosActivacion(invitacion, "71999111", CLAVE))
-                .andExpect(redirectedUrl("/activar-acceso"))
-                .andExpect(flash().attribute("dniActivacionPrevio", "71999111"))
+        var pendiente = iniciarActivacion(invitacion);
+        var respuesta = navegador.perform(confirmar(pendiente))
+                .andExpect(redirectedUrl(CODIGO))
+                .andExpect(flash().attributeExists("mensajeError"))
                 .andReturn();
         assertThat(respuesta.getFlashMap().toString()).doesNotContain(CLAVE);
         assertThat(invitaciones.findAll().getFirst().getUsadaEn()).isNull();
-        navegador.perform(get("/activar-acceso").flashAttrs(respuesta.getFlashMap()))
-                .andExpect(model().attribute("tokenActivacion", invitacion.token()))
-                .andExpect(model().attribute("dniActivacionPrevio", "71999111"));
-        navegador.perform(datosActivacion(invitacion, "71999111", CLAVE)).andExpect(redirectedUrl("/?vista=login"));
+        navegador.perform(get(CODIGO).session(pendiente.sesion()).flashAttrs(respuesta.getFlashMap()))
+                .andExpect(model().attribute("destinoRegistro", correoCliente));
+        navegador.perform(confirmar(pendiente)).andExpect(redirectedUrl("/?vista=login"));
     }
 
     @Test
     void dosActivacionesSimultaneasSoloCreanUnaCuenta() throws Exception {
-        var invitacion = invitar("cliente@example.invalid");
+        var invitacion = invitar(correoCliente);
         simularDniEncontrado("71999111");
+        var pendiente = iniciarActivacion(invitacion);
         var salida = new CountDownLatch(1);
         try (var ejecutor = Executors.newFixedThreadPool(2)) {
-            Callable<Boolean> activar = () -> {
+            Callable<String> activar = () -> {
                 salida.await(5, TimeUnit.SECONDS);
-                try {
-                    servicio.activar(invitacion.token(), "71999111", CLAVE, CLAVE);
-                    return true;
-                } catch (ExcepcionOperacion excepcion) {
-                    return false;
-                }
+                return navegador.perform(confirmar(pendiente)).andReturn().getResponse().getRedirectedUrl();
             };
             var primera = ejecutor.submit(activar);
             var segunda = ejecutor.submit(activar);
             salida.countDown();
             assertThat(java.util.List.of(primera.get(10, TimeUnit.SECONDS), segunda.get(10, TimeUnit.SECONDS)))
-                    .containsExactlyInAnyOrder(true, false);
+                    .containsExactlyInAnyOrder("/?vista=login", "/?vista=registro");
         }
         assertThat(usuarios.count()).isEqualTo(2);
     }
@@ -250,6 +266,21 @@ class EntregaAdministrativaTest extends PruebasBackendBase {
     private ServicioInvitaciones.InvitacionCreada invitar(String correo) {
         actuarComo(designarPrincipal(cuenta("Administrador", "ADMIN")));
         return servicio.crear(correo, CLAVE, null).creada();
+    }
+
+    private record ActivacionPendiente(MockHttpSession sesion, String codigo) { }
+
+    private ActivacionPendiente iniciarActivacion(ServicioInvitaciones.InvitacionCreada invitacion) throws Exception {
+        var inicio = navegador.perform(datosActivacion(invitacion, "71999111", CLAVE)).andExpect(redirectedUrl(CODIGO)).andReturn();
+        return new ActivacionPendiente((MockHttpSession) inicio.getRequest().getSession(false), buzon.ultimo().codigo());
+    }
+
+    private MockHttpServletRequestBuilder confirmar(ActivacionPendiente pendiente) {
+        return post(CODIGO).session(pendiente.sesion()).with(csrf()).accept(MediaType.TEXT_HTML)
+                .param("codigo", pendiente.codigo()).with(solicitud -> {
+                    solicitud.setRemoteAddr(direccionPrueba);
+                    return solicitud;
+                });
     }
 
     private MockHttpServletRequestBuilder datosActivacion(ServicioInvitaciones.InvitacionCreada invitacion, String dni,

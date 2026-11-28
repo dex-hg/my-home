@@ -9,8 +9,8 @@
                       th:with="destinos=${ {correo:'registroCorreo',contrasena:'registroClave',dni:'registroDni',rol:'registroRol'} }">
                 <div th:replace="~{fragmentos/avisos-interfaz :: resumen(${erroresRegistro}, ${destinos})}"></div>
             </th:block>
-            <p class="text-body-secondary">Obtendremos tu nombre al consultar tu DNI.</p>
-            <form method="post" th:action="@{/registro}" th:data-renovar-csrf="@{/sesion/csrf}">
+            <p class="text-body-secondary">Confirma tu correo para crear la cuenta. Obtendremos tu nombre al consultar tu DNI.</p>
+            <form method="post" th:action="@{/registro}" th:data-renovar-csrf="@{/sesion/csrf}" data-evitar-doble-envio>
                 <input th:if="${regreso != null}" type="hidden" name="regreso" th:value="${regreso}">
                 <div>
                     <label for="registroCorreo" class="form-label">Correo electrónico</label>
@@ -45,7 +45,7 @@
                         <div id="errorRol" th:if="${erroresRegistro?.get('rol') != null}" class="form-text text-danger" th:text="${erroresRegistro.get('rol')}"></div>
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary">Crear cuenta</button>
+                <button type="submit" class="btn btn-primary">Enviar código</button>
             </form>
             <p class="acceso-pie">¿Ya tienes cuenta? <a th:href="@{/(vista='login',regreso=${regreso})}">Inicia sesión</a></p>
         </div>

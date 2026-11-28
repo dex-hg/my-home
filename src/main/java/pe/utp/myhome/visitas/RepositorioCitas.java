@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import pe.utp.myhome.inmuebles.Inmueble;
 
 public interface RepositorioCitas extends JpaRepository<CitaVisita, Long> {
     Optional<CitaVisita> findByIdInmuebleAndInicioVisitaAndEstadoCita(Long inmueble, OffsetDateTime inicio, String estado);
@@ -44,8 +45,17 @@ public interface RepositorioCitas extends JpaRepository<CitaVisita, Long> {
     List<OffsetDateTime> ocupaciones(@Param("visitante") Long visitante, @Param("propietario") Long propietario,
                                      @Param("desde") OffsetDateTime desde, @Param("hasta") OffsetDateTime hasta);
 
-    @Query("select c from CitaVisita c where c.idInquilino = :inquilino order by c.idCita desc")
-    List<CitaVisita> listarDeInquilino(@Param("inquilino") Long inquilino);
+    interface VisitaPropia {
+        CitaVisita getCita();
+        Inmueble getInmueble();
+    }
+
+    @Query("""
+            select c as cita, i as inmueble from CitaVisita c
+            left join Inmueble i on i.idInmueble = c.idInmueble
+            where c.idInquilino = :inquilino order by c.idCita desc
+            """)
+    List<VisitaPropia> listarDeInquilino(@Param("inquilino") Long inquilino);
 
     @Query("select c from CitaVisita c, Inmueble i where c.idInmueble = i.idInmueble and i.idPropietario = :propietario order by c.idCita desc")
     List<CitaVisita> listarDePropietario(@Param("propietario") Long propietario);

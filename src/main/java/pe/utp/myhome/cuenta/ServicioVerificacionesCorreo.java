@@ -121,8 +121,7 @@ class ServicioVerificacionesCorreo {
     }
 
     private Emision emitir(VerificacionCorreo intento, OffsetDateTime ahora) {
-        String codigo;
-        do { codigo = codigos.generar(); } while (codigos.coincide(intento, codigo));
+        String codigo = codigos.generarDistinto(intento.id(), intento.huella());
         String huella = codigos.huella(intento.id(), codigo);
         intento.emitir(huella, ahora);
         return new Emision(intento.id(), intento.destino(), intento.finalidad(), codigo, "codigo/" + UUID.randomUUID(), intento.caducaEn());
@@ -130,7 +129,7 @@ class ServicioVerificacionesCorreo {
 
     private OffsetDateTime ahora() { return OffsetDateTime.now(reloj); }
 
-    private void exigirDisponible() {
+    void exigirDisponible() {
         if (!disponible()) {
             throw new ExcepcionOperacion(HttpStatus.SERVICE_UNAVAILABLE, "El envío de códigos no está disponible. Intenta más tarde.");
         }

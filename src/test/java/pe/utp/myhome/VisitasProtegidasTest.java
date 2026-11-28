@@ -1,5 +1,6 @@
 package pe.utp.myhome;
 
+import java.nio.charset.StandardCharsets;
 import java.time.DayOfWeek;
 import java.time.OffsetDateTime;
 import java.time.temporal.TemporalAdjusters;
@@ -52,6 +53,35 @@ class VisitasProtegidasTest extends PruebasBackendBase {
         reservar(primero, inmueble);
         actuarComo(segundo);
         assertThat(servicio.listarPropias()).isEmpty();
+    }
+
+    @Test
+    void misVisitasMuestraLosDetallesDelAnuncioSoloAlVisitante() throws Exception {
+        var titular = cuenta("Titular de la vivienda", "PROPIETARIO");
+        var visitante = cuenta("Visitante", "INQUILINO");
+        var anuncio = propiedad(titular);
+        consultas.update("""
+                UPDATE inmuebles SET tipo_vivienda = 'DEPARTAMENTO', banos = 1, agua_cobro = 'FIJO', agua_importe = 45.00
+                WHERE id_inmueble = ?
+                """, anuncio.getIdInmueble());
+        var visita = reservar(visitante, anuncio);
+
+        String propia = navegador.perform(get("/?vista=miscitas").with(como(visitante))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(propia).contains("visita-" + visita.getIdCita(), "Mostrar más detalles", titular.getNombreCompleto(),
+                "Agua", "S/ 45.00", "Internet").doesNotContain(titular.getDni(), titular.getCorreo());
+
+        var otraCuenta = cuenta("Otro visitante", "INQUILINO");
+        String ajena = navegador.perform(get("/?vista=miscitas").with(como(otraCuenta))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(ajena).doesNotContain("Mostrar más detalles", titular.getNombreCompleto());
+
+        actuarComo(visitante);
+        servicio.cancelar(visita.getIdCita());
+        consultas.update("UPDATE inmuebles SET estado_disponibilidad = 'ALQUILADO' WHERE id_inmueble = ?", anuncio.getIdInmueble());
+        String historial = navegador.perform(get("/?vista=miscitas").with(como(visitante))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(historial).contains("Historial de visitas", "Mostrar más detalles", titular.getNombreCompleto());
     }
 
     @Test

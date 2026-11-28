@@ -38,7 +38,13 @@ class CodigosCorreo {
 
     boolean disponible() { return clave != null; }
 
-    String generar() { return String.format(Locale.ROOT, "%06d", aleatorio.nextInt(1_000_000)); }
+    String generarDistinto(UUID id, String huellaAnterior) {
+        String codigo;
+        do {
+            codigo = String.format(Locale.ROOT, "%06d", aleatorio.nextInt(1_000_000));
+        } while (coincide(id, huellaAnterior, codigo));
+        return codigo;
+    }
 
     String huella(UUID intento, String codigo) {
         try {
@@ -51,9 +57,13 @@ class CodigosCorreo {
     }
 
     boolean coincide(VerificacionCorreo intento, String codigo) {
+        return coincide(intento.id(), intento.huella(), codigo);
+    }
+
+    boolean coincide(UUID id, String huellaGuardada, String codigo) {
         return clave != null && codigo != null && codigo.matches("[0-9]{6}")
-                && intento.huella() != null
-                && MessageDigest.isEqual(huella(intento.id(), codigo).getBytes(StandardCharsets.US_ASCII),
-                        intento.huella().getBytes(StandardCharsets.US_ASCII));
+                && huellaGuardada != null
+                && MessageDigest.isEqual(huella(id, codigo).getBytes(StandardCharsets.US_ASCII),
+                        huellaGuardada.getBytes(StandardCharsets.US_ASCII));
     }
 }

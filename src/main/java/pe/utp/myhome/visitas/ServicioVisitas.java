@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
 import pe.utp.myhome.cuenta.Usuario;
+import pe.utp.myhome.inmuebles.DatosInmuebleVista;
 import pe.utp.myhome.inmuebles.Inmueble;
 import pe.utp.myhome.inmuebles.RepositorioInmuebles;
 import pe.utp.myhome.inmuebles.ServicioInmuebles;
@@ -41,6 +42,7 @@ public class ServicioVisitas {
 
     public record TurnoDisponible(String valor, String etiqueta) { }
     public record DiaDisponible(LocalDate fecha, String etiqueta, List<TurnoDisponible> turnos) { }
+    public record VisitaPropia(CitaVisita cita, DatosInmuebleVista datosAnuncio) { }
 
     @Transactional
     public CitaVisita reservar(DatosReserva datos) {
@@ -218,9 +220,14 @@ public class ServicioVisitas {
     }
 
     @Transactional(readOnly = true)
-    public List<CitaVisita> listarPropias() {
+    public List<VisitaPropia> listarPropias() {
         Usuario actor = sesiones.actual();
-        return actor == null ? List.of() : citas.listarDeInquilino(actor.getIdUsuario());
+        if (actor == null) { return List.of(); }
+        return citas.listarDeInquilino(actor.getIdUsuario()).stream().map(visita -> {
+            Inmueble anuncio = visita.getInmueble();
+            return new VisitaPropia(visita.getCita(), ServicioInmuebles.aprobado(anuncio)
+                    ? new DatosInmuebleVista(anuncio) : null);
+        }).toList();
     }
 
     @Transactional(readOnly = true)

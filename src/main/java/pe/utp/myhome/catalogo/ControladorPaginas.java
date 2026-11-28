@@ -153,7 +153,6 @@ public class ControladorPaginas {
         }
         modelo.addAttribute("vistaActiva", vista);
         modelo.addAttribute("usuarioActual", usuario);
-        modelo.addAttribute("cantidadNotificacionesSinLeer", usuario == null ? 0 : notificaciones.contarSinLeer());
         OffsetDateTime ahora = CalendarioVisitas.ahora();
         prepararAgenda(vista, usuario, ahora, modelo);
         modelo.addAttribute("tiposVivienda", TipoVivienda.values());
@@ -272,7 +271,6 @@ public class ControladorPaginas {
                 modelo.addAttribute("hiloChat", hilo);
                 modelo.addAttribute("bandejaChat", chat.bandeja(pagina));
                 modelo.addAttribute("motivosReporteChat", reportesChat.motivos());
-                modelo.addAttribute("cantidadNotificacionesSinLeer", notificaciones.contarSinLeer());
             }
         } else if ("admin".equals(vista)) {
             mesa.preparar(solicitud.getParameter("seccion"), solicitud.getParameter("estado"),
@@ -298,6 +296,7 @@ public class ControladorPaginas {
             modelo.addAttribute("avisoAlquileres", CategoriaAvisoCorreo.ALQUILERES.habilitada(usuario));
             modelo.addAttribute("avisoBusquedas", CategoriaAvisoCorreo.BUSQUEDAS.habilitada(usuario));
         }
+        modelo.addAttribute("cantidadNotificacionesSinLeer", usuario == null ? 0 : notificaciones.contarSinLeer());
         return "index";
     }
 
@@ -400,12 +399,15 @@ public class ControladorPaginas {
         if ("miscitas".equals(vista)) {
             modelo.addAttribute("propuestasAlquiler", alquileres.listarRecibidas());
             modelo.addAttribute("alquileresActivosRecibidos", registrosAlquiler.identificarActivosRecibidos());
-            List<CitaVisita> propias = visitas.listarPropias();
+            var visitasPropias = visitas.listarPropias();
+            var propias = visitasPropias.stream().map(ServicioVisitas.VisitaPropia::cita).toList();
             List<CitaVisita> activas = activas(propias, ahora);
             modelo.addAttribute("misCitasActivas", activas);
             modelo.addAttribute("misCitasHistorial", propias.stream().filter(cita -> !cita.estaActiva(ahora)).toList());
+            modelo.addAttribute("detallesMisVisitas", visitasPropias.stream().filter(visita -> visita.datosAnuncio() != null)
+                    .collect(Collectors.toMap(visita -> visita.cita().getIdCita(), ServicioVisitas.VisitaPropia::datosAnuncio)));
             modelo.addAttribute("cantidadCitasPropias", activas.size());
-        } else {
+        } else if (Set.of("INQUILINO", "PROPIETARIO").contains(usuario.getRol())) {
             modelo.addAttribute("cantidadCitasPropias", visitas.contarPropiasActivas(cuenta, ahora));
         }
         if ("PROPIETARIO".equals(usuario.getRol())) {
