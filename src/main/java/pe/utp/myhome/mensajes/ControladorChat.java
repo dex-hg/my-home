@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import pe.utp.myhome.catalogo.RutasCatalogo;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.FormulariosWeb;
 
@@ -59,19 +60,36 @@ public class ControladorChat {
 
     @PostMapping("/mensajes/enviar")
     public String enviar(@RequestParam(required = false) Long conversacion, @RequestParam(required = false) Long inmueble,
-                         @RequestParam(required = false) String contenido, HttpServletRequest solicitud,
+                         @RequestParam(required = false) String contenido, @RequestParam(required = false) String regreso,
+                         HttpServletRequest solicitud,
                          RedirectAttributes redireccion) {
         try {
-            return "redirect:" + ServicioChat.ruta(chat.enviar(conversacion, inmueble, contenido));
+            return "redirect:" + enviarMensaje(conversacion, inmueble, contenido, regreso);
         } catch (ExcepcionOperacion excepcion) {
             avisarError(solicitud, redireccion, excepcion);
             if (excepcion.getEstado() == HttpStatus.TOO_MANY_REQUESTS) {
                 redireccion.addFlashAttribute("borradorChat", contenido);
             }
-            String regreso = conversacion != null || excepcion.getEstado() == HttpStatus.CONFLICT
+            String destino = conversacion != null || excepcion.getEstado() == HttpStatus.CONFLICT
                     ? ServicioChat.ruta(conversacion) : ServicioChat.rutaInicio(inmueble);
-            return "redirect:" + regreso;
+            return "redirect:" + RutasCatalogo.conOrigenBusqueda(destino, regreso);
         }
+    }
+
+    public record Envio(String destino) { }
+
+    @PostMapping(path = "/mensajes/enviar", headers = "X-MyHome-Chat=json", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public ResponseEntity<Envio> enviarDesdeChat(@RequestParam(required = false) Long conversacion,
+                                                @RequestParam(required = false) Long inmueble,
+                                                @RequestParam(required = false) String contenido,
+                                                @RequestParam(required = false) String regreso) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(new Envio(enviarMensaje(conversacion, inmueble, contenido, regreso)));
+    }
+
+    private String enviarMensaje(Long conversacion, Long inmueble, String contenido, String regreso) {
+        return RutasCatalogo.conOrigenBusqueda(ServicioChat.ruta(chat.enviar(conversacion, inmueble, contenido)), regreso);
     }
 
     @PostMapping("/mensajes/reportar")

@@ -35,7 +35,8 @@
     <p th:if="${#lists.isEmpty(anunciosRevision)}" class="estado-vacio"
        th:text="${estadoAdmin == 'pendientes' and #strings.isEmpty(consultaAdmin) ? 'No hay anuncios pendientes de revisión.' : 'No hay anuncios con estos criterios.'}"></p>
     <div class="superficie lista-revision" th:unless="${#lists.isEmpty(anunciosRevision)}">
-        <article th:each="item : ${anunciosRevision}" class="revision-anuncio">
+        <article th:each="item : ${anunciosRevision}" class="revision-anuncio"
+                 th:classappend="${item.idInmueble == publicacionAvisada ? 'publicacion-avisada' : ''}">
             <div class="revision-principal">
                 <span class="estado-mesa" th:classappend="${item.verificado ? 'estado-aprobado' : (item.rechazado ? 'estado-rechazado' : 'estado-pendiente')}"
                       th:text="${item.estadoRevision}"></span>
@@ -118,7 +119,8 @@
                 <div class="modal-body">
                     <p class="fw-semibold text-break" data-titulo-rechazo></p>
                     <p class="alert alert-warning" id="efectoRechazoAnuncio">El anuncio se retirará del catálogo. Si tiene visitas futuras, se cancelarán.</p>
-                    <p th:if="${rechazoPrevio != null}" class="alert alert-danger" role="alert" data-error-rechazo th:text="${mensajeError}"></p>
+                    <p th:if="${rechazoPrevio != null}" class="alert alert-danger aviso-interfaz" id="errorMotivoRechazo"
+                       role="alert" data-error-rechazo th:text="${mensajeError}"></p>
                     <label class="form-label" for="motivoRechazoAnuncio">Motivo del rechazo</label>
                     <textarea class="form-control" id="motivoRechazoAnuncio" name="motivo" rows="4"
                               required minlength="3" maxlength="500" aria-describedby="ayudaMotivoRechazo" th:text="${rechazoPrevio?.get('motivo')}"></textarea>

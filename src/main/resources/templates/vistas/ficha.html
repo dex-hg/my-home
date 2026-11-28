@@ -2,7 +2,6 @@
      th:attr="data-modal-inicial=${modalInicial}"
      th:with="inm=${ficha}, regresoVisita=|${urlBusqueda}&inmueble=${ficha.idInmueble}&accion=visita|,
               regresoResena=|${urlBusqueda}&inmueble=${ficha.idInmueble}&accion=resena|,
-              regresoChat=|${urlBusqueda}&inmueble=${ficha.idInmueble}&accion=chat|,
               regresoFicha=|${urlBusqueda}&inmueble=${ficha.idInmueble}&accion=ficha|">
     <nav aria-label="Volver a la búsqueda" class="ficha-volver">
         <a th:href="${urlBusqueda}" class="enlace-icono">
@@ -23,11 +22,21 @@
             <div th:replace="~{fragmentos/accion-favorito :: control(${inm}, ${regresoFicha})}"></div>
         </div>
     </header>
+    <th:block th:replace="~{fragmentos/avisos-interfaz :: pagina}"></th:block>
 
     <div class="ficha-disposicion">
-        <aside class="ficha-reserva superficie" aria-labelledby="titulo-reserva">
+        <section class="ficha-resumen superficie" aria-labelledby="titulo-renta">
             <p class="etiqueta" th:text="${inm.tipoOperacion == 'Alquiler Temporal' ? 'ALQUILER TEMPORAL' : 'ALQUILER MENSUAL'}"></p>
-            <h2 id="titulo-reserva"><strong th:insert="~{fragmentos/costos-alquiler :: moneda(${inm.costos.renta()})}"></strong> <small>de renta al mes</small></h2>
+            <h2 id="titulo-renta"><strong th:insert="~{fragmentos/costos-alquiler :: moneda(${inm.costos.renta()})}"></strong> <small>de renta al mes</small></h2>
+            <dl class="ficha-mudanza">
+                <dt>Disponible para mudarse desde</dt>
+                <dd th:text="${inm.mudanzaVisible}"></dd>
+            </dl>
+        </section>
+        <div class="ficha-foto" th:classappend="${fotosFicha.isEmpty() ? 'ficha-foto-sin-galeria' : ''}">
+            <div th:replace="~{fragmentos/archivos-anuncio :: galeria(${inm.idInmueble}, ${inm.titulo}, ${fotosFicha})}"></div>
+        </div>
+        <aside class="ficha-reserva superficie" aria-label="Costos y acciones del anuncio">
             <div class="ficha-reserva-acciones">
                 <button th:if="${turnosFicha != null}" type="button" class="btn btn-primary"
                         data-bs-toggle="modal" th:data-bs-target="|#modalVisita${inm.idInmueble}|">
@@ -36,14 +45,7 @@
                 </button>
                 <a th:if="${inm.visitable and usuarioActual == null}" th:href="@{/(vista='login',regreso=${regresoVisita})}"
                    class="btn btn-primary"><svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#calendario"></use></svg> Agendar visita</a>
-                <th:block th:if="${inm.visitable and (usuarioActual == null or
-                               ((usuarioActual.rol == 'INQUILINO' or usuarioActual.rol == 'PROPIETARIO')
-                                   and !inm.esPropio(usuarioActual.idUsuario)))}">
-                    <a class="btn btn-outline-primary" th:href="${usuarioActual == null}
-                        ? @{/(vista='login',regreso=${regresoChat})} : @{/(vista='mensajes',inmueble=${inm.idInmueble})}">
-                        Consultar al propietario
-                    </a>
-                </th:block>
+                <a th:replace="~{fragmentos/accion-contacto :: enlace(${inm}, ${urlBusqueda})}"></a>
                 <p th:if="${inm.visitable and usuarioActual == null}">Inicia sesión para elegir un turno o enviar un mensaje.</p>
                 <p th:if="${!inm.visitable}">Este anuncio no admite visitas por el momento.</p>
                 <a th:if="${usuarioActual != null and inm.esPropio(usuarioActual.idUsuario)}"
@@ -56,9 +58,6 @@
                 <dd th:insert="~{fragmentos/costos-alquiler :: total(${inm.costos.desembolsoInicial()})}"></dd>
             </dl>
         </aside>
-        <figure class="ficha-foto" th:classappend="${fotosFicha.isEmpty() ? 'ficha-foto-sin-galeria' : ''}">
-            <div th:replace="~{fragmentos/archivos-anuncio :: galeria(${inm.idInmueble}, ${inm.titulo}, ${fotosFicha})}"></div>
-        </figure>
         <div class="ficha-datos">
             <section class="ficha-seccion" aria-labelledby="titulo-inmueble">
                 <h2 id="titulo-inmueble">Sobre el inmueble</h2>
@@ -75,7 +74,6 @@
                         <dt>Baño del cuarto</dt><dd th:text="${inm.datosVivienda.banoCuarto().etiqueta}"></dd>
                         <dt>Espacios compartidos</dt><dd th:text="${inm.datosVivienda.espaciosCompartidos()}"></dd>
                     </th:block>
-                    <dt>Disponible para mudarse desde</dt><dd th:text="${inm.mudanzaVisible}"></dd>
                     <dt>Dirección de referencia</dt><dd th:text="${inm.direccionReferencia ?: 'Por consultar'}"></dd>
                     <dt>Perfil familiar</dt><dd th:text="${inm.perfilFamiliar}"></dd>
                     <dt>Hijos</dt><dd th:text="${inm.cantidadMaxHijos == 0 ? 'No admite' : 'Hasta ' + inm.cantidadMaxHijos}"></dd>

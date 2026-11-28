@@ -1,0 +1,26 @@
+<th:block th:fragment="pagina">
+    <div th:if="${mensajeExito != null and favoritoEnVista != true}" class="alert alert-success aviso-interfaz" role="status">
+        <strong th:text="${mensajeExito}"></strong>
+        <p th:if="${detalleAviso != null}" class="mb-0 mt-1" th:text="${detalleAviso}"></p>
+        <a th:if="${visitaAvisada != null and vistaActiva == 'miscitas'}" class="alert-link"
+           th:href="|#visita-${visitaAvisada}|">Ver esta visita</a>
+    </div>
+    <div th:if="${mensajeError != null and favoritoEnVista != true and rechazoPrevio == null
+                and !(vistaActiva == 'mensajes' and hiloChat != null and hiloChat.antes() == null)}"
+         class="alert alert-danger aviso-interfaz" tabindex="-1" data-restaurar-foco role="alert">
+        <p class="mb-0" th:text="${mensajeError}"></p>
+        <a th:if="${anuncioNoDisponible == true}" class="alert-link" th:href="${urlBusqueda}">Ver resultados disponibles</a>
+    </div>
+</th:block>
+
+<div th:fragment="resumen(errores, destinos)" class="alert alert-danger aviso-interfaz"
+     tabindex="-1" data-restaurar-foco role="alert">
+    <h2 class="h6">Revisa los datos señalados</h2>
+    <ul class="mb-0">
+        <li th:each="error : ${errores}">
+            <a th:if="${destinos[error.key] != null}" class="alert-link"
+               th:href="|#${destinos[error.key]}|" th:text="${error.value}"></a>
+            <span th:if="${destinos[error.key] == null}" th:text="${error.value}"></span>
+        </li>
+    </ul>
+</div>

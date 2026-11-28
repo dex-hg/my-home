@@ -20,7 +20,7 @@ public final class RutasCatalogo {
             "perfilFamiliar", "cantidadHijos", "cantidadMascotas", "estacion", "radio");
     private static final Set<String> ACCIONES = Set.of("ficha", "visita", "resena", "chat");
     private static final Set<String> ORDENES = Set.of("precio-asc", "precio-desc");
-    private static final Set<String> CLAVES_RUTA = Set.of("vista", "inmueble", "accion", "modo", "orden", "soloVerificados");
+    private static final Set<String> CLAVES_RUTA = Set.of("vista", "inmueble", "accion", "modo", "orden", "soloVerificados", "alerta");
 
     public record FiltroActivo(String etiqueta, String enlace) { }
 
@@ -84,6 +84,20 @@ public final class RutasCatalogo {
         return identificador == null ? ruta : ruta + "&editarBusqueda=" + identificador;
     }
 
+    static String abrirAlerta(String ruta) { return ruta + "&alerta=true"; }
+
+    public static String origenBusqueda(String ruta) {
+        String segura = validarRegreso(ruta);
+        if (segura == null) { return null; }
+        return UriComponentsBuilder.fromUriString(segura).replaceQueryParam("inmueble")
+                .replaceQueryParam("accion").replaceQueryParam("alerta").build(true).toUriString();
+    }
+
+    public static String conOrigenBusqueda(String destino, String origen) {
+        String segura = origenBusqueda(origen);
+        return segura == null ? destino : destino + "&regreso=" + UriUtils.encodeQueryParam(segura, StandardCharsets.UTF_8);
+    }
+
     private static <N extends Number> N numero(String valor, Class<N> tipo) {
         return valor == null || valor.isBlank() ? null : NumberUtils.parseNumber(valor, tipo);
     }
@@ -141,7 +155,8 @@ public final class RutasCatalogo {
                     entrada.getValue().size() != 1 || !permitido(entrada.getKey()))) {
                 return null;
             }
-            if ((parametros.containsKey("modo") && !"mapa".equals(parametros.getFirst("modo")))
+            if ((parametros.containsKey("alerta") && !"true".equals(parametros.getFirst("alerta")))
+                    || (parametros.containsKey("modo") && !"mapa".equals(parametros.getFirst("modo")))
                     || (parametros.containsKey("orden") && !ordenValido(parametros.getFirst("orden")))) {
                 return null;
             }
@@ -171,7 +186,7 @@ public final class RutasCatalogo {
     public static String retomar(String regreso, Long inmueble, String accion) {
         String destino = validarRegreso(regreso);
         var ruta = UriComponentsBuilder.fromUri(URI.create(destino == null ? BUSCADOR : destino))
-                .replaceQueryParam("inmueble").replaceQueryParam("accion");
+                .replaceQueryParam("inmueble").replaceQueryParam("accion").replaceQueryParam("alerta");
         if (inmueble != null && inmueble > 0 && ACCIONES.contains(accion)) {
             ruta.queryParam("inmueble", inmueble).queryParam("accion", accion);
         }

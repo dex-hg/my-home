@@ -13,6 +13,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class BusquedasGuardadasWebTest extends PruebasBackendBase {
     @Test
+    void ofreceAlertasEnResultadosVaciosYEvitaDuplicarlasAlCambiarLaVista() throws Exception {
+        var cuenta = cuenta("Persona que activa una alerta", "INQUILINO");
+        var ruta = "/?vista=buscar&zona=Campoy&presupuestoMax=900";
+        var editor = ruta + "&alerta=true";
+        assertThat(pagina(get(editor))).contains("Iniciar sesión para crear la alerta", "Campoy", "alerta%3Dtrue");
+        assertThat(pagina(get(editor).with(como(cuenta)))).contains("Crear alerta", "Guardar sin alertas", "Hasta S/ 900");
+
+        navegador.perform(guardar(cuenta, ruta).param("desdeCatalogo", "true").param("alertas", "true"))
+                .andExpect(redirectedUrl("/?vista=busquedas")).andExpect(flash().attribute("mensajeExito", "Alerta creada."));
+        navegador.perform(guardar(cuenta, ruta + "&orden=precio-asc&modo=mapa").param("desdeCatalogo", "true"))
+                .andExpect(redirectedUrl("/?vista=busquedas")).andExpect(flash().attributeExists("mensajeBusquedaExistente"));
+        assertThat(consultas.queryForObject("SELECT count(*) FROM busquedas_guardadas", Long.class)).isEqualTo(1L);
+        assertThat(pagina(get(editor).with(como(cuenta)))).contains("Ya guardaste estos filtros", "Gestionar búsqueda guardada");
+        assertThat(pagina(get("/?vista=busquedas").with(como(cuenta)))).contains("Alertas activadas");
+    }
+
+    @Test
     void reabreYEditaLosFiltrosGuardadosConAccesoSoloDeLaCuenta() throws Exception {
         var inquilino = cuenta("Persona que guarda", "INQUILINO");
         var otra = cuenta("Otra persona", "INQUILINO");

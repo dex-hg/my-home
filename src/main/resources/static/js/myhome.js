@@ -50,6 +50,7 @@ function abrirModalPendiente() {
     const accion = [...document.querySelectorAll('[data-bs-target]')]
         .find(boton => boton.dataset.bsTarget === '#' + identificador);
     modal.addEventListener('hidden.bs.modal', () => accion?.focus(), { once: true });
+    modal.addEventListener('shown.bs.modal', () => modal.querySelector('[data-restaurar-foco]')?.focus(), { once: true });
     bootstrap.Modal.getOrCreateInstance(modal).show();
 }
 
@@ -75,7 +76,12 @@ function prepararDialogoRechazo() {
         titulo.textContent = datos.tituloAnuncio || 'Anuncio #' + datos.idInmueble;
         const reintento = datos.idInmueble === idPrevio;
         motivo.value = reintento ? motivoPrevio : '';
-        if (error) error.hidden = !reintento;
+        if (error) {
+            error.hidden = !reintento;
+            motivo.setAttribute('aria-describedby', reintento ? 'ayudaMotivoRechazo errorMotivoRechazo' : 'ayudaMotivoRechazo');
+            if (reintento) motivo.setAttribute('aria-invalid', 'true');
+            else motivo.removeAttribute('aria-invalid');
+        }
     });
     dialogo.addEventListener('shown.bs.modal', () => motivo.focus());
 
@@ -180,10 +186,49 @@ document.addEventListener('DOMContentLoaded', () => {
         if (imagen.complete && imagen.naturalWidth === 0) mostrarFotoAusente(imagen);
     }
     prepararEnlaceInvitacion();
+    prepararMenuNavegacion();
     prepararDialogoRechazo();
     prepararConfirmaciones();
+    prepararEnviosUnicos();
+    const destino = [...document.querySelectorAll('[data-restaurar-foco]')]
+        .find(elemento => !elemento.closest('.modal') && elemento.getClientRects().length);
+    destino?.focus();
     abrirModalPendiente();
 });
+
+function prepararMenuNavegacion() {
+    const menu = document.getElementById('menuPrincipal');
+    const boton = document.querySelector('[aria-controls="menuPrincipal"]');
+    if (!menu || !boton || typeof bootstrap === 'undefined') return;
+    const cerrarMenu = () => {
+        bootstrap.Collapse.getOrCreateInstance(menu, { toggle: false }).hide();
+        boton.focus();
+    };
+    menu.closest('nav').addEventListener('keydown', evento => {
+        if (evento.key !== 'Escape' || evento.defaultPrevented || boton.getAttribute('aria-expanded') !== 'true') return;
+        evento.preventDefault();
+        if (menu.classList.contains('collapsing')) {
+            menu.addEventListener('shown.bs.collapse', cerrarMenu, { once: true });
+            return;
+        }
+        cerrarMenu();
+    });
+}
+
+function prepararEnviosUnicos() {
+    document.addEventListener('submit', evento => {
+        const formulario = evento.target;
+        if (evento.defaultPrevented || !formulario.matches('[data-evitar-doble-envio]')) return;
+        if (formulario.hasAttribute('aria-busy')) {
+            evento.preventDefault();
+            return;
+        }
+        formulario.setAttribute('aria-busy', 'true');
+    });
+    window.addEventListener('pageshow', () => {
+        document.querySelectorAll('[data-evitar-doble-envio][aria-busy]').forEach(formulario => formulario.removeAttribute('aria-busy'));
+    });
+}
 
 function prepararEnlaceInvitacion() {
     const campo = document.querySelector('[data-enlace-relativo]');

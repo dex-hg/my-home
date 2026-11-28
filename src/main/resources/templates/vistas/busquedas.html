@@ -2,20 +2,24 @@
     <header class="encabezado-pagina panel-cabecera">
         <h1 class="titulo-editorial titulo-pagina mb-0">Búsquedas guardadas</h1>
         <a class="btn" th:classappend="${#lists.isEmpty(busquedasGuardadas) ? 'btn-primary' : 'btn-outline-primary'}"
-           th:href="@{/(vista='buscar')}">Explorar viviendas</a>
+           th:href="${regresoAlerta ?: '/?vista=buscar'}" th:text="${regresoAlerta == null ? 'Explorar viviendas' : 'Volver a resultados'}"></a>
     </header>
+    <th:block th:replace="~{fragmentos/avisos-interfaz :: pagina}"></th:block>
+    <p th:if="${mensajeBusquedaExistente != null}" class="alert alert-info" role="status" th:text="${mensajeBusquedaExistente}"></p>
     <nav th:replace="~{fragmentos/navegacion :: guardados}"></nav>
     <p th:if="${#lists.isEmpty(busquedasGuardadas)}" class="estado-vacio">Aplica tus filtros en el catálogo y guarda la búsqueda para repetirla.</p>
-    <p th:unless="${#lists.isEmpty(busquedasGuardadas)}">
-        Para recibir coincidencias en tu bandeja de correo, activa Búsquedas guardadas en
+    <p th:unless="${#lists.isEmpty(busquedasGuardadas) or correoDeBusquedasActivo}">
+        Las coincidencias aparecen en «Avisos». Puedes activar el envío en
         <a th:href="@{/(vista='cuenta')} + '#avisos-correo'">Avisos por correo</a>.
     </p>
     <ul th:unless="${#lists.isEmpty(busquedasGuardadas)}" class="list-unstyled d-grid gap-3" aria-label="Búsquedas guardadas">
-        <li th:each="busqueda : ${busquedasGuardadas}" class="superficie p-3 p-md-4">
+        <li th:each="busqueda : ${busquedasGuardadas}" class="superficie p-3 p-md-4" th:id="|busqueda-${busqueda.idBusqueda}|"
+            th:classappend="${busqueda.idBusqueda == busquedaAvisada ? 'registro-avisado' : ''}">
             <article class="d-flex flex-wrap justify-content-between align-items-start gap-3">
                 <div class="text-break">
                     <h2 class="h5 mb-1" th:text="${busqueda.nombre}"></h2>
-                    <p class="mb-1 text-body-secondary" th:text="${busqueda.alertas ? 'Alertas activadas' : 'Alertas desactivadas'}"></p>
+                    <p class="mb-2"><span class="panel-estado" th:classappend="${busqueda.alertas ? 'panel-estado-aprobado' : ''}"
+                       th:text="${busqueda.alertas ? 'Alertas activadas' : 'Alertas desactivadas'}"></span></p>
                     <p class="mb-0" th:if="${#lists.isEmpty(busqueda.filtros)}">Todos los anuncios</p>
                     <ul class="d-flex flex-wrap list-unstyled gap-2 mb-0" aria-label="Filtros guardados">
                         <li th:each="filtro : ${busqueda.filtros}" class="panel-estado" th:text="${filtro.etiqueta()}"></li>

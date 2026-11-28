@@ -7,6 +7,7 @@
                th:href="@{/(vista='buscar')}">Explorar viviendas</a>
         </div>
     </header>
+    <th:block th:replace="~{fragmentos/avisos-interfaz :: pagina}"></th:block>
     <nav th:replace="~{fragmentos/navegacion :: guardados}"></nav>
     <p th:if="${bandejaFavoritos.empty}" class="estado-vacio">Guarda los anuncios que te interesen para encontrarlos aquí.</p>
     <ul th:unless="${bandejaFavoritos.empty}" class="list-unstyled d-grid gap-3" aria-label="Anuncios guardados">

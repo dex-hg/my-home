@@ -47,6 +47,8 @@ html[data-bs-theme="dark"] {
     --bs-link-hover-color-rgb: 193, 232, 208;
 }
 .text-danger { color: var(--error-texto) !important; }
+.aviso-interfaz.alert-danger { --bs-alert-color: var(--error-texto); --bs-alert-bg: var(--error-fondo); --bs-alert-border-color: var(--error-texto); --bs-alert-link-color: var(--error-texto); }
+.aviso-interfaz.alert-success { --bs-alert-color: var(--verde); --bs-alert-bg: var(--verde-suave); --bs-alert-border-color: var(--verde); --bs-alert-link-color: var(--verde); }
 .btn-outline-danger {
     --bs-btn-color: var(--error-texto);
     --bs-btn-border-color: var(--error-texto);

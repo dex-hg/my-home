@@ -127,11 +127,13 @@ public class ControladorPaginas {
         Usuario usuario = sesiones.actual();
         if (usuario != null && "buscar".equals(vista) && "chat".equals(accion)
                 && inmuebleObjetivo != null && inmuebleObjetivo > 0) {
-            return "redirect:" + ServicioChat.rutaInicio(inmuebleObjetivo);
+            String origen = RutasCatalogo.busqueda(RutasCatalogo.leerFiltros(solicitud::getParameter), "mapa".equals(modo), orden);
+            return "redirect:" + RutasCatalogo.conOrigenBusqueda(ServicioChat.rutaInicio(inmuebleObjetivo),
+                    "/?vista=buscar".equals(origen) ? null : origen);
         }
         if ("mensajes".equals(vista) && usuario == null) {
             String destino = inmuebleObjetivo == null ? "" : "&regreso=" + UriUtils.encodeQueryParam(
-                    RutasCatalogo.retomar(null, inmuebleObjetivo, "chat"), StandardCharsets.UTF_8);
+                    RutasCatalogo.retomar(regreso, inmuebleObjetivo, "chat"), StandardCharsets.UTF_8);
             return "redirect:/?vista=login" + destino;
         }
         if (usuario != null && Set.of("inicio", "login", "registro").contains(vista)) {
@@ -156,7 +158,9 @@ public class ControladorPaginas {
         prepararAgenda(vista, usuario, ahora, modelo);
         modelo.addAttribute("tiposVivienda", TipoVivienda.values());
 
-        if ("buscar".equals(vista)) {
+        if ("inicio".equals(vista)) {
+            modelo.addAttribute("inmueblesPortada", catalogo.listarParaPortada().stream().map(DatosInmuebleVista::new).toList());
+        } else if ("buscar".equals(vista)) {
             var filtros = RutasCatalogo.leerFiltros(solicitud::getParameter);
             List<Inmueble> publicos = catalogo.listarPublicos();
             boolean mapa = "mapa".equals(modo);
@@ -189,6 +193,14 @@ public class ControladorPaginas {
             }
             String rutaNavegacion = RutasCatalogo.editarBusqueda(busqueda, editarBusqueda);
             modelo.addAttribute("urlBusqueda", busqueda);
+            modelo.addAttribute("urlCrearAlerta", RutasCatalogo.abrirAlerta(busqueda));
+            if (editarBusqueda == null && "true".equals(solicitud.getParameter("alerta"))) {
+                modelo.addAttribute("alertaAbierta", true);
+                if (usuario != null) {
+                    respuesta.setHeader("Cache-Control", "no-store");
+                    modelo.addAttribute("busquedaEquivalente", busquedas.consultarEquivalente(busqueda));
+                }
+            }
             modelo.addAttribute("parametrosParaOrdenar", RutasCatalogo.parametrosParaOrdenar(rutaNavegacion));
             modelo.addAttribute("urlLista", RutasCatalogo.modo(rutaNavegacion, false));
             modelo.addAttribute("urlMapa", RutasCatalogo.modo(rutaNavegacion, true));
@@ -232,6 +244,7 @@ public class ControladorPaginas {
             respuesta.setHeader("Cache-Control", "no-store");
             modelo.addAttribute("tituloPagina", "Búsquedas guardadas");
             modelo.addAttribute("busquedasGuardadas", busquedas.listar());
+            modelo.addAttribute("correoDeBusquedasActivo", CategoriaAvisoCorreo.BUSQUEDAS.habilitada(usuario));
         } else if ("comparar".equals(vista)) {
             respuesta.setHeader("Cache-Control", "no-store");
             modelo.addAttribute("tituloPagina", "Comparar anuncios");
@@ -243,6 +256,8 @@ public class ControladorPaginas {
             modelo.addAttribute("registroAlquiler", registrosAlquiler.consultar(propuesta));
         } else if ("mensajes".equals(vista)) {
             respuesta.setHeader("Cache-Control", "no-store");
+            String origen = RutasCatalogo.origenBusqueda(regreso);
+            modelo.addAttribute("regresoCatalogoChat", origen);
             if (verHistorialChat) {
                 modelo.addAttribute("historialChat", reportesChat.historialPropio(pagina));
             } else {
@@ -250,7 +265,7 @@ public class ControladorPaginas {
                         : inmuebleObjetivo == null ? null : chat.iniciar(inmuebleObjetivo);
                 if (conversacion == null && hilo != null && hilo.idConversacion() != null) {
                     if (!modelo.containsAttribute("borradorChat") && !modelo.containsAttribute("mensajeError")) {
-                        return "redirect:" + ServicioChat.ruta(hilo.idConversacion());
+                        return "redirect:" + RutasCatalogo.conOrigenBusqueda(ServicioChat.ruta(hilo.idConversacion()), origen);
                     }
                     hilo = chat.consultar(hilo.idConversacion(), null);
                 }
@@ -318,6 +333,11 @@ public class ControladorPaginas {
                                   boolean mapa, EstacionMetro estacion, OffsetDateTime ahora, Model modelo) {
         Inmueble inmueble = objetivo == null ? null : filtrados.stream()
                 .filter(candidato -> objetivo.equals(candidato.getIdInmueble())).findFirst().orElse(null);
+        if (modelo.getAttribute("favoritoOrigen") instanceof Long favoritoOrigen) {
+            modelo.addAttribute("favoritoEnVista", inmueble == null
+                    ? filtrados.stream().anyMatch(resultado -> favoritoOrigen.equals(resultado.getIdInmueble()))
+                    : favoritoOrigen.equals(inmueble.getIdInmueble()));
+        }
         if (inmueble != null) {
             prepararFicha(inmueble, usuario, accion, ahora, modelo);
             return;
@@ -332,6 +352,7 @@ public class ControladorPaginas {
         }
         if (objetivo != null) {
             modelo.addAttribute("mensajeError", "El anuncio ya no está disponible en esta búsqueda.");
+            modelo.addAttribute("anuncioNoDisponible", true);
         }
     }
 
@@ -364,10 +385,10 @@ public class ControladorPaginas {
         } else if ("resena".equals(accion) && permiteResena) {
             modelo.addAttribute("modalInicial", "modalResena" + objetivo);
         }
-        if (modelo.containsAttribute("errorVisita")) {
+        if (dias == null && modelo.containsAttribute("errorVisita")) {
             modelo.addAttribute("mensajeError", modelo.getAttribute("errorVisita"));
         }
-        if (modelo.containsAttribute("errorResena")) {
+        if (!permiteResena && modelo.containsAttribute("errorResena")) {
             modelo.addAttribute("mensajeError", modelo.getAttribute("errorResena"));
         }
     }

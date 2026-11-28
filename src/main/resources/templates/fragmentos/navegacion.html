@@ -71,7 +71,7 @@
             <div class="sesion-nav" th:if="${usuarioActual == null}">
                 <a class="btn btn-outline-secondary" href="/?vista=login"
                    th:attr="aria-current=${vistaActiva == 'login' ? 'page' : null}">Iniciar sesión</a>
-                <a class="btn btn-primary" href="/?vista=registro"
+                <a class="btn btn-outline-primary" href="/?vista=registro"
                    th:attr="aria-current=${vistaActiva == 'registro' ? 'page' : null}">Crear una cuenta</a>
             </div>
             <div class="sesion-nav dropdown" th:if="${usuarioActual != null}">
@@ -102,6 +102,8 @@
        th:attr="aria-current=${vistaActiva == 'favoritos' ? 'page' : null}">Favoritos</a>
     <a class="btn btn-outline-secondary" th:href="@{/(vista='busquedas')}"
        th:attr="aria-current=${vistaActiva == 'busquedas' ? 'page' : null}">Búsquedas guardadas</a>
+    <a class="btn btn-outline-secondary" th:href="@{/(vista='comparar')}"
+       th:attr="aria-current=${vistaActiva == 'comparar' ? 'page' : null}">Comparar</a>
 </nav>
 <footer th:fragment="pie" class="pie-sitio" th:with="administrando=${usuarioActual != null and usuarioActual.rol == 'ADMIN'}">
     <div class="marco pie-interior">
@@ -111,12 +113,18 @@
             </a>
             <p th:text="${administrando ? 'Gestión de la plataforma My Home.' : 'Alquileres en San Juan de Lurigancho, Lima.'}"></p>
         </div>
-        <nav aria-label="Enlaces al pie" th:unless="${administrando}">
+        <nav aria-labelledby="pie-explorar" th:unless="${administrando}">
+            <strong id="pie-explorar">Explorar</strong>
             <a href="/?vista=buscar">Explorar viviendas</a>
-            <a href="/?vista=nosotros">Cómo funciona</a>
-            <a th:if="${usuarioActual == null}" href="/?vista=registro">Crear una cuenta</a>
+            <a href="/?vista=buscar&amp;modo=mapa">Ver mapa</a>
         </nav>
-        <nav aria-label="Enlaces administrativos" th:if="${administrando}">
+        <nav aria-labelledby="pie-ayuda" th:unless="${administrando}">
+            <strong id="pie-ayuda">Ayuda y publicación</strong>
+            <a href="/?vista=nosotros">Cómo funciona</a>
+            <a href="/?vista=nosotros#publicar-en-my-home">Publicar un inmueble</a>
+        </nav>
+        <nav aria-labelledby="pie-administracion" th:if="${administrando}">
+            <strong id="pie-administracion">Administración</strong>
             <a href="/?vista=admin">Panel de administración</a>
             <a href="/?vista=cuenta">Mi cuenta y configuración</a>
         </nav>

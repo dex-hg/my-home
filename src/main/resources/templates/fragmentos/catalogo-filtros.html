@@ -1,10 +1,4 @@
 <div th:fragment="filtros">
-    <button type="button" class="btn btn-outline-secondary w-100 d-lg-none boton-filtros"
-            data-bs-toggle="offcanvas" data-bs-target="#filtrosCatalogo"
-            aria-haspopup="dialog" aria-controls="filtrosCatalogo">
-        <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#filtros"></use></svg>
-        Filtros <span th:if="${!#lists.isEmpty(filtrosActivos)}" class="cuenta-nav" th:text="${#lists.size(filtrosActivos)}"></span>
-    </button>
     <div id="filtrosCatalogo" class="offcanvas-lg offcanvas-bottom filtros-panel" tabindex="-1" aria-labelledby="titulo-filtros">
         <div class="offcanvas-header filtros-cabecera">
             <h2 id="titulo-filtros" class="offcanvas-title h5">Filtros</h2>
@@ -111,3 +105,10 @@
         </div>
     </div>
 </div>
+
+<button th:fragment="abrir" type="button" class="btn btn-outline-secondary d-lg-none boton-filtros"
+        data-bs-toggle="offcanvas" data-bs-target="#filtrosCatalogo"
+        aria-haspopup="dialog" aria-controls="filtrosCatalogo">
+    <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#filtros"></use></svg>
+    Filtros <span th:unless="${#lists.isEmpty(filtrosActivos)}" class="cuenta-nav" th:text="${#lists.size(filtrosActivos)}"></span>
+</button>

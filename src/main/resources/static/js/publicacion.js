@@ -57,6 +57,7 @@ function prepararPasosPublicacion(formulario) {
             if (actual !== indice) mostrarPaso(indice, false);
             const detalles = invalido.closest('details');
             if (detalles) detalles.open = true;
+            indicarErrorPublicacion(invalido, invalido.validationMessage);
             invalido.reportValidity();
             return false;
         }
@@ -93,6 +94,50 @@ function prepararPasosPublicacion(formulario) {
     formulario.noValidate = true;
     indicador.hidden = false;
     mostrarPaso(0, false);
+    for (const enlace of formulario.querySelectorAll('[data-resumen-publicacion] a[href^="#"]')) {
+        const campo = document.getElementById(enlace.hash.slice(1));
+        const indice = pasos.findIndex(paso => paso.contains(campo));
+        if (!campo || indice < 0) continue;
+        indicarErrorPublicacion(campo, enlace.textContent);
+        enlace.addEventListener('click', evento => {
+            evento.preventDefault();
+            mostrarPaso(indice, false);
+            const detalles = campo.closest('details');
+            if (detalles) detalles.open = true;
+            if (!campo.closest('[hidden]')) campo.focus();
+            else pasos[indice].querySelector('h2').focus();
+        });
+    }
+    formulario.addEventListener('input', evento => {
+        const campo = evento.target;
+        if (campo.matches('[data-validacion-publicacion]') && campo.validity.valid) indicarErrorPublicacion(campo, '');
+    });
+}
+
+function indicarErrorPublicacion(campo, mensaje) {
+    if (!campo.id) return;
+    const identificador = campo.id + '-error';
+    const descripciones = new Set((campo.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+    let aviso = document.getElementById(identificador);
+    if (mensaje) {
+        if (!aviso) {
+            aviso = document.createElement('span');
+            aviso.id = identificador;
+            aviso.className = 'form-text text-danger d-block w-100';
+            campo.after(aviso);
+        }
+        aviso.textContent = mensaje;
+        descripciones.add(identificador);
+        campo.setAttribute('aria-invalid', 'true');
+        campo.toggleAttribute('data-validacion-publicacion', true);
+    } else {
+        aviso?.remove();
+        descripciones.delete(identificador);
+        campo.removeAttribute('aria-invalid');
+        campo.removeAttribute('data-validacion-publicacion');
+    }
+    if (descripciones.size) campo.setAttribute('aria-describedby', [...descripciones].join(' '));
+    else campo.removeAttribute('aria-describedby');
 }
 
 function prepararDatosFicha(grupo) {

@@ -7,6 +7,7 @@
         </div>
         <a href="/?vista=publicar" class="btn btn-outline-primary">Mis publicaciones</a>
     </header>
+    <th:block th:replace="~{fragmentos/avisos-interfaz :: pagina}"></th:block>
 
     <details th:unless="${#lists.isEmpty(inmueblesParaHorarios)}" class="superficie p-3 mb-3">
         <summary class="fw-semibold text-primary">Configurar disponibilidad por inmueble</summary>

@@ -4,6 +4,7 @@ import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -30,6 +31,9 @@ public interface RepositorioInmuebles extends JpaRepository<Inmueble, Long> {
 
     @Query("select i from Inmueble i where " + CRITERIO_PUBLICO + " order by i.idInmueble desc")
     List<Inmueble> listarPublicos();
+
+    @Query("select i from Inmueble i where " + CRITERIO_PUBLICO + " order by i.idInmueble desc")
+    List<Inmueble> listarPublicos(Pageable pagina);
 
     @Query("select i from Inmueble i where i.idInmueble in :identificadores and " + CRITERIO_PUBLICO)
     List<Inmueble> listarPublicosEntre(@Param("identificadores") Collection<Long> identificadores);

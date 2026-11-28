@@ -39,6 +39,9 @@
 .orden-catalogo { display: flex; align-items: stretch; gap: .35rem; margin: 0; }
 .orden-catalogo .form-select { min-width: 0; }
 .orden-catalogo .form-select, .orden-catalogo .btn { font-size: .86rem; }
+.resultados-cabecera > .btn, .modos-catalogo a { min-height: 2.75rem; }
+.modos-catalogo a { display: inline-flex; align-items: center; gap: .25rem; }
+.accion-alerta { white-space: nowrap; }
 .filtros-activos { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 1rem; }
 .filtros-activos a {
     display: inline-flex;
@@ -54,6 +57,14 @@
     overflow-wrap: anywhere;
 }
 .filtros-activos a:hover { border-color: var(--verde); }
+.filtros-activos .filtro-limpiar { background: transparent; border-color: transparent; text-decoration: underline; }
+.editor-busqueda { padding: clamp(1rem, 3vw, 1.5rem); margin-bottom: 1rem; }
+.editor-busqueda header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; }
+.editor-busqueda h3 { margin: 0 0 .65rem; }
+.editor-busqueda .form-control { max-width: 32rem; }
+.editor-busqueda .btn { min-height: 2.75rem; }
+.criterios-alerta { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .65rem; }
+.criterios-alerta li { border-radius: .4rem; padding: .22rem .55rem; color: var(--verde); background: var(--verde-suave); font-size: .88rem; }
 
 .lista-inmuebles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 0; }
 .lista-inmuebles > li { min-width: 0; }
@@ -61,20 +72,18 @@
 .tarjeta-inmueble:hover, .tarjeta-inmueble:focus-within { border-color: var(--verde); box-shadow: var(--sombra); }
 .media-inmueble { position: relative; }
 .tarjeta-inmueble .foto-inmueble { border-radius: calc(var(--radio) - 1px) calc(var(--radio) - 1px) 0 0; }
-.media-inmueble > .sello { position: absolute; inset: .75rem auto auto .75rem; max-width: calc(100% - 1.5rem); }
-.tarjeta-datos { flex: 1; padding: .9rem 1rem 0; display: flex; flex-direction: column; }
+.media-inmueble > .sello { position: absolute; inset: .75rem auto auto .75rem; max-width: calc(100% - 4.5rem); }
+.tarjeta-enlace { display: block; border-radius: var(--radio) var(--radio) 0 0; text-underline-offset: .18em; }
+.tarjeta-enlace h3 { margin: .8rem 1rem .3rem; font-size: 1.06rem; line-height: 1.35; font-weight: 700; }
+.tarjeta-datos { flex: 1; padding: 0 1rem; display: flex; flex-direction: column; }
 .tarjeta-precio { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .35rem; }
 .tarjeta-precio strong { font-size: clamp(1.3rem, 2.5vw, 1.65rem); letter-spacing: -.03em; }
 .tarjeta-precio > span { color: var(--texto-secundario); font-size: .82rem; }
-.costos-anuncio { display: grid; gap: .3rem .75rem; grid-template-columns: minmax(0, 1fr) auto; margin: .75rem 0; }
+.costos-anuncio { display: grid; gap: .3rem .75rem; grid-template-columns: minmax(0, 1fr) minmax(0, auto); margin: .75rem 0; }
 .costos-anuncio dt { font-weight: 600; }
 .costos-anuncio dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
 .costo-importe { display: flex; flex-direction: column; align-items: flex-end; }
 .costos-tarjeta { padding-block: .65rem; border-top: 1px solid var(--borde); font-size: .85rem; }
-.tarjeta-datos h3 { margin: .25rem 0; font-size: 1.06rem; line-height: 1.35; font-weight: 700; }
-.tarjeta-datos h3 a { color: var(--verde); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
-.tarjeta-datos h3 a:focus-visible { outline-offset: 2px; }
-.tarjeta-inmueble:hover h3 a { color: var(--verde-oscuro); text-decoration-thickness: 2px; }
 .tarjeta-zona { font-size: .88rem; color: var(--texto-secundario); margin: 0 0 .65rem; }
 .tarjeta-zona .icono, .tarjeta-caracteristicas .icono { color: var(--verde); }
 .tarjeta-caracteristicas { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem 1rem; color: var(--texto-secundario); font-size: .88rem; margin-bottom: .8rem; }
@@ -92,7 +101,41 @@
     color: var(--texto-secundario);
     font-size: .82rem;
 }
-.tarjeta-pie .accion-favorito { position: relative; z-index: 2; }
+.tarjeta-pie .accion-contacto { min-height: 2.75rem; font-size: .9rem; }
+.tarjeta-inmueble > .accion-favorito {
+    position: absolute;
+    inset: .6rem .6rem auto auto;
+    display: grid;
+    justify-items: end;
+    max-width: calc(100% - 1.2rem);
+    z-index: 1;
+    pointer-events: none;
+}
+.boton-favorito {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    padding: 0;
+    color: var(--verde);
+    background: var(--blanco);
+    border: 1px solid var(--borde-control);
+    border-radius: 50%;
+    pointer-events: auto;
+}
+.boton-favorito:hover, .boton-favorito[aria-pressed="true"] { color: var(--verde); background: var(--verde-suave); border-color: var(--verde); }
+.boton-favorito .icono { inline-size: 1.45rem; block-size: 1.45rem; }
+.boton-favorito[aria-pressed="true"] .icono { fill: currentColor; }
+.aviso-favorito {
+    margin: .3rem 0 0;
+    padding: .35rem .65rem;
+    color: var(--verde);
+    background: var(--blanco);
+    border: 1px solid currentColor;
+    border-radius: .5rem;
+    font-size: .83rem;
+}
+.aviso-favorito-error { color: var(--error-texto); }
 
 .resultados-con-mapa {
     display: grid;
@@ -129,8 +172,8 @@
 .ficha-disposicion {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(17.25rem, 22rem);
-    grid-template-areas: "foto reserva" "datos reserva";
-    gap: 1.45rem clamp(1rem, 3vw, 2rem);
+    grid-template-areas: "foto resumen" "foto reserva" "datos reserva";
+    gap: .75rem clamp(1rem, 3vw, 2rem);
     align-items: start;
 }
 .ficha-foto { grid-area: foto; margin: 0; min-width: 0; }
@@ -138,10 +181,13 @@
 .ficha-foto-sin-galeria .foto-inmueble { aspect-ratio: auto; }
 .ficha-foto-sin-galeria .foto-ausente { position: static; display: flex; align-items: center; justify-content: center; padding: .9rem; }
 .ficha-foto-sin-galeria .foto-ausente .icono { width: 1.25rem; height: 1.25rem; }
+.ficha-resumen { grid-area: resumen; padding: clamp(1rem, 2.5vw, 1.5rem); }
+.ficha-mudanza { margin: .55rem 0 0; color: var(--texto-secundario); font-size: .9rem; }
+.ficha-mudanza dd { margin: 0; }
 .ficha-reserva { grid-area: reserva; position: sticky; top: calc(var(--despeje-cabecera) + 1rem); padding: clamp(1rem, 2.5vw, 1.5rem); box-shadow: var(--sombra); }
-.ficha-reserva h2 { margin-bottom: .35rem; font-size: clamp(1.55rem, 3vw, 2rem); letter-spacing: -.035em; }
-.ficha-reserva h2 small { font-size: .88rem; color: var(--texto-secundario); letter-spacing: 0; }
-.ficha-reserva-acciones { display: grid; gap: .5rem; margin-top: .65rem; }
+.ficha-resumen h2 { margin-bottom: .35rem; font-size: clamp(1.55rem, 3vw, 2rem); letter-spacing: -.035em; }
+.ficha-resumen h2 small { font-size: .88rem; color: var(--texto-secundario); letter-spacing: 0; }
+.ficha-reserva-acciones { display: grid; gap: .5rem; }
 .ficha-reserva-acciones .btn { min-height: 2.75rem; }
 .ficha-reserva-acciones p { margin: 0; color: var(--texto-secundario); font-size: .9rem; }
 .ficha-reserva .costos-anuncio { border-top: 1px solid var(--borde); padding-top: .75rem; margin: .8rem 0 0; }
@@ -173,7 +219,8 @@
 }
 @media (max-width: 991.98px) {
     .catalogo-disposicion { grid-template-columns: 1fr; }
-    .filtros { padding: .65rem; }
+    .filtros { padding: 0; border: 0; }
+    .catalogo-disposicion { row-gap: 0; }
     .filtros-panel {
         --bs-offcanvas-bg: var(--blanco);
         --bs-offcanvas-height: min(90dvh, 44rem);
@@ -191,11 +238,12 @@
     #mapaSjl { min-height: 16rem; height: min(55vh, 25rem); }
     .ficha-volver { margin-bottom: .8rem; }
     .ficha-encabezado { margin-bottom: .9rem; }
-    .ficha-disposicion { grid-template-columns: minmax(0, 1fr); grid-template-areas: "reserva" "foto" "datos"; gap: 1rem; }
+    .ficha-disposicion { grid-template-columns: minmax(0, 1fr); grid-template-areas: "resumen" "foto" "reserva" "datos"; gap: 1rem; }
 }
 @media (max-width: 525px) {
     .lista-inmuebles, .resultados-con-mapa .lista-inmuebles { grid-template-columns: 1fr; }
     .orden-catalogo { width: 100%; }
+    .resultados-cantidad { width: 100%; }
     .ficha-definiciones { grid-template-columns: 1fr; gap: .2rem; }
     .ficha-definiciones dd:not(:last-child) { margin-bottom: .5rem; }
 }

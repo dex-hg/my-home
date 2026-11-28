@@ -1,0 +1,10 @@
+<a th:fragment="enlace(inmueble, busqueda)"
+   th:if="${inmueble.visitable and (usuarioActual == null or
+           ((usuarioActual.rol == 'INQUILINO' or usuarioActual.rol == 'PROPIETARIO') and !inmueble.esPropio(usuarioActual.idUsuario)))}"
+   th:with="retomarChat=|${busqueda}&amp;inmueble=${inmueble.idInmueble}&amp;accion=chat|"
+   class="btn btn-outline-primary accion-contacto"
+   th:href="${usuarioActual == null}
+       ? @{/(vista='login',regreso=${retomarChat})} : @{/(vista='mensajes',inmueble=${inmueble.idInmueble},regreso=${busqueda})}"
+   th:aria-label="|Contactar por ${inmueble.titulo}|">
+    <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#chat"></use></svg> Contactar
+</a>

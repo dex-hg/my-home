@@ -120,10 +120,13 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .dropdown-item { min-height: 2.6rem; }
 .avisos { padding-top: 1rem; }
 .avisos .alert:last-child { margin-bottom: 0; }
+.registro-avisado, .superficie[id^="busqueda-"]:target { border-color: var(--verde); }
+.publicacion-avisada { box-shadow: inset .2rem 0 var(--verde); padding-inline-start: .75rem; }
 .pie-sitio { background: var(--pie-fondo); border-top: 1px solid var(--borde); margin-top: 1.75rem; }
-.pie-interior { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; padding-block: 1.5rem; }
+.pie-interior { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 1.5rem; padding-block: 1.75rem; }
 .pie-interior p { margin: .45rem 0 0; color: var(--texto-secundario); font-size: .9rem; }
-.pie-interior nav { display: flex; flex-wrap: wrap; gap: .55rem 1.25rem; }
+.pie-interior nav { display: grid; gap: .5rem; }
+.pie-interior nav strong { font-size: .9rem; }
 .pie-interior nav a { color: var(--tinta); font-size: .9rem; text-underline-offset: .22em; }
 
 .btn { --bs-btn-font-weight: 650; --bs-btn-border-radius: .5rem; --bs-btn-padding-x: .9rem; --bs-btn-padding-y: .5rem; }

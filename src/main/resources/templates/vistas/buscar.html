@@ -5,39 +5,18 @@
             th:text="${#strings.equalsIgnoreCase(zonaSel, 'TODAS') ? 'Encuentra un alquiler en SJL' : 'Alquileres en ' + zonaSel}">Encuentra un alquiler en SJL</h1>
         <p>Compara precios, espacios y condiciones de convivencia.</p>
     </header>
+    <th:block th:replace="~{fragmentos/avisos-interfaz :: pagina}"></th:block>
     <div class="catalogo-disposicion">
         <aside aria-label="Filtros del catálogo" class="filtros superficie">
             <div th:replace="~{fragmentos/catalogo-filtros :: filtros}"></div>
         </aside>
 
         <section class="catalogo-resultados" aria-labelledby="titulo-resultados">
-            <section th:if="${usuarioActual != null}" class="superficie p-3 mb-3" aria-label="Guardar filtros">
-                <details th:open="${busquedaEnEdicion != null}">
-                    <summary class="fw-semibold text-primary" th:text="${busquedaEnEdicion == null ? 'Guardar esta búsqueda' : 'Editar búsqueda guardada'}"></summary>
-                    <form class="d-grid gap-2 mt-3" th:action="@{/busquedas/guardar}" method="post">
-                        <input type="hidden" name="ruta" th:value="${urlBusqueda}">
-                        <th:block th:if="${busquedaEnEdicion != null}">
-                            <input type="hidden" name="idBusqueda" th:value="${busquedaEnEdicion.idBusqueda}">
-                            <input type="hidden" name="versionBusqueda" th:value="${busquedaEnEdicion.version}">
-                            <p class="small text-body-secondary mb-0">Aplica los cambios en Filtros antes de actualizar la búsqueda.</p>
-                        </th:block>
-                        <label for="nombreBusqueda" class="form-label mb-0">Nombre de la búsqueda</label>
-                        <input id="nombreBusqueda" name="nombre" class="form-control" maxlength="80" required
-                               th:value="${busquedaEnEdicion?.nombre}">
-                        <label class="form-check mb-0">
-                            <input type="checkbox" name="alertas" value="true" class="form-check-input"
-                                   th:checked="${busquedaEnEdicion?.alertas}"> Avísame cuando haya coincidencias
-                        </label>
-                        <div><button type="submit" class="btn btn-primary"
-                                     th:text="${busquedaEnEdicion == null ? 'Guardar búsqueda' : 'Actualizar búsqueda'}"></button></div>
-                    </form>
-                </details>
-                <a class="small d-inline-block mt-2" th:href="@{/(vista='busquedas')}">Mis búsquedas guardadas</a>
-            </section>
             <div class="resultados-cabecera">
                 <h2 id="titulo-resultados" class="resultados-cantidad">
                     <span th:text="${totalFiltrados == 1 ? '1 inmueble' : totalFiltrados + ' inmuebles'}"></span>
                 </h2>
+                <button th:replace="~{fragmentos/catalogo-filtros :: abrir}"></button>
                 <nav class="modos-catalogo" aria-label="Vista de resultados">
                     <a th:href="${urlLista}" th:attr="aria-current=${!modoMapa ? 'page' : null}">
                         <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#lista"></use></svg> Lista
@@ -56,6 +35,10 @@
                     </select>
                     <button type="submit" class="btn btn-outline-secondary">Ordenar</button>
                 </form>
+                <a th:if="${busquedaEnEdicion == null and alertaAbierta != true}" class="btn btn-primary accion-alerta"
+                   th:href="|${urlCrearAlerta}#crear-alerta|">
+                    <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#campana"></use></svg> Crear alerta
+                </a>
             </div>
 
             <ul class="filtros-activos list-unstyled" aria-label="Filtros aplicados" th:unless="${#lists.isEmpty(filtrosActivos)}">
@@ -65,7 +48,9 @@
                         <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#cerrar"></use></svg>
                     </a>
                 </li>
+                <li><a class="filtro-limpiar" th:href="${urlSinFiltros}">Quitar todos los filtros</a></li>
             </ul>
+            <section th:replace="~{fragmentos/editor-busqueda :: panel}"></section>
 
             <div th:if="${totalFiltrados == 0}" class="estado-vacio">
                 <h3 class="h5" th:text="${totalInmuebles == 0 ? 'Aún no hay inmuebles publicados' : 'No encontramos inmuebles con estos filtros'}"></h3>

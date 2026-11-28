@@ -1,13 +1,21 @@
-<div th:fragment="control(anuncio, regreso)" class="accion-favorito">
-    <a th:if="${usuarioActual == null}" class="btn btn-sm btn-outline-primary"
-       th:href="@{/(vista='login',regreso=${regreso})}" th:aria-label="|Inicia sesión para guardar ${anuncio.titulo}|">Guardar</a>
+<div th:fragment="control(anuncio, regreso)" class="accion-favorito"
+     th:with="reciente=${favoritoEnVista == true and anuncio.idInmueble == favoritoOrigen}, idAviso=|favorito-aviso-${anuncio.idInmueble}|,
+              regresoIngreso=${vistaActiva == 'ficha' ? regreso : regreso + '&amp;inmueble=' + anuncio.idInmueble + '&amp;accion=ficha'}">
+    <a th:if="${usuarioActual == null}" class="btn boton-favorito" title="Inicia sesión para guardar"
+       th:href="@{/(vista='login',regreso=${regresoIngreso})}" th:aria-label="|Inicia sesión para guardar ${anuncio.titulo}|">
+        <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#corazon"></use></svg>
+    </a>
     <form th:unless="${usuarioActual == null}" th:with="guardado=${favoritosGuardados.contains(anuncio.idInmueble)}"
           th:action="@{/favoritos/cambiar}" method="post">
         <input type="hidden" name="idInmueble" th:value="${anuncio.idInmueble}">
         <input type="hidden" name="regreso" th:value="${regreso}">
         <input type="hidden" name="guardar" th:value="${!guardado}">
-        <button type="submit" class="btn btn-sm btn-outline-primary"
-                th:aria-label="${guardado ? 'Quitar de favoritos ' + anuncio.titulo : 'Guardar en favoritos ' + anuncio.titulo}"
-                th:text="${guardado ? 'Quitar de favoritos' : 'Guardar'}"></button>
+        <button type="submit" class="btn boton-favorito" th:aria-label="|Favorito · ${anuncio.titulo}|"
+                th:title="${guardado ? 'Quitar de favoritos' : 'Guardar en favoritos'}"
+                th:attr="aria-pressed=${guardado},aria-describedby=${reciente ? idAviso : null},data-restaurar-foco=${reciente ? 'true' : null}">
+            <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#corazon"></use></svg>
+        </button>
     </form>
+    <p th:if="${reciente}" th:id="${idAviso}" class="aviso-favorito" th:classappend="${mensajeError != null ? 'aviso-favorito-error' : ''}"
+       th:attr="role=${mensajeError != null ? 'alert' : 'status'}" th:text="${mensajeError ?: mensajeExito}"></p>
 </div>

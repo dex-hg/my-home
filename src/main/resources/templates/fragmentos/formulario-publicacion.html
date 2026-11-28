@@ -7,6 +7,15 @@
     <input th:if="${inmuebleEdicion != null}" type="hidden" name="idInmueble" th:value="${inmuebleEdicion.idInmueble}">
     <input th:if="${inmuebleEdicion != null}" type="hidden" name="versionInmueble" th:value="${versionCorreccionPrevia ?: inmuebleEdicion.version}">
 
+    <div th:if="${erroresPublicacion != null and !#maps.isEmpty(erroresPublicacion)}" data-resumen-publicacion
+         th:with="destinos=${ {latitud:'latitudInmueble',longitud:'longitudInmueble',precioMensualSoles:'publicacion-precioMensualSoles',
+                 garantiaSoles:'publicacion-garantiaSoles',areaM2:'publicacion-areaM2',habitaciones:'publicacion-habitaciones',
+                 cantidadMaxHijos:'publicacionHijos',cantidadMaxMascotas:'publicacion-cantidadMaxMascotas',
+                 'ficha.banos':'ficha-banos','ficha.mantenimientoSoles':'ficha-mantenimiento',
+                 'ficha.adelantoSoles':'ficha-adelanto','ficha.fechaDisponible':'ficha-fecha'} }">
+        <div th:replace="~{fragmentos/avisos-interfaz :: resumen(${erroresPublicacion}, ${destinos})}"></div>
+    </div>
+
     <ol class="publicacion-pasos list-unstyled" aria-label="Pasos de publicación" data-indicador-publicacion hidden>
         <li><span aria-hidden="true">1</span> Inmueble</li>
         <li><span aria-hidden="true">2</span> Ubicación</li>
