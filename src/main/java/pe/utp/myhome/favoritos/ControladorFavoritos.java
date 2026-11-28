@@ -36,6 +36,7 @@ class ControladorFavoritos {
             if (!FormulariosWeb.solicitaPagina(solicitud)) { throw excepcion; }
             redireccion.addFlashAttribute("mensajeError", excepcion.getMessage());
         }
+        if (destino != null) { redireccion.addFlashAttribute("favoritoOrigen", idInmueble); }
         return "redirect:" + (destino == null ? "/?vista=favoritos" : destino);
     }
 }

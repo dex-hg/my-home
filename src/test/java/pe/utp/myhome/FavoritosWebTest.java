@@ -30,7 +30,7 @@ class FavoritosWebTest extends PruebasBackendBase {
             var ingreso = ingresar(interesado, regreso);
             var sesion = sesion(ingreso);
             navegador.perform(cambiar(inmueble, true).session(sesion).param("regreso", regreso)).andExpect(redirectedUrl(regreso));
-            assertThat(pagina(get(regreso).session(sesion))).contains("Quitar de favoritos");
+            assertThat(pagina(get(regreso).session(sesion))).contains("Quitar de favoritos", "aria-pressed=\"true\"");
         }
         assertThat(consultas.queryForObject("SELECT count(*) FROM favoritos_inmueble", Integer.class)).isEqualTo(1);
         var siguiente = sesion(ingresar(interesado, "/?vista=panel"));
