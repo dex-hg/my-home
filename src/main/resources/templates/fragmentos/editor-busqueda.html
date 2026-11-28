@@ -1,0 +1,66 @@
+<section th:fragment="panel" th:if="${alertaAbierta == true or busquedaEnEdicion != null}"
+         class="superficie editor-busqueda" id="crear-alerta" aria-labelledby="titulo-editor-busqueda">
+    <header>
+        <h3 id="titulo-editor-busqueda" tabindex="-1" class="h5"
+            th:attr="data-restaurar-foco=${errorAlerta == null and alertaAbierta == true ? 'true' : null}"
+            th:text="${busquedaEnEdicion != null ? 'Editar búsqueda guardada' : 'Crear alerta de alquiler'}"></h3>
+        <a th:href="${urlBusqueda}" class="enlace-icono">Volver a resultados</a>
+    </header>
+    <p th:if="${#lists.isEmpty(filtrosActivos)}">Estos criterios incluyen todos los anuncios públicos de San Juan de Lurigancho.</p>
+    <ul th:unless="${#lists.isEmpty(filtrosActivos)}" class="criterios-alerta list-unstyled" aria-label="Criterios de la alerta">
+        <li th:each="filtro : ${filtrosActivos}" th:text="${filtro.etiqueta()}"></li>
+    </ul>
+    <p>Las coincidencias aparecerán en «Avisos». El correo depende de las preferencias de tu cuenta.</p>
+
+    <div th:if="${usuarioActual == null}">
+        <p>Inicia sesión para recibir avisos sobre estos filtros.</p>
+        <a th:href="@{/(vista='login',regreso=${urlCrearAlerta})}" class="btn btn-primary">Iniciar sesión para crear la alerta</a>
+    </div>
+
+    <div th:if="${busquedaEquivalente != null}">
+        <p>Ya guardaste estos filtros en <strong th:text="${busquedaEquivalente.nombre}"></strong>.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <form th:unless="${busquedaEquivalente.alertas}" method="post" th:action="@{/busquedas/alertas}" data-evitar-doble-envio>
+                <input type="hidden" name="idBusqueda" th:value="${busquedaEquivalente.idBusqueda}">
+                <input type="hidden" name="alertas" value="true">
+                <button type="submit" class="btn btn-primary">Activar alertas</button>
+            </form>
+            <a class="btn btn-outline-secondary" th:href="@{/(vista='busquedas')} + |#busqueda-${busquedaEquivalente.idBusqueda}|">
+                Gestionar búsqueda guardada
+            </a>
+        </div>
+    </div>
+
+    <form th:if="${usuarioActual != null and busquedaEquivalente == null}" method="post" th:action="@{/busquedas/guardar}"
+          class="d-grid gap-2" data-evitar-doble-envio>
+        <input type="hidden" name="ruta" th:value="${urlBusqueda}">
+        <th:block th:if="${busquedaEnEdicion != null}">
+            <input type="hidden" name="idBusqueda" th:value="${busquedaEnEdicion.idBusqueda}">
+            <input type="hidden" name="versionBusqueda" th:value="${busquedaEnEdicion.version}">
+            <p class="small text-body-secondary mb-0">Aplica los cambios en Filtros antes de actualizar la búsqueda.</p>
+        </th:block>
+        <input th:if="${busquedaEnEdicion == null}" type="hidden" name="desdeCatalogo" value="true">
+        <div th:if="${errorAlerta != null}" class="alert alert-danger mb-0" tabindex="-1" data-restaurar-foco role="alert">
+            <p class="mb-1" th:text="${errorAlerta}"></p>
+            <a class="alert-link" th:href="@{/(vista='busquedas')}">Gestionar búsquedas guardadas</a>
+        </div>
+        <div>
+            <label for="nombreBusqueda" class="form-label">Nombre de la búsqueda</label>
+            <input id="nombreBusqueda" name="nombre" class="form-control" maxlength="80" required
+                   th:value="${nombreAlertaPrevio ?: busquedaEnEdicion?.nombre}" placeholder="Ej. Alquiler cerca de San Carlos"
+                   th:attr="aria-invalid=${errorNombreAlerta != null ? 'true' : null},aria-describedby=${errorNombreAlerta != null ? 'error-nombre-alerta' : null}">
+            <p th:if="${errorNombreAlerta != null}" class="form-text text-danger mb-0" id="error-nombre-alerta" th:text="${errorNombreAlerta}"></p>
+        </div>
+        <div th:if="${busquedaEnEdicion != null}" class="d-flex flex-wrap align-items-center gap-3">
+            <label class="form-check mb-0">
+                <input type="checkbox" name="alertas" value="true" class="form-check-input" th:checked="${busquedaEnEdicion.alertas}">
+                Recibir avisos de coincidencias
+            </label>
+            <button type="submit" class="btn btn-primary">Actualizar búsqueda</button>
+        </div>
+        <div th:if="${busquedaEnEdicion == null}" class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary" name="alertas" value="true">Crear alerta</button>
+            <button type="submit" class="btn btn-outline-secondary" name="alertas" value="false">Guardar sin alertas</button>
+        </div>
+    </form>
+</section>

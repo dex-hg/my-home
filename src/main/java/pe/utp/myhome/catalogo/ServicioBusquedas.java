@@ -2,6 +2,7 @@ package pe.utp.myhome.catalogo;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Comparator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
@@ -17,6 +18,8 @@ public class ServicioBusquedas {
     private final RepositorioInmuebles inmuebles;
     private final ServicioSesion sesiones;
 
+    record Resultado(Long id, boolean existente) { }
+
     ServicioBusquedas(RepositorioBusquedas busquedas, RepositorioInmuebles inmuebles, ServicioSesion sesiones) {
         this.busquedas = busquedas;
         this.inmuebles = inmuebles;
@@ -29,23 +32,37 @@ public class ServicioBusquedas {
 
     BusquedaGuardada consultar(Long busqueda) { return propia(busqueda, sesiones.exigirUsuario().getIdUsuario()); }
 
+    BusquedaGuardada consultarEquivalente(String ruta) { return equivalente(listar(), ruta); }
+
     @Transactional
-    void guardar(Long busqueda, Long version, String nombre, String regreso, boolean alertas) {
+    Resultado guardar(Long busqueda, Long version, String nombre, String regreso, boolean alertas, boolean desdeCatalogo) {
         String nombreValidado = Validaciones.texto(nombre, 1, 80, "nombre de la búsqueda");
         String ruta = RutasCatalogo.deBusquedaGuardada(regreso);
         Long cuenta = sesiones.bloquearUsuario().getIdUsuario();
         if (busqueda == null) {
-            if (busquedas.findByIdCuentaOrderByIdBusquedaDesc(cuenta).size() >= LIMITE) {
+            var guardadas = busquedas.findByIdCuentaOrderByIdBusquedaDesc(cuenta);
+            var anterior = desdeCatalogo ? equivalente(guardadas, ruta) : null;
+            if (anterior != null) { return new Resultado(anterior.getIdBusqueda(), true); }
+            if (guardadas.size() >= LIMITE) {
                 throw ExcepcionOperacion.conflicto("Puedes guardar hasta 20 búsquedas. Elimina una para guardar otra.");
             }
-            busquedas.save(new BusquedaGuardada(cuenta, nombreValidado, ruta, alertas));
-        } else {
-            BusquedaGuardada guardada = propia(busqueda, cuenta);
-            if (!Objects.equals(version, guardada.getVersion())) {
-                throw ExcepcionOperacion.conflicto("La búsqueda cambió. Vuelve a abrirla para actualizar sus filtros.");
-            }
-            guardada.actualizar(nombreValidado, ruta, alertas);
+            var creada = busquedas.save(new BusquedaGuardada(cuenta, nombreValidado, ruta, alertas));
+            return new Resultado(creada.getIdBusqueda(), false);
         }
+        BusquedaGuardada guardada = propia(busqueda, cuenta);
+        if (!Objects.equals(version, guardada.getVersion())) {
+            throw ExcepcionOperacion.conflicto("La búsqueda cambió. Vuelve a abrirla para actualizar sus filtros.");
+        }
+        guardada.actualizar(nombreValidado, ruta, alertas);
+        return new Resultado(guardada.getIdBusqueda(), false);
+    }
+
+    private BusquedaGuardada equivalente(List<BusquedaGuardada> guardadas, String ruta) {
+        String filtros = RutasCatalogo.busqueda(RutasCatalogo.leerFiltros(ruta), false, "");
+        return guardadas.stream()
+                .filter(busqueda -> filtros.equals(RutasCatalogo.busqueda(RutasCatalogo.leerFiltros(busqueda.getRuta()), false, "")))
+                .max(Comparator.comparing(BusquedaGuardada::isAlertas).thenComparing(BusquedaGuardada::getIdBusqueda))
+                .orElse(null);
     }
 
     @Transactional
