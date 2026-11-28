@@ -34,7 +34,8 @@ class NavegacionCatalogoTest extends PruebasBackendBase {
         String portada = pagina(get("/"));
         String cabecera = portada.substring(portada.indexOf("<header"), portada.indexOf("</header>"));
         assertThat(cabecera).contains("Cómo funciona").doesNotContain("#publicar-en-my-home");
-        assertThat(portada).contains("Crear cuenta de propietario", "perfil=PROPIETARIO", "Qué necesitas para publicar");
+        assertThat(portada).contains("Buscar alquileres", "Publicar un inmueble", "#publicar-en-my-home");
+        assertThat(pagina(get("/?vista=nosotros"))).contains("perfil=PROPIETARIO");
     }
 
     @Test
