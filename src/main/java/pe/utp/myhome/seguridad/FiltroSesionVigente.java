@@ -19,13 +19,13 @@ class FiltroSesionVigente extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest solicitud) {
         String ruta = solicitud.getServletPath();
         return ruta.startsWith("/css/") || ruta.startsWith("/js/") || ruta.startsWith("/images/")
-                || ruta.startsWith("/webjars/") || "/favicon.ico".equals(ruta);
+                || ruta.startsWith("/webjars/") || "/favicon.ico".equals(ruta) || "/datos/limite-sjl.geojson".equals(ruta);
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest solicitud, HttpServletResponse respuesta, FilterChain siguiente)
             throws ServletException, IOException {
-        if (sesiones.tieneSesionInvalidada()) {
+        if (sesiones.prepararSolicitud(solicitud)) {
             cierre.logout(solicitud, respuesta, SecurityContextHolder.getContext().getAuthentication());
         }
         siguiente.doFilter(solicitud, respuesta);
