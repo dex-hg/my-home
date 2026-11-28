@@ -2,6 +2,13 @@
     <div class="acceso superficie">
         <div class="acceso-formulario">
             <h1 class="titulo-editorial">Crea tu cuenta</h1>
+            <th:block th:if="${erroresRegistro == null or #maps.isEmpty(erroresRegistro)}">
+                <th:block th:replace="~{fragmentos/avisos-interfaz :: pagina}"></th:block>
+            </th:block>
+            <th:block th:unless="${erroresRegistro == null or #maps.isEmpty(erroresRegistro)}"
+                      th:with="destinos=${ {correo:'registroCorreo',contrasena:'registroClave',dni:'registroDni',rol:'registroRol'} }">
+                <div th:replace="~{fragmentos/avisos-interfaz :: resumen(${erroresRegistro}, ${destinos})}"></div>
+            </th:block>
             <p class="text-body-secondary">Obtendremos tu nombre al consultar tu DNI.</p>
             <form method="post" th:action="@{/registro}" th:data-renovar-csrf="@{/sesion/csrf}">
                 <input th:if="${regreso != null}" type="hidden" name="regreso" th:value="${regreso}">

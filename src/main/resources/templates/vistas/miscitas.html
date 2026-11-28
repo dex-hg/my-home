@@ -9,6 +9,7 @@
             Explorar viviendas
         </a>
     </header>
+    <th:block th:replace="~{fragmentos/avisos-interfaz :: pagina}"></th:block>
 
     <th:block th:replace="~{fragmentos/visitas :: secciones(${misCitasActivas}, ${misCitasHistorial}, false)}"></th:block>
 </div>

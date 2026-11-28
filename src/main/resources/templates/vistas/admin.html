@@ -46,6 +46,7 @@
                 <span th:text="${usuarioActual.administradorPrincipal ? 'Nivel principal' : 'Nivel operativo'}"></span>
             </span>
         </header>
+        <th:block th:replace="~{fragmentos/avisos-interfaz :: pagina}"></th:block>
         <section th:if="${seccionAdmin == 'anuncios'}" class="administracion-indicadores" aria-label="Resumen de anuncios">
             <a href="/?vista=admin&amp;estado=pendientes"><span>Por revisar</span><strong th:text="${totalPendientes}"></strong><small>Abrir pendientes <span aria-hidden="true">→</span></small></a>
             <a href="/?vista=admin&amp;estado=aprobados"><span>Aprobados</span><strong th:text="${totalAprobados}"></strong><small>Consultar anuncios <span aria-hidden="true">→</span></small></a>
