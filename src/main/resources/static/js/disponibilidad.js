@@ -16,9 +16,38 @@ function prepararSeleccionDeTurno(selector) {
     selector.disabled = false;
     selector.required = true;
     formulario.querySelector('[data-etiqueta-turno]').textContent = 'Hora (24 h)';
-    horas.dataset.confirmarCampo = 'Hora';
     selector.addEventListener('change', () => mostrarHoras());
     mostrarHoras(horas.value);
+    prepararConfirmacionReserva(formulario, selector, horas);
+}
+
+function prepararConfirmacionReserva(formulario, dias, horas) {
+    const campos = formulario.querySelector('[data-campos-reserva]');
+    const confirmacion = formulario.querySelector('[data-confirmacion-reserva]');
+    const horario = confirmacion.querySelector('[data-horario-reserva]');
+    const continuar = campos.querySelector('[data-revisar-reserva]');
+    continuar.textContent = 'Continuar';
+
+    function mostrarFormulario() {
+        confirmacion.hidden = true;
+        campos.hidden = false;
+    }
+
+    formulario.addEventListener('submit', evento => {
+        if (!confirmacion.hidden) return;
+        evento.preventDefault();
+        const dia = dias.selectedOptions[0].textContent.trim();
+        const hora = horas.selectedOptions[0].textContent.trim();
+        horario.textContent = `¿Confirmas la visita para el ${dia}, de ${hora} (hora de Lima)?`;
+        campos.hidden = true;
+        confirmacion.hidden = false;
+        horario.focus();
+    });
+    confirmacion.querySelector('[data-cancelar-reserva]').addEventListener('click', () => {
+        mostrarFormulario();
+        continuar.focus();
+    });
+    formulario.closest('.modal').addEventListener('hidden.bs.modal', mostrarFormulario);
 }
 
 function prepararEditorFranjas(editor) {
