@@ -182,16 +182,35 @@ function prepararGalerias() {
     for (const galeria of document.querySelectorAll('[data-galeria]')) {
         const imagen = galeria.querySelector('[data-foto-principal]');
         const completa = galeria.querySelector('[data-foto-completa]');
-        const miniaturas = galeria.querySelectorAll('[data-miniatura]');
-        for (const miniatura of miniaturas) {
+        const miniaturas = [...galeria.querySelectorAll('[data-miniatura]')];
+        if (!imagen || !miniaturas.length) continue;
+        const contador = galeria.querySelector('[data-contador-fotos]');
+        const controles = galeria.querySelector('[data-pasar-fotos]');
+        let actual = 0;
+
+        function seleccionar(indice) {
+            actual = (indice + miniaturas.length) % miniaturas.length;
+            const miniatura = miniaturas[actual];
+            for (const otra of miniaturas) otra.removeAttribute('aria-current');
+            miniatura.setAttribute('aria-current', 'true');
+            imagen.hidden = false;
+            imagen.parentElement.querySelector('.foto-ausente')?.setAttribute('aria-hidden', 'true');
+            imagen.src = miniatura.href;
+            imagen.alt = miniatura.dataset.descripcion;
+            completa.href = miniatura.href;
+            contador.textContent = 'Foto ' + (actual + 1) + ' de ' + miniaturas.length;
+        }
+
+        if (controles) {
+            controles.hidden = false;
+            controles.querySelector('[data-foto-anterior]').addEventListener('click', () => seleccionar(actual - 1));
+            controles.querySelector('[data-foto-siguiente]').addEventListener('click', () => seleccionar(actual + 1));
+        }
+        for (const [indice, miniatura] of miniaturas.entries()) {
             miniatura.addEventListener('click', evento => {
                 if (evento.ctrlKey || evento.shiftKey || evento.metaKey || evento.altKey) return;
                 evento.preventDefault();
-                for (const otra of miniaturas) otra.removeAttribute('aria-current');
-                miniatura.setAttribute('aria-current', 'true');
-                imagen.src = miniatura.href;
-                imagen.alt = miniatura.dataset.descripcion;
-                completa.href = miniatura.href;
+                seleccionar(indice);
             });
         }
     }

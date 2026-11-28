@@ -42,10 +42,14 @@
     font-size: .85rem;
 }
 .foto-ausente .icono { width: 1.8rem; height: 1.8rem; }
+.foto-ausente[aria-hidden="true"] { display: none; }
 .imagen-inmueble { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .galeria-fotos .foto-inmueble { border-radius: var(--radio); }
 .galeria-fotos .imagen-inmueble { object-fit: contain; }
 .galeria-controles { display: grid; justify-items: start; gap: .65rem; padding-block: .65rem; }
+.galeria-navegacion { display: flex; align-items: center; gap: .75rem; color: var(--texto-secundario); font-size: .9rem; }
+.galeria-botones:not([hidden]) { display: flex; gap: .35rem; }
+.galeria-botones .btn { min-width: 2.75rem; min-height: 2.75rem; }
 .galeria-miniaturas { display: flex; flex-wrap: wrap; gap: .45rem; }
 .galeria-miniaturas a {
     display: block;

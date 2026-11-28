@@ -73,10 +73,22 @@
     <th:block th:unless="${fotos.isEmpty()}"
               th:with="principal=@{/inmuebles/{inmueble}/fotos/{foto}(inmueble=${identificador},foto=${fotos[0].idFoto})}">
         <div class="foto-inmueble galeria-imagen">
+            <div class="foto-ausente" aria-hidden="true">No se pudo cargar esta foto.</div>
             <img class="imagen-inmueble" th:src="${principal}" th:alt="|Foto 1 de ${titulo}|" width="800" height="520"
                  decoding="async" data-foto-principal>
         </div>
         <div class="galeria-controles">
+            <div class="galeria-navegacion">
+                <span role="status" data-contador-fotos th:text="|Foto 1 de ${fotos.size()}|"></span>
+                <div th:if="${fotos.size() > 1}" class="galeria-botones" data-pasar-fotos hidden>
+                    <button type="button" class="btn btn-outline-secondary" data-foto-anterior aria-label="Foto anterior">
+                        <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#izquierda"></use></svg>
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" data-foto-siguiente aria-label="Foto siguiente">
+                        <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#derecha"></use></svg>
+                    </button>
+                </div>
+            </div>
             <ul class="galeria-miniaturas list-unstyled mb-0" th:if="${fotos.size() > 1}" aria-label="Fotos del inmueble">
                 <li th:each="foto, posicion : ${fotos}">
                     <a th:href="@{/inmuebles/{inmueble}/fotos/{foto}(inmueble=${identificador},foto=${foto.idFoto})}"
