@@ -58,6 +58,9 @@
                         <dt>Teléfono de contacto</dt><dd th:text="${cita.telefonoInquilino}"></dd>
                     </th:block>
                 </dl>
+                <th:block th:unless="${gestiona}">
+                    <details th:replace="~{fragmentos/visitas :: detalles(${detallesMisVisitas[cita.idCita]})}"></details>
+                </th:block>
                 <div th:if="${permiteCancelar or puedeProponer}" class="mt-auto border-top pt-3">
                     <th:block th:if="${puedeProponer}">
                         <details th:replace="~{fragmentos/alquileres :: proponer(${cita}, ${publicacion})}"></details>
@@ -79,3 +82,23 @@
         </article>
     </li>
 </ul>
+
+<details th:fragment="detalles(anuncio)" class="my-3">
+    <summary class="btn btn-sm btn-outline-secondary">Mostrar más detalles</summary>
+    <p th:if="${anuncio == null}" class="small text-body-secondary mt-2 mb-0">El anuncio ya no tiene detalles disponibles.</p>
+    <dl th:if="${anuncio != null}" class="small mt-3 mb-0">
+        <dt>Propietario</dt><dd th:text="${anuncio.propietarioNombre ?: 'Por confirmar'}"></dd>
+        <dt>Tipo de vivienda</dt><dd th:text="${anuncio.tipoViviendaVisible}"></dd>
+        <dt th:if="${anuncio.areaM2 != null}">Área</dt><dd th:if="${anuncio.areaM2 != null}" th:text="|${anuncio.areaM2} m²|"></dd>
+        <dt th:if="${anuncio.habitaciones != null}">Habitaciones</dt><dd th:if="${anuncio.habitaciones != null}" th:text="${anuncio.habitaciones}"></dd>
+        <dt th:if="${anuncio.datosVivienda.banos() != null}">Baños</dt>
+        <dd th:if="${anuncio.datosVivienda.banos() != null}" th:text="${anuncio.datosVivienda.banos()}"></dd>
+        <dt>Alquiler mensual</dt><dd th:insert="~{fragmentos/costos-alquiler :: moneda(${anuncio.precioMensualSoles})}"></dd>
+        <dt>Garantía</dt><dd th:insert="~{fragmentos/costos-alquiler :: moneda(${anuncio.costos.garantia()})}"></dd>
+        <dt>Adelanto</dt><dd th:insert="~{fragmentos/costos-alquiler :: moneda(${anuncio.datosVivienda.adelantoSoles()})}"></dd>
+        <dt>Mantenimiento mensual</dt><dd th:insert="~{fragmentos/costos-alquiler :: moneda(${anuncio.datosVivienda.mantenimientoSoles()})}"></dd>
+        <th:block th:replace="~{fragmentos/costos-alquiler :: servicios(${anuncio.datosVivienda})}"></th:block>
+        <dt th:if="${anuncio.reglaAreasComunes != null}">Normas de convivencia</dt>
+        <dd th:if="${anuncio.reglaAreasComunes != null}" th:text="${anuncio.reglaAreasComunes}"></dd>
+    </dl>
+</details>
