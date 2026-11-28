@@ -78,7 +78,7 @@ Cuando Spring confirme el arranque, abre My Home en el puerto configurado. Reini
 
 ## Configurar el correo
 
-Puedes arrancar My Home con las credenciales de correo vacías. Para activar el envío, configura las variables del entorno donde arranca el backend o las propiedades equivalentes en tu archivo privado `config/application-local.properties`.
+Puedes arrancar My Home con las credenciales de correo vacías. El registro público y la activación por invitación requieren un transporte de correo y `MYHOME_CORREO_CLAVE_CODIGOS`. Configura las variables del entorno donde arranca el backend o las propiedades equivalentes en tu archivo privado `config/application-local.properties`.
 
 ### Enviar por Mailjet
 
@@ -125,7 +125,7 @@ Con la captura activa, My Home usa `My Home <captura@example.invalid>` para los 
 | `MYHOME_MAILJET_SECRET_KEY` | `myhome.mailjet.secret-key` | Secret Key asociada a la API Key. Guárdala como secreto del backend. |
 | `MYHOME_MAILJET_REMITENTE` | `myhome.mailjet.remitente` | Remitente activo en Mailjet. Predeterminado `myhomeavisos@gmail.com`. |
 | `MYHOME_CORREO_URL_PUBLICA` | `myhome.correo.url-publica` | Origen de My Home para los enlaces. Usa HTTPS o HTTP en `127.0.0.1` o `localhost`. Escribe solo esquema, host y puerto si corresponde. |
-| `MYHOME_CORREO_CLAVE_CODIGOS` | `myhome.correo.clave-codigos` | Secreto propio de al menos 32 bytes aleatorios en Base64. Se requiere para confirmar el correo y verificar el acceso en dos pasos. Para enviar solo avisos, déjalo vacío. |
+| `MYHOME_CORREO_CLAVE_CODIGOS` | `myhome.correo.clave-codigos` | Secreto propio de al menos 32 bytes aleatorios en Base64. Se requiere para las altas por web, la confirmación de correo y el acceso en dos pasos. |
 | `MYHOME_CORREO_CAPTURA_URL` | `myhome.correo.captura-url` | Origen HTTP del receptor de pruebas en `127.0.0.1`. My Home añade la ruta `/emails`. Déjalo vacío para Mailjet. |
 | `MYHOME_CORREO_SOPORTE` | `myhome.correo.soporte` | Dirección de soporte del equipo. Se muestra al solicitar recuperación y se usa en los avisos de veto y de contraseña cambiada. |
 | `MYHOME_CORREO_INTERVALOAVISOS` | `myhome.correo.intervalo-avisos` | Frecuencia del procesamiento de avisos. Predeterminado `PT15S` (15 segundos). |
