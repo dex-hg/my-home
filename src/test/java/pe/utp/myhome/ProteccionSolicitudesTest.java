@@ -1,9 +1,14 @@
 package pe.utp.myhome;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import pe.utp.myhome.correo.CapturaCorreoPruebas;
 import tools.jackson.databind.json.JsonMapper;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -11,7 +16,15 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@Import(CapturaCorreoPruebas.class)
+@TestPropertySource(properties = {"myhome.correo.clave-codigos=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "myhome.correo.intervalo-avisos=PT1H"})
 class ProteccionSolicitudesTest extends PruebasBackendBase {
+    @Autowired CapturaCorreoPruebas.BuzonPruebas buzon;
+
+    @BeforeEach
+    void limpiarBuzon() { buzon.limpiar(); }
+
     @Test
     void unEnlaceNoPuedeMostrarAvisosDelSistema() throws Exception {
         navegador.perform(get("/").param("vista", "login")
@@ -45,11 +58,11 @@ class ProteccionSolicitudesTest extends PruebasBackendBase {
 
     @Test
     void tokenValidoPermiteClienteSinCabecerasDeNavegador() throws Exception {
-        simularDniEncontrado("87777777");
         navegador.perform(post("/registro").with(csrf())
                 .param("correo", "token@example.invalid").param("password", CLAVE)
                 .param("dni", "87777777").param("rol", "INQUILINO"))
-                .andExpect(status().is3xxRedirection());
+                .andExpect(redirectedUrl("/registro/codigo"));
+        assertThat(buzon.ultimo().destinatario()).isEqualTo("token@example.invalid");
     }
 
     @Test
@@ -103,6 +116,10 @@ class ProteccionSolicitudesTest extends PruebasBackendBase {
         simularDniEncontrado(dni);
         navegador.perform(formulario("/registro", tokenDeSesion(recuperada)).session(recuperada)
                         .param("correo", correo).param("password", CLAVE).param("dni", dni).param("rol", "PROPIETARIO"))
+                .andExpect(redirectedUrl("/registro/codigo"));
+        assertThat(usuarios.buscarPorCorreo(correo)).isEmpty();
+        navegador.perform(formulario("/registro/codigo", tokenDeSesion(recuperada)).session(recuperada)
+                        .param("codigo", buzon.ultimo().codigo()))
                 .andExpect(redirectedUrl("/?vista=panel"));
         assertThat(usuarios.buscarPorCorreo(correo).orElseThrow().getRol()).isEqualTo("PROPIETARIO");
     }
