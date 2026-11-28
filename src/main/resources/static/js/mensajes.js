@@ -117,3 +117,60 @@
     const intervalo = window.setInterval(actualizar, 5000);
     actualizar();
 })();
+function prepararEnvioChat(formulario) {
+    const editor = formulario.elements.contenido;
+    const boton = formulario.querySelector('button[type="submit"]');
+    const aviso = document.getElementById('error-envio-chat');
+    if (!editor || !boton || !aviso) return;
+
+    function avisar(mensaje, invalido = false) {
+        aviso.hidden = !mensaje;
+        aviso.textContent = mensaje;
+        editor.setAttribute('aria-describedby', mensaje ? 'ayuda-chat error-envio-chat' : 'ayuda-chat');
+        if (invalido) editor.setAttribute('aria-invalid', 'true');
+        else editor.removeAttribute('aria-invalid');
+    }
+
+    formulario.addEventListener('submit', async evento => {
+        evento.preventDefault();
+        if (formulario.hasAttribute('aria-busy')) return;
+        formulario.setAttribute('aria-busy', 'true');
+        boton.disabled = true;
+        editor.readOnly = true;
+        boton.textContent = 'Enviando…';
+        avisar('');
+        let navegando = false;
+        try {
+            const respuesta = await fetch(formulario.action, {
+                method: 'POST', mode: 'same-origin', cache: 'no-store',
+                headers: { Accept: 'application/json', 'X-MyHome-Chat': 'json' },
+                body: new URLSearchParams(new FormData(formulario)),
+                signal: AbortSignal.timeout(15000)
+            });
+            if (respuesta.redirected || respuesta.status === 401 || respuesta.status === 403) {
+                avisar('La sesión o el acceso al chat caducó. Tu mensaje sigue en el editor.');
+                return;
+            }
+            const datos = await respuesta.json().catch(() => null);
+            if (respuesta.ok && datos?.destino?.startsWith('/?vista=mensajes&')) {
+                navegando = true;
+                window.location.assign(datos.destino);
+                return;
+            }
+            avisar(datos?.detail || 'No se pudo confirmar el envío. Comprueba la conversación antes de reenviar.',
+                respuesta.status === 400);
+        } catch {
+            avisar('Se interrumpió la conexión. Tu mensaje sigue en el editor. Comprueba si llegó antes de reenviarlo.');
+        } finally {
+            if (!navegando) {
+                formulario.removeAttribute('aria-busy');
+                boton.disabled = false;
+                editor.readOnly = false;
+                boton.textContent = 'Enviar';
+                editor.focus();
+            }
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-chat-escribir]').forEach(prepararEnvioChat));

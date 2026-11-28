@@ -57,7 +57,7 @@ class MensajesChatWebTest extends PruebasBackendBase {
     void iniciaDesdeElAnuncioYProtegeConversacionesYAvisos() throws Exception {
         var ficha = navegador.perform(get("/?vista=buscar&inmueble=" + inmueble.getIdInmueble()))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(ficha).contains("Consultar al propietario", "accion%3Dchat");
+        assertThat(ficha).contains("Contactar", "accion%3Dchat");
         navegador.perform(get("/?vista=buscar&accion=chat&inmueble=" + inmueble.getIdInmueble()))
                 .andExpect(status().isOk());
         navegador.perform(get("/?vista=buscar&accion=chat&inmueble=" + inmueble.getIdInmueble()).with(como(inquilino)))
@@ -98,6 +98,20 @@ class MensajesChatWebTest extends PruebasBackendBase {
         navegador.perform(get(ServicioChat.ruta(hilo)).with(como(ajeno))).andExpect(status().isNotFound());
         navegador.perform(get("/mensajes/" + hilo + "/hilo").with(como(ajeno))).andExpect(status().isNotFound());
         navegador.perform(get(ServicioChat.ruta(hilo)).with(como(administrador))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void enviaDesdeElEditorYConservaElRegresoAlCatalogo() throws Exception {
+        String origen = "/?vista=buscar&zona=Campoy&modo=mapa";
+        var destino = get(ServicioChat.rutaInicio(inmueble.getIdInmueble())).param("regreso", origen).with(como(inquilino));
+        String contenido = navegador.perform(destino).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+        assertThat(contenido).contains("Volver a resultados", "name=\"regreso\"");
+        navegador.perform(formulario("/mensajes/enviar", inquilino).accept(MediaType.APPLICATION_JSON)
+                .header("X-MyHome-Chat", "json").param("regreso", origen).param("inmueble", inmueble.getIdInmueble().toString())
+                .param("contenido", "¿El alquiler incluye mantenimiento?"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.destino").value(containsString("regreso=")));
+        assertThat(total("conversaciones_chat")).isEqualTo(1);
     }
 
     @Test
