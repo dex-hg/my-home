@@ -2,6 +2,7 @@ package pe.utp.myhome.visitas;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindException;
 import org.springframework.validation.BindingResult;
@@ -26,18 +27,32 @@ public class ControladorVisitas {
         boolean pagina = FormulariosWeb.solicitaPagina(solicitud);
         if (validacion.hasErrors()) {
             if (!pagina) { throw new BindException(validacion); }
+            if (validacion.hasFieldErrors("cantidadHijosCita")) {
+                redireccion.addFlashAttribute("errorHijosVisita", "Selecciona una cantidad de hijos disponible.");
+            }
+            if (validacion.hasFieldErrors("cantidadMascotasCita")) {
+                redireccion.addFlashAttribute("errorMascotasVisita", "Selecciona una cantidad de mascotas disponible.");
+            }
             return volver(datos, regreso, redireccion, "Revisa la fecha y las cantidades de la visita.");
         }
+        CitaVisita cita;
         try {
-            visitas.reservar(datos);
+            cita = visitas.reservar(datos);
         } catch (ExcepcionOperacion excepcion) {
             if (!pagina) { throw excepcion; }
+            if (excepcion.getEstado() == HttpStatus.BAD_REQUEST
+                    && (datos.telefonoInquilino() == null || !datos.telefonoInquilino().strip().matches("[0-9]{9}"))) {
+                redireccion.addFlashAttribute("errorTelefonoVisita", "Ingresa un teléfono de nueve dígitos.");
+                return volver(datos, regreso, redireccion, "Revisa el teléfono de contacto.");
+            }
             return volver(datos, regreso, redireccion, excepcion.getMessage());
         } catch (DataIntegrityViolationException excepcion) {
             if (!pagina) { throw excepcion; }
             return volver(datos, regreso, redireccion, "La disponibilidad cambió. Elige otro horario.");
         }
         redireccion.addFlashAttribute("mensajeExito", "Visita confirmada.");
+        redireccion.addFlashAttribute("detalleAviso", cita.getTituloInmueble() + " · " + cita.getHorarioVisible() + " (Lima)");
+        redireccion.addFlashAttribute("visitaAvisada", cita.getIdCita());
         return "redirect:/?vista=miscitas";
     }
 
@@ -60,6 +75,7 @@ public class ControladorVisitas {
             return destino;
         }
         redireccion.addFlashAttribute("mensajeExito", "Visita cancelada.");
+        redireccion.addFlashAttribute("visitaAvisada", idCita);
         return destino;
     }
 }
