@@ -84,7 +84,8 @@ final class RecuperacionFormularioCsrf implements AccessDeniedHandler {
             return new Destino("cuenta", CADUCADO, false);
         }
         return switch (ruta) {
-            case "/registro" -> new Destino("registro", CADUCADO, false);
+            case "/registro", "/registro/codigo", "/registro/codigo/reenviar", "/registro/codigo/volver" ->
+                    new Destino("registro", CADUCADO, false);
             case "/login" -> new Destino("login", CADUCADO, false);
             default -> new Destino("login", "Tu sesión terminó. Inicia sesión para continuar.", false);
         };

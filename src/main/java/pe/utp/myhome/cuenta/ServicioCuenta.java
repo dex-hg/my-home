@@ -1,5 +1,8 @@
 package pe.utp.myhome.cuenta;
 
+import java.io.Serializable;
+import java.time.OffsetDateTime;
+import java.util.Objects;
 import java.util.Set;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -21,30 +24,55 @@ public class ServicioCuenta {
         this.verificadorDni = verificadorDni;
     }
 
-    public Usuario registrar(DatosRegistro datos) {
-        String rol = Validaciones.opcion(datos.rol(), Set.of("INQUILINO", "PROPIETARIO"), "rol");
-        return crearCuenta(datos.correo(), datos.dni(), datos.contrasena(), rol);
+    record AltaPreparada(String correo, String dni, String rol, String contrasenaHash) implements Serializable {
+        @Override public String toString() { return "AltaPreparada[contenido protegido]"; }
     }
 
-    Usuario crearCuenta(String correo, String dni, String contrasena, String rol) {
+    AltaPreparada prepararRegistro(DatosRegistro datos) {
+        String rol = Validaciones.opcion(datos.rol(), Set.of("INQUILINO", "PROPIETARIO"), "rol");
+        return prepararCuenta(datos.correo(), datos.dni(), datos.contrasena(), rol);
+    }
+
+    AltaPreparada prepararCuenta(String correo, String dni, String contrasena, String rol) {
         String correoValido = Validaciones.correo(correo);
         String clave = Validaciones.contrasena(contrasena);
         String dniValido = dni == null ? "" : dni.strip();
         if (!dniValido.matches("[0-9]{8}")) {
             throw ExcepcionOperacion.datosInvalidos("El DNI debe contener ocho dígitos.");
         }
-        if (usuarios.buscarPorCorreo(correoValido).isPresent() || usuarios.existeDni(dniValido)) {
+        exigirDatosLibres(correoValido, dniValido);
+        return new AltaPreparada(correoValido, dniValido, rol, codificador.encode(clave));
+    }
+
+    String consultarNombre(AltaPreparada datos) {
+        exigirDatosLibres(datos.correo(), datos.dni());
+        return verificadorDni.consultarNombre(datos.dni());
+    }
+
+    private void exigirDatosLibres(String correo, String dni) {
+        if (usuarios.buscarPorCorreo(correo).isPresent() || usuarios.existeDni(dni)) {
             throw ExcepcionOperacion.conflicto("El correo o DNI ya se encuentra registrado.");
         }
-        String nombre = verificadorDni.consultarNombre(dniValido);
+    }
 
+    Usuario crearCuenta(String correo, String dni, String contrasena, String rol) {
+        var datos = prepararCuenta(correo, dni, contrasena, rol);
+        return guardar(datos, verificadorDni.consultarNombre(datos.dni()), null);
+    }
+
+    Usuario crearVerificada(AltaPreparada datos, String nombre, OffsetDateTime verificadoEn) {
+        return guardar(datos, nombre, Objects.requireNonNull(verificadoEn));
+    }
+
+    private Usuario guardar(AltaPreparada datos, String nombre, OffsetDateTime verificadoEn) {
         Usuario nuevo = new Usuario();
         nuevo.setNombreCompleto(nombre);
-        nuevo.setCorreo(correoValido);
-        nuevo.setDni(dniValido);
-        nuevo.setRol(rol);
-        nuevo.setIdRol(roles.buscarIdentificador(rol));
-        nuevo.setContrasenaHash(codificador.encode(clave));
+        nuevo.setCorreo(datos.correo());
+        nuevo.setDni(datos.dni());
+        nuevo.setRol(datos.rol());
+        nuevo.setIdRol(roles.buscarIdentificador(datos.rol()));
+        nuevo.setContrasenaHash(datos.contrasenaHash());
+        nuevo.verificarCorreo(verificadoEn);
         return usuarios.saveAndFlush(nuevo);
     }
 }

@@ -2,11 +2,7 @@ package pe.utp.myhome.cuenta;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.Valid;
-import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Objects;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -14,8 +10,6 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.stereotype.Controller;
-import org.springframework.validation.BindException;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import pe.utp.myhome.catalogo.RutasCatalogo;
@@ -29,7 +23,6 @@ import static pe.utp.myhome.cuenta.EntregaCodigoCorreo.ERROR_ENVIO;
 
 @Controller
 public class ControladorCuenta {
-    private final ServicioCuenta cuentas;
     private final AuthenticationManager autenticador;
     private final AccesoWeb acceso;
     private final ServicioIngresoCorreo ingreso;
@@ -37,50 +30,15 @@ public class ControladorCuenta {
     private final ServicioSesion sesiones;
     private final LimiteAcceso limite;
 
-    public ControladorCuenta(ServicioCuenta cuentas, AuthenticationManager autenticador,
+    public ControladorCuenta(AuthenticationManager autenticador,
                             AccesoWeb acceso, ServicioSesion sesiones, LimiteAcceso limite,
                             ServicioIngresoCorreo ingreso, EntregaCodigoCorreo correoTransaccional) {
-        this.cuentas = cuentas;
         this.autenticador = autenticador;
         this.acceso = acceso;
         this.sesiones = sesiones;
         this.limite = limite;
         this.ingreso = ingreso;
         this.correoTransaccional = correoTransaccional;
-    }
-
-    @PostMapping("/registro")
-    public String registrar(@Valid @ModelAttribute DatosRegistro datos, BindingResult validacion,
-                            @RequestParam(required = false) String regreso, HttpServletRequest solicitud,
-                            HttpServletResponse respuesta, RedirectAttributes redireccion) throws BindException {
-        boolean pagina = FormulariosWeb.solicitaPagina(solicitud);
-        if (pagina && datos != null && !validacion.hasFieldErrors("contrasena")) {
-            try {
-                Validaciones.contrasena(datos.contrasena());
-            } catch (ExcepcionOperacion excepcion) {
-                validacion.rejectValue("contrasena", "contrasena.invalida", excepcion.getMessage());
-            }
-        }
-        if (validacion.hasErrors()) {
-            if (!pagina) { throw new BindException(validacion); }
-            Map<String, String> errores = new LinkedHashMap<>();
-            validacion.getFieldErrors().forEach(error -> errores.putIfAbsent(error.getField(),
-                    Objects.toString(error.getDefaultMessage(), "Revisa este campo.")));
-            redireccion.addFlashAttribute("erroresRegistro", errores);
-            return devolverRegistro(datos, regreso, redireccion, "Revisa los campos indicados.");
-        }
-        try {
-            limite.comprobar("registro:" + solicitud.getRemoteAddr());
-            cuentas.registrar(datos);
-        } catch (ExcepcionOperacion excepcion) {
-            if (!pagina) { throw excepcion; }
-            return devolverRegistro(datos, regreso, redireccion, excepcion.getMessage());
-        } catch (DataIntegrityViolationException excepcion) {
-            if (!pagina) { throw excepcion; }
-            return devolverRegistro(datos, regreso, redireccion, "El correo o DNI ya se encuentra registrado.");
-        }
-        return continuar(autenticar(Validaciones.correo(datos.correo()), datos.contrasena()),
-                regreso, null, solicitud, respuesta, redireccion);
     }
 
     @PostMapping("/login")
@@ -139,18 +97,6 @@ public class ControladorCuenta {
         solicitud.getSession().setAttribute(INGRESO, new Pendiente(emision.id(), destino));
         if (!correoTransaccional.entregar(emision)) { redireccion.addFlashAttribute("mensajeError", ERROR_ENVIO); }
         return PANTALLA;
-    }
-
-    private String devolverRegistro(DatosRegistro datos, String regreso, RedirectAttributes redireccion, String mensaje) {
-        if (datos != null) {
-            redireccion.addFlashAttribute("registroPrevio", Map.of(
-                    "correo", Objects.toString(datos.correo(), ""),
-                    "dni", Objects.toString(datos.dni(), ""),
-                    "rol", Objects.toString(datos.rol(), "")));
-        }
-        redireccion.addFlashAttribute("mensajeError", mensaje);
-        conservarRegreso(regreso, redireccion);
-        return "redirect:/?vista=registro";
     }
 
     private String devolverAcceso(String correo, String regreso, Long aviso, RedirectAttributes redireccion, String mensaje) {

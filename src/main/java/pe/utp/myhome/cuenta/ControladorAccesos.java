@@ -138,53 +138,6 @@ public class ControladorAccesos {
         else { redireccion.addFlashAttribute("invitacionCreada", creada); }
     }
 
-    @GetMapping("/activar-acceso")
-    public String activacion(@RequestParam(required = false) String token, Model modelo, RedirectAttributes redireccion) {
-        if (token != null) { return abrirInvitacion(token, redireccion); }
-        modelo.addAttribute("vistaActiva", "activar");
-        modelo.addAttribute("usuarioActual", null);
-        Object pendiente = modelo.asMap().remove("tokenActivacionPendiente");
-        if (!(pendiente instanceof String recibido)) { return "index"; }
-        try {
-            var invitacion = invitaciones.consultar(recibido);
-            modelo.addAttribute("correoInvitado", invitacion.getCorreo());
-            modelo.addAttribute("tokenActivacion", recibido);
-        } catch (ExcepcionOperacion excepcion) {
-            modelo.addAttribute("invitacionInvalida", excepcion.getMessage());
-        }
-        return "index";
-    }
-
-    @PostMapping("/activar-acceso/enlace")
-    public String abrirInvitacion(@RequestParam String token, RedirectAttributes redireccion) {
-        if (TokensAcceso.formatoValido(token)) {
-            redireccion.addFlashAttribute("tokenActivacionPendiente", token);
-        } else {
-            redireccion.addFlashAttribute("invitacionInvalida", "Revisa el enlace de invitación o solicita uno nuevo.");
-        }
-        return "redirect:/activar-acceso";
-    }
-
-    @PostMapping("/activar-acceso")
-    public String activar(@RequestParam(defaultValue = "") String token,
-                          @RequestParam(defaultValue = "") String dni,
-                          @RequestParam(defaultValue = "") String contrasena,
-                          @RequestParam(defaultValue = "") String confirmacion,
-                          HttpServletRequest solicitud, RedirectAttributes redireccion) {
-        try {
-            limite.comprobar(solicitud.getRemoteAddr());
-            invitaciones.activar(token, dni, contrasena, confirmacion);
-            redireccion.addFlashAttribute("mensajeExito", "Tu acceso está listo. Inicia sesión con tu correo y contraseña.");
-            return "redirect:/?vista=login";
-        } catch (ExcepcionOperacion | DataIntegrityViolationException excepcion) {
-            String mensaje = excepcion instanceof ExcepcionOperacion operacion ? operacion.getMessage()
-                    : "El correo o DNI ya tiene una cuenta.";
-            redireccion.addFlashAttribute("mensajeError", mensaje);
-            redireccion.addFlashAttribute("dniActivacionPrevio", limitar(dni, 8));
-            return abrirInvitacion(token, redireccion);
-        }
-    }
-
     @PostMapping("/cuenta/contrasena")
     public String cambiarContrasena(@RequestParam(defaultValue = "") String actual,
                                     @RequestParam(defaultValue = "") String nueva,

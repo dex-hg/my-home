@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.compartido.Validaciones;
+import pe.utp.myhome.cuenta.ServicioCuenta.AltaPreparada;
 import pe.utp.myhome.cuenta.ServicioVerificacionesCorreo.CodigoInvalido;
 import pe.utp.myhome.cuenta.ServicioVerificacionesCorreo.Emision;
 import pe.utp.myhome.cuenta.VerificacionCorreo.Finalidad;
@@ -80,22 +81,28 @@ public class ServicioInvitaciones {
         return invitacion;
     }
 
-    @Transactional
-    public void activar(String token, String dni, String clave, String confirmacion) {
+    AltaPreparada prepararActivacion(String token, String dni, String clave, String confirmacion) {
         String claveValida = Validaciones.contrasena(clave);
         if (!claveValida.equals(confirmacion)) {
             throw ExcepcionOperacion.datosInvalidos("Las contraseñas no coinciden.");
         }
+        return cuentas.prepararCuenta(consultar(token).getCorreo(), dni, claveValida, "ADMIN");
+    }
+
+    @Transactional
+    Usuario activar(String token, AltaPreparada datos, String nombre, OffsetDateTime verificadoEn) {
         String hash = huella(token);
         Long identificador = invitaciones.buscarCreadorPorHuella(hash).orElseThrow(this::enlaceInvalido);
         var creador = sesiones.bloquearCuenta(identificador);
         // Se adquiere el bloqueo de la cuenta antes que el de la invitación, como al revocarla.
         var invitacion = invitaciones.buscarBloqueada(hash).orElseThrow(this::enlaceInvalido);
         comprobar(invitacion, creador);
-        cuentas.crearCuenta(invitacion.getCorreo(), dni, claveValida, "ADMIN");
+        if (!invitacion.getCorreo().equals(datos.correo()) || !"ADMIN".equals(datos.rol())) { throw enlaceInvalido(); }
+        Usuario usuario = cuentas.crearVerificada(datos, nombre, verificadoEn);
         OffsetDateTime ahora = OffsetDateTime.now();
         if (!invitacion.vigente(ahora)) { throw enlaceInvalido(); }
         invitacion.setUsadaEn(ahora);
+        return usuario;
     }
 
     @Transactional

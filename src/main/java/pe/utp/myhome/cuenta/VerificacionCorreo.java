@@ -15,6 +15,7 @@ import java.util.UUID;
 class VerificacionCorreo {
     enum Finalidad {
         INGRESO("Completa tu inicio de sesión"), VERIFICAR_CORREO("Confirma tu correo"), ACTIVAR("Activa la verificación en dos pasos"),
+        ALTA_CUENTA("Confirma tu correo para crear la cuenta"),
         DESACTIVAR("Confirma la desactivación de los dos pasos"), AUTORIZAR_CAMBIO("Autoriza el cambio de correo"),
         CAMBIAR_CORREO("Confirma tu nuevo correo"), INVITAR("Confirma la invitación administrativa"),
         REVOCAR("Confirma la revocación de una invitación"),
