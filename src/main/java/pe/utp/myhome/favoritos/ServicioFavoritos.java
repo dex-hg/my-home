@@ -23,6 +23,7 @@ import pe.utp.myhome.seguridad.ServicioSesion;
 @Service
 @Transactional(readOnly = true)
 public class ServicioFavoritos {
+    static final int MAXIMO_ANUNCIOS = 3;
     private static final int TAMANO_PAGINA = 20;
     private final RepositorioFavoritos favoritos;
     private final RepositorioInmuebles inmuebles;
@@ -46,7 +47,7 @@ public class ServicioFavoritos {
         if (seleccion == null || seleccion.isEmpty()) { return List.of(); }
         var elegidos = seleccion.stream().filter(Objects::nonNull).toList();
         var identificadores = new LinkedHashSet<>(elegidos);
-        if (seleccion.size() > 3 || identificadores.size() != elegidos.size()) {
+        if (seleccion.size() > MAXIMO_ANUNCIOS || identificadores.size() != elegidos.size()) {
             throw ExcepcionOperacion.datosInvalidos("Selecciona hasta tres anuncios distintos.");
         }
         if (identificadores.isEmpty()) { return List.of(); }

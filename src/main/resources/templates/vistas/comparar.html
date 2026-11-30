@@ -1,7 +1,12 @@
-<div th:fragment="contenido" th:if="${vistaActiva == 'comparar'}" class="marco pagina">
+<div th:fragment="contenido" th:if="${vistaActiva == 'comparar'}" class="marco pagina"
+     th:with="anunciosComparados=${tablaComparacion.anuncios()}">
     <header class="encabezado-pagina panel-cabecera">
         <h1 class="titulo-editorial titulo-pagina mb-0">Comparar anuncios</h1>
-        <a class="btn btn-outline-primary" th:href="@{/(vista='favoritos')}">Volver a favoritos</a>
+        <div class="d-flex flex-wrap gap-2">
+            <a th:if="${tablaComparacion.exportable()}" class="btn btn-primary"
+               th:href="@{/favoritos/comparar.pdf(comparar=${tablaComparacion.identificadores()})}">Descargar PDF</a>
+            <a class="btn btn-outline-primary" th:href="@{/(vista='favoritos')}">Volver a favoritos</a>
+        </div>
     </header>
     <details th:unless="${#lists.isEmpty(opcionesComparar)}" th:open="${#lists.isEmpty(anunciosComparados)}" class="superficie p-3 mb-3">
         <summary class="fw-semibold text-primary" th:text="${#lists.isEmpty(anunciosComparados) ? 'Elegir favoritos' : 'Cambiar anuncios'}"></summary>
@@ -52,49 +57,17 @@
                 </tr>
             </thead>
             <tbody>
-                <tr><th scope="row">Renta al mes</th>
-                    <td th:each="fila : ${anunciosComparados}">
-                        <th:block th:if="${fila.anuncio() != null}">
-                            <span th:insert="~{fragmentos/costos-alquiler :: moneda(${fila.anuncio().costos.renta()})}"></span>
-                        </th:block>
-                        <th:block th:if="${fila.anuncio() == null}">Sin datos</th:block>
-                    </td>
-                </tr>
-                <tr><th scope="row">Costo mensual fijo</th>
-                    <td th:each="fila : ${anunciosComparados}">
-                        <th:block th:if="${fila.anuncio() != null}">
-                            <span th:insert="~{fragmentos/costos-alquiler :: total(${fila.anuncio().costos.mensualFijo()})}"></span>
-                        </th:block>
-                        <th:block th:if="${fila.anuncio() == null}">Sin datos</th:block>
-                    </td>
-                </tr>
-                <tr><th scope="row">Desembolso inicial</th>
-                    <td th:each="fila : ${anunciosComparados}">
-                        <th:block th:if="${fila.anuncio() != null}">
-                            <span th:insert="~{fragmentos/costos-alquiler :: total(${fila.anuncio().costos.desembolsoInicial()})}"></span>
-                        </th:block>
-                        <th:block th:if="${fila.anuncio() == null}">Sin datos</th:block>
-                    </td>
-                </tr>
-                <tr><th scope="row">Tipo de vivienda</th>
-                    <td th:each="fila : ${anunciosComparados}" th:text="${fila.anuncio()?.tipoViviendaVisible ?: 'Sin datos'}"></td>
-                </tr>
-                <tr><th scope="row">Mudanza desde</th>
-                    <td th:each="fila : ${anunciosComparados}" th:text="${fila.anuncio()?.mudanzaVisible ?: 'Sin datos'}"></td>
-                </tr>
-                <tr><th scope="row">Baños</th>
-                    <td th:each="fila : ${anunciosComparados}" th:with="anuncio=${fila.anuncio()}"
-                        th:text="${anuncio == null ? 'Sin datos' : (anuncio.datosVivienda.banos() ?: 'Por confirmar')}"></td>
-                </tr>
-                <tr><th scope="row">Convivencia</th>
-                    <td th:each="fila : ${anunciosComparados}" th:with="anuncio=${fila.anuncio()}" class="text-break">
-                        <ul th:if="${anuncio != null}" class="list-unstyled mb-0">
-                            <li th:text="${anuncio.perfilFamiliar}"></li>
-                            <li th:text="${anuncio.cantidadMaxHijos > 0 ? 'Admite hasta ' + anuncio.cantidadMaxHijos + ' hijos' : 'No admite hijos'}"></li>
-                            <li th:text="${anuncio.cantidadMaxMascotas > 0 ? 'Admite hasta ' + anuncio.cantidadMaxMascotas + ' mascotas · ' + (anuncio.especiePermitida ?: 'Especie por confirmar') : 'No admite mascotas'}"></li>
-                            <li th:text="${anuncio.reglaAreasComunes ?: 'Normas por confirmar'}"></li>
-                        </ul>
-                        <th:block th:if="${anuncio == null}">Sin datos</th:block>
+                <tr th:each="fila : ${tablaComparacion.filas()}">
+                    <th scope="row" th:text="${fila.etiqueta()}"></th>
+                    <td th:each="celda : ${fila.celdas()}" class="text-break">
+                        <div th:class="${celda.total() ? 'costo-importe' : null}">
+                            <span th:if="${#lists.size(celda.valores()) == 1}" th:text="${celda.valores()[0]}"></span>
+                            <ul th:if="${#lists.size(celda.valores()) > 1}" class="list-unstyled mb-0" role="list">
+                                <li th:each="valor : ${celda.valores()}" th:text="${valor}"></li>
+                            </ul>
+                            <small th:if="${celda.aclaracion() != null}" class="text-body-secondary"
+                                   th:text="${celda.aclaracion()}"></small>
+                        </div>
                     </td>
                 </tr>
             </tbody>

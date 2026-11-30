@@ -86,6 +86,8 @@ public class ConfiguracionSeguridad {
                         .requestMatchers(HttpMethod.POST, "/recuperar-contrasena", "/recuperar-contrasena/enlace",
                                 "/recuperar-contrasena/nueva").permitAll()
                         .requestMatchers(HttpMethod.POST, "/favoritos/cambiar").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/favoritos/comparar.pdf").authenticated()
+                        .requestMatchers(HttpMethod.HEAD, "/favoritos/comparar.pdf").authenticated()
                         .requestMatchers(HttpMethod.POST, "/busquedas/**").authenticated()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/inmuebles/*/fotos/*").permitAll()

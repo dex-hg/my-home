@@ -24,6 +24,7 @@ import pe.utp.myhome.notificaciones.CategoriaAvisoCorreo;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
 import pe.utp.myhome.cuenta.Usuario;
 import pe.utp.myhome.favoritos.ServicioFavoritos;
+import pe.utp.myhome.favoritos.TablaComparacionFavoritos;
 import pe.utp.myhome.inmuebles.DatosInmuebleVista;
 import pe.utp.myhome.inmuebles.DatosPublicacion;
 import pe.utp.myhome.inmuebles.DatosUbicacion;
@@ -247,7 +248,7 @@ public class ControladorPaginas {
         } else if ("comparar".equals(vista)) {
             respuesta.setHeader("Cache-Control", "no-store");
             modelo.addAttribute("tituloPagina", "Comparar anuncios");
-            modelo.addAttribute("anunciosComparados", favoritos.comparar(comparados));
+            modelo.addAttribute("tablaComparacion", new TablaComparacionFavoritos(favoritos.comparar(comparados)));
             modelo.addAttribute("opcionesComparar", favoritos.opcionesComparar());
         } else if ("alquiler".equals(vista)) {
             respuesta.setHeader("Cache-Control", "no-store");
