@@ -58,7 +58,8 @@ public class ServicioModeracionFotos {
         }
         var conservadas = actuales.stream().filter(foto -> !retirar.contains(foto)).toList();
         if (conservadas.size() + carga.fotos().size() > ArchivosPreparados.MAXIMO_FOTOS) {
-            throw ExcepcionOperacion.datosInvalidos("El anuncio admite hasta seis fotografías. Retira alguna para añadir más.");
+            throw ExcepcionOperacion.datosInvalidos("El anuncio admite hasta " + ArchivosPreparados.MAXIMO_FOTOS
+                    + " fotografías. Retira alguna para añadir más.");
         }
         var nuevas = new ArrayList<Long>();
         for (var archivo : carga.fotos()) {

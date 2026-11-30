@@ -1,5 +1,4 @@
 const maximoBytesArchivo = 3 * 1024 * 1024;
-const maximoFotosAnuncio = 6;
 
 function mostrarErrorArchivos(formulario, mensaje) {
     const aviso = formulario.querySelector('[data-error-archivos]');
@@ -28,6 +27,7 @@ function prepararFotos(formulario) {
     if (typeof DataTransfer !== 'function') return;
     const entrada = formulario.querySelector('[data-fotos-nuevas]');
     if (!entrada) return;
+    const maximoFotos = Number(entrada.dataset.maximoFotos);
     const lista = formulario.querySelector('[data-previsualizacion]');
     const estado = formulario.querySelector('[data-estado-fotos]');
     const guardadas = Array.from(formulario.querySelectorAll('[data-foto-guardada]'));
@@ -92,7 +92,7 @@ function prepararFotos(formulario) {
         lista.hidden = !elegidas.length;
         estado.classList.toggle('text-danger', Boolean(mensaje));
         const total = cantidadGuardada() + elegidas.length;
-        estado.textContent = mensaje || (total ? total + ' de 6 fotografías para guardar.' : '');
+        estado.textContent = mensaje || (total ? `${total} de ${maximoFotos} fotografías para guardar.` : '');
     }
 
     entrada.addEventListener('change', () => {
@@ -104,8 +104,8 @@ function prepararFotos(formulario) {
         }
         const combinadas = [...elegidas, ...seleccion];
         const unicas = [...new Map(combinadas.map(foto => [[foto.name, foto.size, foto.lastModified].join('\0'), foto])).values()];
-        if (cantidadGuardada() + unicas.length > maximoFotosAnuncio) {
-            actualizar('El anuncio admite seis fotografías. Retira alguna antes de añadir más.');
+        if (cantidadGuardada() + unicas.length > maximoFotos) {
+            actualizar(`El anuncio admite hasta ${maximoFotos} fotografías. Retira alguna antes de añadir más.`);
             return;
         }
         elegidas = unicas;
@@ -117,6 +117,11 @@ function prepararFotos(formulario) {
         const portada = fila.querySelector('[name="portadaFoto"]');
         portada.addEventListener('change', () => { portadaNueva = null; });
         retiro.addEventListener('change', () => {
+            if (!retiro.checked && cantidadGuardada() + elegidas.length > maximoFotos) {
+                retiro.checked = true;
+                actualizar('Quita una foto nueva antes de conservar esta.');
+                return;
+            }
             portada.disabled = retiro.checked;
             if (retiro.checked) portada.checked = false;
             fila.classList.toggle('foto-retirada', retiro.checked);

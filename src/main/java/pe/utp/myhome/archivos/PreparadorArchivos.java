@@ -28,7 +28,7 @@ public class PreparadorArchivos {
         List<Long> retirar = carga.retirarFoto() == null ? List.of() : carga.retirarFoto();
         String portada = carga.portadaFoto() == null ? "" : carga.portadaFoto();
         if (fotos.size() > MAXIMO_FOTOS || retirar.size() > MAXIMO_FOTOS) {
-            throw ExcepcionOperacion.datosInvalidos("Selecciona hasta seis fotografías por anuncio.");
+            throw ExcepcionOperacion.datosInvalidos("Selecciona hasta " + MAXIMO_FOTOS + " fotografías por anuncio.");
         }
         if (portada.length() > 30) {
             throw ExcepcionOperacion.datosInvalidos("Elige una fotografía válida para la portada.");

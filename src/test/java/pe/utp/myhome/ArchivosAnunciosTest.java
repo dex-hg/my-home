@@ -178,6 +178,51 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
     }
 
     @Test
+    void admiteDiezFotosYSustituyeTodasLasGuardadasEnUnLote() throws Exception {
+        var propietario = cuenta("Titular de la galería", "PROPIETARIO");
+        var administrador = cuenta("Revisor de la galería", "ADMIN");
+        var formulario = multipart("/publicar").file(pdf("sustento.pdf", 1)).params(datosPublicacion())
+                .param("portadaFoto", "nueva-9").with(como(propietario)).with(csrf().asHeader());
+        for (int numero = 1; numero <= 10; numero++) {
+            formulario.file(foto("foto-" + numero + ".png", 320, 240, Color.BLUE));
+        }
+        navegador.perform(formulario).andExpect(redirectedUrl("/?vista=publicar"));
+        var inmueble = inmuebles.findAll().getFirst();
+        aprobar(inmueble, administrador);
+        admitirFotos(inmueble, administrador);
+        var guardado = actual(inmueble);
+        Long portada = consultas.queryForObject("SELECT id_foto FROM fotos_inmueble WHERE nombre='foto-10.png'", Long.class);
+        assertThat(guardado.getIdFotoPortada()).isEqualTo(portada);
+        var existentes = consultas.queryForList("SELECT id_foto FROM fotos_inmueble", String.class);
+        assertThat(existentes).hasSize(10);
+
+        String identificador = guardado.getIdInmueble().toString();
+        String version = guardado.getVersion().toString();
+        var cambiar = multipart("/inmuebles/archivos").file(foto("reemplazo.png", 320, 240, Color.GREEN))
+                .param("idInmueble", identificador).param("versionInmueble", version)
+                .with(como(propietario)).with(csrf().asHeader());
+        navegador.perform(cambiar).andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("admite hasta 10 fotografías")));
+        navegador.perform(cambiar.param("retirarFoto", existentes.toArray(String[]::new)))
+                .andExpect(redirectedUrl("/?vista=archivos&inmueble=" + identificador));
+        admitirFotos(inmueble, administrador);
+        assertThat(consultas.queryForList("SELECT nombre FROM fotos_inmueble", String.class))
+                .containsExactly("reemplazo.png");
+    }
+
+    @Test
+    void rechazaOnceFotosEnLaMismaCarga() throws Exception {
+        var propietario = cuenta("Titular de la galería", "PROPIETARIO");
+        var formulario = multipart("/publicar").params(datosPublicacion()).with(como(propietario)).with(csrf().asHeader());
+        for (int numero = 1; numero <= 11; numero++) {
+            formulario.file(foto("foto-" + numero + ".png", 320, 240, Color.BLUE));
+        }
+        navegador.perform(formulario).andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("un PDF y 10 fotografías")));
+        assertThat(inmuebles.count()).isZero();
+    }
+
+    @Test
     void multipartExigePermisoYBloqueaCamposOArchivosInesperados() throws Exception {
         var propietario = cuenta("Titular ficticio", "PROPIETARIO");
         var visitante = cuenta("Visitante ficticio", "INQUILINO");
@@ -197,7 +242,7 @@ class ArchivosAnunciosTest extends PruebasBackendBase {
     private void admitirFotos(Inmueble inmueble, Usuario administrador) throws Exception {
         var revisiones = consultas.queryForList("""
                 SELECT r.id_revision FROM revisiones_foto r JOIN lotes_fotos l USING(id_lote)
-                WHERE l.id_inmueble=? ORDER BY r.id_revision
+                WHERE l.id_inmueble=? AND l.estado='ACTIVO' ORDER BY r.id_revision
                 """, Long.class, inmueble.getIdInmueble());
         for (Long revision : revisiones) {
             navegador.perform(post("/admin/fotos/decidir").with(como(administrador)).with(csrf().asHeader())

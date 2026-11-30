@@ -138,7 +138,8 @@ public class ControlCampos implements HandlerInterceptor, WebMvcConfigurer {
                             : "sustento".equals(nombre) ? 1 : "fotos".equals(nombre) ? ArchivosPreparados.MAXIMO_FOTOS : 0;
                     if (archivos.size() > maximo) {
                         throw ExcepcionOperacion.datosInvalidos(contrato ? "Adjunta un solo PDF en el campo Contrato."
-                                : "Adjunta como máximo un PDF y seis fotografías en los campos indicados.");
+                                : "Adjunta como máximo un PDF y " + ArchivosPreparados.MAXIMO_FOTOS
+                                        + " fotografías en los campos indicados.");
                     }
                 });
             }

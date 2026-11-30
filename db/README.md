@@ -29,6 +29,7 @@
 - [V28, contratos privados](migration/V28__contratos_privados_de_alquiler.sql). Guarda los contratos y sus versiones.
 - [V29, retiro de contraseñas en claro](migration/V29__retirar_contrasenas_en_claro.sql). Elimina la columna antigua después de comprobar que no quedan valores heredados.
 - [V30, acceso al esquema privado](migration/V30__restringir_acceso_al_esquema.sql). Aplica RLS y los permisos del backend en el esquema `myhome`.
+- [V31, límite de fotografías](migration/V31__ampliar_limite_de_fotos.sql). Permite retirar hasta diez fotografías en un lote de reemplazo.
 - [Datos ficticios para pruebas visuales](DATOS-PRUEBA.md). Carga SQL opcional con cuentas y escenarios para recorrer el sistema.
 - [Esquema original de PostgreSQL 16](legado/script_bd_myhome_postgresql16.sql). Contiene las siete definiciones de tablas recuperadas del historial. Se usa para probar la migración desde el esquema anterior y se comparte sin registros ni credenciales.
 
@@ -93,7 +94,7 @@ Usa la línea base 0 solo para bases heredadas sin historial.
 
 V1 agrega las relaciones de propiedad, visitas y reseñas sin deducir identidades a partir de nombres, DNI ni correo. Conserva las opiniones antiguas fuera de publicación cuando carecen de autor por ID. También conserva el promedio anterior en `promedio_resenas_legado` y los detalles históricos de visitas y mascotas.
 
-Si Flyway detecta correos normalizados repetidos o turnos activos duplicados, la transacción de V1 se revierte. Revisa el error y concilia los datos en la copia de ensayo. PostgreSQL puede emitir avisos informativos por las tablas o columnas que V1 encuentra al usar `IF NOT EXISTS`. Comprueba que la salida termine con la versión vigente aplicada, actualmente V30.
+Si Flyway detecta correos normalizados repetidos o turnos activos duplicados, la transacción de V1 se revierte. Revisa el error y concilia los datos en la copia de ensayo. PostgreSQL puede emitir avisos informativos por las tablas o columnas que V1 encuentra al usar `IF NOT EXISTS`. Comprueba que la salida termine con la versión vigente aplicada, actualmente V31.
 
 Al ensayar V11 → V12 sobre una copia, ejecuta [la consulta de solapamientos](auditar_solapamientos_visitas.sql). Devuelve los identificadores, horarios de Lima y el recurso compartido de cada par de visitas confirmadas que se cruzan. La columna `hay_visita_futura` permite priorizar las citas aún programadas. V12 conserva los cruces heredados y la aplicación tiene en cuenta sus horas al ofrecer nuevas reservas. Las reservas de la aplicación bloquean el inmueble y las dos cuentas antes de comprobar los intervalos. [Bloqueos por fila en PostgreSQL](https://www.postgresql.org/docs/18/explicit-locking.html#LOCKING-ROWS)
 
