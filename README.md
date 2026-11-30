@@ -191,9 +191,9 @@ Las escrituras utilizan objetos de entrada específicos. Identificadores de cuen
 
 En **Agenda de visitas → Configurar disponibilidad por inmueble**, el propietario puede definir franjas semanales y cerrar una fecha o darle un horario especial. El horario predeterminado ofrece turnos los sábados a las 10:30 y 15:30, y los domingos a las 11:00 y 16:00. Los cambios se aplican a nuevas reservas.
 
-El visitante elige un día y una hora en Lima entre los turnos de 45 minutos que empiezan dentro de los próximos 28 días. Confirma la fecha y la hora en el mismo modal. En cada reserva se comprueban en una transacción las agendas del inmueble, del visitante y de su propietario. Un reenvío del mismo usuario devuelve la cita que ya confirmó. En **Mis visitas**, abre **Mostrar más detalles** para consultar el propietario, los costos y los servicios del anuncio cuando su ficha está disponible.
+El visitante elige un día y una hora en Lima entre los turnos de 45 minutos que empiezan dentro de los próximos 28 días. Confirma la fecha y la hora en el mismo modal. En cada reserva se comprueban en una transacción las agendas del inmueble, del visitante y de su propietario. Un reenvío del mismo usuario devuelve la cita que ya confirmó. En **Mis visitas**, abre **Ver costos y datos del anuncio** para consultar el propietario, los costos y los servicios cuando su ficha está disponible.
 
-Desde la hora de inicio de una visita confirmada con fecha registrada, el propietario puede enviar al visitante una propuesta. Las propuestas ya emitidas conservan sus condiciones de respuesta y los alquileres confirmados aparecen en el historial.
+Desde la hora de inicio de una visita confirmada con fecha registrada, el propietario puede enviar al visitante una propuesta. En **Mi panel**, el inquilino puede abrir sus próximas visitas, revisar las propuestas pendientes y consultar el registro de sus alquileres en curso. La sección **Propuestas y alquileres** de **Mis visitas** conserva el historial.
 
 El historial conserva las citas canceladas y los horarios heredados sin fecha. Si la administración rechaza un inmueble, las citas futuras pasan al historial con el motivo de cancelación. La cancelación conserva quién la realizó y cuándo.
 
