@@ -3,7 +3,7 @@ package pe.utp.myhome;
 import java.net.SocketTimeoutException;
 import java.time.Duration;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -19,7 +19,6 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -180,6 +179,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
 
     @Test
     void elReenvioInvalidaElCodigoYConservaElLimiteDeIntentos() throws Exception {
+        simularDniEncontrado("04444442");
         buzon.responder(HttpStatus.SERVICE_UNAVAILABLE);
         var inicio = iniciarRegistro(datosRegistroConDni("04444442"));
         assertThat(inicio.getFlashMap().get("mensajeError")).isNotNull();
@@ -241,14 +241,13 @@ class CuentasSegurasTest extends PruebasBackendBase {
         String dni = "81111111";
         simularDatosDni(dni, datos);
         simularDniEncontrado(dni);
-        var sesion = sesion(iniciarRegistro(datosRegistroConDni(dni)));
-        String codigo = buzon.ultimo().codigo();
-        navegador.perform(confirmarRegistro(sesion, codigo).accept(MediaType.TEXT_HTML))
-                .andExpect(redirectedUrl(CODIGO))
+        navegador.perform(datosRegistroConDni(dni).accept(MediaType.TEXT_HTML))
+                .andExpect(redirectedUrl("/?vista=registro"))
                 .andExpect(flash().attribute("mensajeError",
                         "No pudimos obtener un nombre válido para tu DNI. Revisa el número e inténtalo más tarde."));
+        assertThat(buzon.recibidos()).isEmpty();
         assertThat(usuarios.count()).isZero();
-        navegador.perform(confirmarRegistro(sesion, codigo)).andExpect(redirectedUrl("/?vista=panel"));
+        navegador.perform(confirmacionParaDni(dni)).andExpect(redirectedUrl("/?vista=panel"));
         assertThat(usuarios.buscarPorCorreo(correoDni).orElseThrow().getNombreCompleto())
                 .isEqualTo("Nombre de prueba Ficticio");
     }
@@ -266,7 +265,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
     })
     void registroPorDniRechazaFrasesInstitucionales(String datos) throws Exception {
         simularDatosDni("12345678", datos);
-        navegador.perform(confirmacionParaDni("12345678"))
+        navegador.perform(datosRegistroConDni("12345678"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.detail").value(
                         "No pudimos obtener un nombre válido para tu DNI. Revisa el número e inténtalo más tarde."));
@@ -279,10 +278,11 @@ class CuentasSegurasTest extends PruebasBackendBase {
                 .body("""
                       {"success":false,"message":"Documento no encontrado"}
                       """));
-        navegador.perform(confirmacionParaDni("00000000").accept(MediaType.TEXT_HTML))
+        navegador.perform(datosRegistroConDni("00000000").accept(MediaType.TEXT_HTML))
                 .andExpect(redirectedUrl("/?vista=registro"))
                 .andExpect(flash().attribute("mensajeError", "No encontramos el DNI ingresado. Revisa el número."))
                 .andExpect(flash().attributeExists("registroPrevio"));
+        assertThat(buzon.recibidos()).isEmpty();
         assertThat(usuarios.count()).isZero();
     }
 
@@ -290,7 +290,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
     @ValueSource(ints = {400, 401, 403, 404, 500, 503})
     void registroRechazaLaSolicitudCuandoElProveedorNoPuedeVerificar(int estadoProveedor) throws Exception {
         simularConsultaDni("81111111", withStatus(HttpStatus.valueOf(estadoProveedor)).body("Detalle del proveedor"));
-        navegador.perform(confirmacionParaDni("81111111"))
+        navegador.perform(datosRegistroConDni("81111111"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.detail").value("No pudimos verificar tu DNI en este momento. Intenta más tarde."));
         assertThat(usuarios.count()).isZero();
@@ -299,7 +299,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
     @Test
     void registroInformaLaEsperaCuandoIntiFactLimitaSolicitudes() throws Exception {
         simularConsultaDni("81111111", withStatus(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "42"));
-        navegador.perform(confirmacionParaDni("81111111"))
+        navegador.perform(datosRegistroConDni("81111111"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.detail").value(
                         "La verificación de DNI está ocupada. Vuelve a intentarlo en 42 segundos."));
@@ -310,7 +310,7 @@ class CuentasSegurasTest extends PruebasBackendBase {
     void registroInformaCuandoIntiFactAgotaLaCuota() throws Exception {
         simularConsultaDni("81111111", withStatus(HttpStatus.TOO_MANY_REQUESTS)
                 .body("Mensaje de cuota del proveedor"));
-        navegador.perform(confirmacionParaDni("81111111"))
+        navegador.perform(datosRegistroConDni("81111111"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.detail").value(
                         "La verificación de DNI alcanzó su límite de consultas. Intenta más adelante."));
@@ -326,7 +326,8 @@ class CuentasSegurasTest extends PruebasBackendBase {
     })
     void registroNoAceptaRespuestasQueNoConfirmanElDni(String respuesta) throws Exception {
         simularConsultaDni("81111111", withSuccess(respuesta, MediaType.APPLICATION_JSON));
-        navegador.perform(confirmacionParaDni("81111111")).andExpect(status().isServiceUnavailable());
+        navegador.perform(datosRegistroConDni("81111111")).andExpect(status().isServiceUnavailable());
+        assertThat(buzon.recibidos()).isEmpty();
         assertThat(usuarios.count()).isZero();
     }
 
@@ -334,12 +335,10 @@ class CuentasSegurasTest extends PruebasBackendBase {
     void registroPuedeReintentarseCuandoLaConsultaAgotaElTiempoDeEspera() throws Exception {
         simularConsultaDni("81111111", withException(new SocketTimeoutException("Detalle privado")));
         simularDniEncontrado("81111111");
-        var sesion = sesion(iniciarRegistro(datosRegistroConDni("81111111")));
-        String codigo = buzon.ultimo().codigo();
-        navegador.perform(confirmarRegistro(sesion, codigo)).andExpect(status().isServiceUnavailable());
+        navegador.perform(datosRegistroConDni("81111111")).andExpect(status().isServiceUnavailable());
+        assertThat(buzon.recibidos()).isEmpty();
         assertThat(usuarios.count()).isZero();
-        navegador.perform(confirmarRegistro(sesion, codigo))
-                .andExpect(redirectedUrl("/?vista=panel"));
+        navegador.perform(confirmacionParaDni("81111111")).andExpect(redirectedUrl("/?vista=panel"));
         assertThat(usuarios.count()).isEqualTo(1);
     }
 
@@ -367,28 +366,20 @@ class CuentasSegurasTest extends PruebasBackendBase {
     @EnabledIfEnvironmentVariable(named = "MYHOME_PRUEBAS_URL", matches = "jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/myhome_pruebas")
     void dosAltasConElMismoDniSoloGuardanUnaCuenta() throws Exception {
         String dni = "81111111";
-        var consultasIniciadas = new CountDownLatch(2);
-        var respuesta = withSuccess("""
-                {"success":true,"data":{"dni":"81111111","nombres":"Ana","apellidoPaterno":"Ríos"}}
-                """, MediaType.APPLICATION_JSON);
-        simularConsultaDni(dni, ExpectedCount.twice(), solicitud -> {
-            consultasIniciadas.countDown();
-            try {
-                assertThat(consultasIniciadas.await(5, TimeUnit.SECONDS)).isTrue();
-            } catch (InterruptedException excepcion) {
-                Thread.currentThread().interrupt();
-                throw new AssertionError("Se interrumpió la prueba de altas simultáneas.", excepcion);
-            }
-            return respuesta.createResponse(solicitud);
-        });
-
+        simularDniEncontrado(dni);
+        simularDniEncontrado(dni);
         var confirmarPrimera = confirmacionParaRegistro(datosRegistroConDni(dni, "primera@example.invalid"));
         var confirmarSegunda = confirmacionParaRegistro(datosRegistroConDni(dni, "segunda@example.invalid"));
+        var salida = new CyclicBarrier(2);
         try (var ejecutor = Executors.newFixedThreadPool(2)) {
-            var primera = ejecutor.submit(() -> navegador.perform(confirmarPrimera)
-                    .andReturn().getResponse().getStatus());
-            var segunda = ejecutor.submit(() -> navegador.perform(confirmarSegunda)
-                    .andReturn().getResponse().getStatus());
+            var primera = ejecutor.submit(() -> {
+                salida.await(5, TimeUnit.SECONDS);
+                return navegador.perform(confirmarPrimera).andReturn().getResponse().getStatus();
+            });
+            var segunda = ejecutor.submit(() -> {
+                salida.await(5, TimeUnit.SECONDS);
+                return navegador.perform(confirmarSegunda).andReturn().getResponse().getStatus();
+            });
             assertThat(new Integer[]{primera.get(15, TimeUnit.SECONDS), segunda.get(15, TimeUnit.SECONDS)})
                     .containsExactlyInAnyOrder(HttpStatus.FOUND.value(), HttpStatus.CONFLICT.value());
         }

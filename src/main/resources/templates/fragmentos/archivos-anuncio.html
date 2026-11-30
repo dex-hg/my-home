@@ -34,7 +34,7 @@
         </details>
         <p th:if="${inmueble != null and vistaActiva == 'publicar'}" class="form-text mb-0">Si cambias el tipo o código de acreditación, adjunta el PDF que corresponda.</p>
     </fieldset>
-    <fieldset class="grupo-formulario">
+    <fieldset class="grupo-formulario" th:with="maximoFotos=${T(pe.utp.myhome.archivos.ArchivosPreparados).MAXIMO_FOTOS}">
         <legend>Fotografías del inmueble</legend>
         <ul th:if="${fotos != null and !fotos.isEmpty()}" class="lista-fotos-edicion list-unstyled" aria-label="Fotografías guardadas">
             <li th:each="foto : ${fotos}" class="foto-edicion" data-foto-guardada>
@@ -56,8 +56,11 @@
         </ul>
         <label for="fotosInmueble" class="form-label">Añadir fotografías</label>
         <input type="file" name="fotos" id="fotosInmueble" class="form-control" multiple
-               accept=".jpg,.jpeg,.png,image/jpeg,image/png" aria-describedby="ayudaFotos" data-fotos-nuevas>
-        <p id="ayudaFotos" class="form-text mb-2">Hasta seis fotos JPG o PNG de 3 MB cada una. Las fotos admitidas se muestran en el catálogo cuando el anuncio está aprobado.</p>
+               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-describedby="ayudaFotos"
+               data-fotos-nuevas th:data-maximo-fotos="${maximoFotos}">
+        <p id="ayudaFotos" class="form-text mb-2">Puedes subir hasta <span th:text="${maximoFotos}">10</span> fotos JPG, PNG o WebP.
+            Cada foto puede pesar hasta 3 MB y debe medir entre 240 y 6000 píxeles por lado, con un máximo de 20 megapíxeles.
+            Las fotos admitidas se muestran en el catálogo cuando el anuncio está aprobado.</p>
         <p class="form-text mb-2" data-estado-fotos role="status"></p>
         <ul class="lista-fotos-edicion list-unstyled mb-0" aria-label="Vista previa de fotos seleccionadas" data-previsualizacion hidden></ul>
     </fieldset>

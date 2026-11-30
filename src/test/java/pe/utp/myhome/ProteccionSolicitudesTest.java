@@ -58,6 +58,7 @@ class ProteccionSolicitudesTest extends PruebasBackendBase {
 
     @Test
     void tokenValidoPermiteClienteSinCabecerasDeNavegador() throws Exception {
+        simularDniEncontrado("87777777");
         navegador.perform(post("/registro").with(csrf())
                 .param("correo", "token@example.invalid").param("password", CLAVE)
                 .param("dni", "87777777").param("rol", "INQUILINO"))

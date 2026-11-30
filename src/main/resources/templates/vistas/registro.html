@@ -9,24 +9,9 @@
                       th:with="destinos=${ {correo:'registroCorreo',contrasena:'registroClave',dni:'registroDni',rol:'registroRol'} }">
                 <div th:replace="~{fragmentos/avisos-interfaz :: resumen(${erroresRegistro}, ${destinos})}"></div>
             </th:block>
-            <p class="text-body-secondary">Confirma tu correo para crear la cuenta. Obtendremos tu nombre al consultar tu DNI.</p>
+            <p class="text-body-secondary">Validaremos tu DNI para obtener tu nombre. Luego te enviaremos un código para confirmar tu correo.</p>
             <form method="post" th:action="@{/registro}" th:data-renovar-csrf="@{/sesion/csrf}" data-evitar-doble-envio>
                 <input th:if="${regreso != null}" type="hidden" name="regreso" th:value="${regreso}">
-                <div>
-                    <label for="registroCorreo" class="form-label">Correo electrónico</label>
-                    <input class="form-control" type="email" id="registroCorreo" name="correo" required maxlength="120" autocomplete="username"
-                           th:value="${registroPrevio?.get('correo')}"
-                           th:attr="aria-invalid=${erroresRegistro?.get('correo') != null},aria-describedby=${erroresRegistro?.get('correo') != null ? 'errorCorreo' : null}">
-                    <div id="errorCorreo" th:if="${erroresRegistro?.get('correo') != null}" class="form-text text-danger" th:text="${erroresRegistro.get('correo')}"></div>
-                </div>
-                <div>
-                    <label for="registroClave" class="form-label">Contraseña</label>
-                    <input class="form-control" type="password" id="registroClave" name="password" required minlength="8" maxlength="72"
-                           autocomplete="new-password" aria-describedby="ayudaClave"
-                           th:attr="aria-invalid=${erroresRegistro?.get('contrasena') != null}">
-                    <div id="ayudaClave" class="form-text" th:classappend="${erroresRegistro?.get('contrasena') != null ? 'text-danger' : ''}"
-                         th:text="${erroresRegistro?.get('contrasena') ?: 'Usa al menos 8 caracteres.'}"></div>
-                </div>
                 <div class="row g-2">
                     <div class="col-sm-5">
                         <label for="registroDni" class="form-label">DNI</label>
@@ -45,7 +30,22 @@
                         <div id="errorRol" th:if="${erroresRegistro?.get('rol') != null}" class="form-text text-danger" th:text="${erroresRegistro.get('rol')}"></div>
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary">Enviar código</button>
+                <div>
+                    <label for="registroCorreo" class="form-label">Correo electrónico</label>
+                    <input class="form-control" type="email" id="registroCorreo" name="correo" required maxlength="120" autocomplete="username"
+                           th:value="${registroPrevio?.get('correo')}"
+                           th:attr="aria-invalid=${erroresRegistro?.get('correo') != null},aria-describedby=${erroresRegistro?.get('correo') != null ? 'errorCorreo' : null}">
+                    <div id="errorCorreo" th:if="${erroresRegistro?.get('correo') != null}" class="form-text text-danger" th:text="${erroresRegistro.get('correo')}"></div>
+                </div>
+                <div>
+                    <label for="registroClave" class="form-label">Contraseña</label>
+                    <input class="form-control" type="password" id="registroClave" name="password" required minlength="8" maxlength="72"
+                           autocomplete="new-password" aria-describedby="ayudaClave"
+                           th:attr="aria-invalid=${erroresRegistro?.get('contrasena') != null}">
+                    <div id="ayudaClave" class="form-text" th:classappend="${erroresRegistro?.get('contrasena') != null ? 'text-danger' : ''}"
+                         th:text="${erroresRegistro?.get('contrasena') ?: 'Usa al menos 8 caracteres.'}"></div>
+                </div>
+                <button type="submit" class="btn btn-primary">Verificar DNI y continuar</button>
             </form>
             <p class="acceso-pie">¿Ya tienes cuenta? <a th:href="@{/(vista='login',regreso=${regreso})}">Inicia sesión</a></p>
         </div>

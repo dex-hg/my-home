@@ -38,12 +38,14 @@ class ServicioRegistroCorreo {
 
     Pendiente preparar(DatosRegistro datos, String regreso) {
         verificaciones.exigirDisponible();
-        return new Pendiente(cuentas.prepararRegistro(datos), regreso, null, ahora());
+        var alta = cuentas.prepararRegistro(datos);
+        return new Pendiente(alta, regreso, null, cuentas.consultarNombre(alta), ahora());
     }
 
     Pendiente prepararInvitacion(String token, String dni, String contrasena, String confirmacion) {
         verificaciones.exigirDisponible();
-        return new Pendiente(invitaciones.prepararActivacion(token, dni, contrasena, confirmacion), null, token, ahora());
+        var alta = invitaciones.prepararActivacion(token, dni, contrasena, confirmacion);
+        return new Pendiente(alta, null, token, null, ahora());
     }
 
     Emision emitir(Pendiente pendiente) {
@@ -79,11 +81,11 @@ class ServicioRegistroCorreo {
             throw new CodigoInvalido(terminado ? "Agotaste los intentos. Vuelve a iniciar el registro."
                     : "El código no es correcto.", terminado);
         }
-        String nombre = cuentas.consultarNombre(pendiente.datos);
-        OffsetDateTime verificadoEn = ahora();
-        return pendiente.esInvitacion()
-                ? invitaciones.activar(pendiente.tokenInvitacion(), pendiente.datos, nombre, verificadoEn)
-                : cuentas.crearVerificada(pendiente.datos, nombre, verificadoEn);
+        if (pendiente.esInvitacion()) {
+            String nombre = cuentas.consultarNombre(pendiente.datos);
+            return invitaciones.activar(pendiente.tokenInvitacion(), pendiente.datos, nombre, ahora());
+        }
+        return cuentas.crearVerificada(pendiente.datos, pendiente.nombreVerificado, ahora);
     }
 
     boolean vigente(Pendiente pendiente) { return pendiente.vigente(ahora()); }
@@ -96,21 +98,25 @@ class ServicioRegistroCorreo {
         private final AltaPreparada datos;
         private final String regreso;
         private final String tokenInvitacion;
+        private final String nombreVerificado;
         private final OffsetDateTime limiteEn;
         private OffsetDateTime caducaEn;
         private OffsetDateTime reenviarDesde;
         private String huella;
         private int intentos = 5;
 
-        private Pendiente(AltaPreparada datos, String regreso, String tokenInvitacion, OffsetDateTime ahora) {
+        private Pendiente(AltaPreparada datos, String regreso, String tokenInvitacion, String nombreVerificado, OffsetDateTime ahora) {
             this.datos = datos;
             this.regreso = regreso;
             this.tokenInvitacion = tokenInvitacion;
+            this.nombreVerificado = nombreVerificado;
             limiteEn = ahora.plusMinutes(20);
             reenviarDesde = ahora;
         }
 
-        private boolean vigente(OffsetDateTime ahora) { return intentos > 0 && limiteEn.isAfter(ahora); }
+        private boolean vigente(OffsetDateTime ahora) {
+            return intentos > 0 && limiteEn.isAfter(ahora) && (esInvitacion() || nombreVerificado != null);
+        }
         boolean esInvitacion() { return tokenInvitacion != null; }
         String correo() { return datos.correo(); }
         String dni() { return datos.dni(); }

@@ -55,7 +55,7 @@ La aplicación escucha en `127.0.0.1` de forma predeterminada. Si cambias el pue
 
 Copia tu clave de API Consultas de IntiFact a la variable de entorno `INTIFACT_API_KEY` o a la propiedad `myhome.intifact.api-key` en `config/application-local.properties`. Reinicia My Home para cargar el valor. El archivo local está excluido de Git. [Documentación de API Consultas](https://docs.intifact.com/docs/consultas)
 
-El registro público, la activación por invitación y `crear-admin` comprueban el formato y los duplicados antes de consultar el DNI. En las altas por web, la consulta se realiza después de confirmar el código enviado al correo. My Home guarda el nombre devuelto por IntiFact después de comprobar que el número coincida, que la respuesta contenga nombres y al menos un apellido, y que los campos sean coherentes. El servidor rechaza expresiones institucionales conocidas. El perfil muestra el nombre como dato de solo lectura. [Documentación de la consulta DNI](https://docs.intifact.com/docs/consultas/dni)
+El registro público, la activación por invitación y `crear-admin` comprueban el formato y los duplicados antes de consultar el DNI. En el registro público, My Home verifica el DNI antes de enviar el código de confirmación al correo. My Home guarda el nombre devuelto por IntiFact después de comprobar que el número coincida, que la respuesta contenga nombres y al menos un apellido, y que los campos sean coherentes. El servidor rechaza expresiones institucionales conocidas. El perfil muestra el nombre como dato de solo lectura. [Documentación de la consulta DNI](https://docs.intifact.com/docs/consultas/dni)
 
 El correo y la contraseña sirven para iniciar sesión. El registro público también pide elegir entre inquilino y propietario.
 
@@ -229,7 +229,9 @@ Al publicar o corregir un anuncio, el propietario busca una referencia o selecci
 
 La proyección pública omite coordenadas sin confirmar o pendientes de revisión y los datos privados del anuncio. El navegador presenta títulos y zonas como texto. Los códigos de sustento y contrato se usan en la revisión correspondiente y se omiten del catálogo público.
 
-Al publicar, corregir o gestionar un anuncio, el propietario puede adjuntar un PDF privado y hasta seis fotografías propias. Desde **Gestionar archivos** elige la portada, retira fotos y consulta el motivo de los rechazos. Las fotos admitidas se incorporan a la galería de los anuncios aprobados. Mientras se analiza un reemplazo, se muestra la portada anterior. Un rechazo conserva esa portada y elimina el archivo y la miniatura rechazados. Guardar otra selección sustituye las fotos de la edición anterior que sigan pendientes.
+Al publicar, corregir o gestionar un anuncio, el propietario puede adjuntar un PDF privado y hasta diez fotografías propias. Desde **Gestionar archivos** elige la portada, retira fotos y consulta el motivo de los rechazos. Las fotos admitidas se incorporan a la galería de los anuncios aprobados. Mientras se analiza un reemplazo, se muestra la portada anterior. Un rechazo conserva esa portada y elimina el archivo y la miniatura rechazados. Guardar otra selección sustituye las fotos de la edición anterior que sigan pendientes.
+
+Puedes subir fotos JPG, PNG o WebP de hasta 3 MB cada una. Cada lado debe medir entre 240 y 6000 píxeles, con un máximo de 20 megapíxeles por foto.
 
 Desde el expediente, la Mesa puede resolver las fotos por revisar, descargar el PDF privado y consultar el cotejo de partida, titular, dirección, superficie y marcador. Cada campo indica si coincide, discrepa o quedó inconcluso y muestra la página cuando se pudo identificar. Los escaneos sin texto seleccionable quedan para revisión humana. Para comprobar la autenticidad del certificado utiliza el servicio oficial. [Verificador de SUNARP](https://sprl.sunarp.gob.pe/sprl/verificar-certificado)
 

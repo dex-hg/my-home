@@ -61,6 +61,7 @@ public class ServicioCuenta {
     }
 
     Usuario crearVerificada(AltaPreparada datos, String nombre, OffsetDateTime verificadoEn) {
+        exigirDatosLibres(datos.correo(), datos.dni());
         return guardar(datos, nombre, Objects.requireNonNull(verificadoEn));
     }
 
