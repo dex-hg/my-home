@@ -135,7 +135,7 @@ class VetosCuentaWebTest extends PruebasBackendBase {
         assertThat(pagina(detalle(vetada), principal)).contains("Levantado por " + principal.getNombreCompleto());
         assertThat(pagina("/?vista=buscar", null)).contains(anuncio.getTitulo());
         navegador.perform(ingreso(vetada)).andExpect(redirectedUrl("/?vista=panel"));
-        assertThat(pagina("/?vista=miscitas", visitante)).contains("Cancelada por veto de cuenta", "Alquiler confirmado por ambas partes");
+        assertThat(pagina("/?vista=miscitas", visitante)).contains("Cancelada por veto de cuenta", "Alquiler en curso");
         assertThat(propuestas.findById(pendiente.getIdPropuesta()).orElseThrow().isPendiente()).isFalse();
     }
 

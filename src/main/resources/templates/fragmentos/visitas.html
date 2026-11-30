@@ -1,10 +1,10 @@
 <th:block th:fragment="secciones(activas, historial, gestiona)">
-    <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Secciones de visitas">
-        <a href="#proximas-visitas" class="btn btn-sm btn-outline-secondary">Próximas visitas</a>
-        <a href="#propuestas-alquiler" class="btn btn-sm" th:classappend="${#lists.isEmpty(propuestasAlquiler) ? 'btn-outline-secondary' : 'btn-outline-primary'}">
+    <nav class="visitas-secciones" aria-label="Secciones de visitas y alquileres">
+        <a href="#proximas-visitas" class="btn btn-outline-secondary">Próximas visitas</a>
+        <a href="#propuestas-alquiler" class="btn btn-outline-secondary">
             Propuestas y alquileres
         </a>
-        <a th:unless="${#lists.isEmpty(historial)}" href="#historial-visitas" class="btn btn-sm btn-outline-secondary">Historial</a>
+        <a th:unless="${#lists.isEmpty(historial)}" href="#historial-visitas" class="btn btn-outline-secondary">Historial de visitas</a>
     </nav>
 
     <section id="proximas-visitas" class="mb-4" tabindex="-1" aria-labelledby="titulo-proximas-visitas">
@@ -25,7 +25,7 @@
 
 <ul th:fragment="tarjetas(registros, permiteCancelar, gestiona)" class="list-unstyled row row-cols-1 row-cols-lg-2 g-3 mb-0">
     <li class="col" th:each="cita : ${registros}">
-        <article class="card h-100" th:id="|visita-${cita.idCita}|" tabindex="-1"
+        <article class="card h-100 visita-registro" th:id="|visita-${cita.idCita}|" tabindex="-1"
                  th:classappend="${cita.idCita == visitaAvisada ? 'registro-avisado' : ''}"
                  th:with="publicacion=${gestiona ? inmueblesParaAlquiler[cita.idInmueble] : null},
                           puedeProponer=${publicacion != null and cita.permiteProponer(ahora)}">
@@ -37,7 +37,8 @@
                 </header>
                 <p class="fw-semibold text-primary mb-2">
                     <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#calendario"></use></svg>
-                    <span th:text="${cita.horarioVisible}"></span>
+                    <time th:if="${cita.inicioVisita != null}" th:datetime="${cita.inicioVisita}" th:text="${cita.horarioVisible}"></time>
+                    <span th:unless="${cita.inicioVisita != null}" th:text="${cita.horarioVisible}"></span>
                 </p>
                 <dl class="small mb-0">
                     <th:block th:if="${cita.direccionInmueble != null}">
@@ -83,8 +84,11 @@
     </li>
 </ul>
 
-<details th:fragment="detalles(anuncio)" class="my-3">
-    <summary class="btn btn-sm btn-outline-secondary">Mostrar más detalles</summary>
+<details th:fragment="detalles(anuncio)" class="detalle-visita my-3">
+    <summary class="btn btn-sm btn-outline-secondary">
+        <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#derecha"></use></svg>
+        Ver costos y datos del anuncio
+    </summary>
     <p th:if="${anuncio == null}" class="small text-body-secondary mt-2 mb-0">El anuncio ya no tiene detalles disponibles.</p>
     <dl th:if="${anuncio != null}" class="small mt-3 mb-0">
         <dt>Propietario</dt><dd th:text="${anuncio.propietarioNombre ?: 'Por confirmar'}"></dd>

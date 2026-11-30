@@ -1,11 +1,17 @@
 package pe.utp.myhome.alquileres;
 
+import java.util.List;
 import java.util.Optional;
-import java.util.Set;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 public interface RepositorioRegistrosAlquiler extends JpaRepository<Alquiler, Long> {
+    interface EstadoPorPropuesta {
+        Long getIdPropuesta();
+        String getEstado();
+    }
+
     @Query("""
             select a from Alquiler a join fetch a.propuesta p where p.idPropuesta = :propuesta
                 and (p.idPropietario = :cuenta or p.idInquilino = :cuenta)
@@ -21,6 +27,16 @@ public interface RepositorioRegistrosAlquiler extends JpaRepository<Alquiler, Lo
             """)
     boolean parejaActiva(Long inmueble, Long propietario, Long inquilino);
 
-    @Query("select a.propuesta.idPropuesta from Alquiler a where a.propuesta.idInquilino = :cuenta and a.estado = 'ACTIVO'")
-    Set<Long> propuestasActivasRecibidas(Long cuenta);
+    @Query("""
+            select p.idPropuesta as idPropuesta, a.estado as estado
+            from Alquiler a join a.propuesta p where p.idInquilino = :cuenta or p.idPropietario = :cuenta
+            """)
+    List<EstadoPorPropuesta> estadosDeCuenta(Long cuenta);
+
+    @Query("""
+            select a from Alquiler a join fetch a.propuesta p
+            where p.idInquilino = :cuenta and a.estado = 'ACTIVO'
+            order by a.confirmadoEn desc, a.idAlquiler desc
+            """)
+    List<Alquiler> resumirActivosRecibidos(Long cuenta, Pageable pagina);
 }

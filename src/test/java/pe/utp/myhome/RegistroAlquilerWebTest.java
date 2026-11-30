@@ -128,6 +128,32 @@ class RegistroAlquilerWebTest extends PruebasBackendBase {
     }
 
     @Test
+    void panelMuestraPropuestasYAlquileresSoloAlInquilino() throws Exception {
+        var otraCuenta = cuenta("Inquilino ajeno", "INQUILINO");
+        Long propuesta = proponer(visita);
+        String enlacePropuesta = "href=\"/?vista=miscitas#propuesta-" + propuesta + "\"";
+        String enlaceAlquiler = "href=\"/?vista=alquiler&amp;propuesta=" + propuesta + "\"";
+        assertThat(pagina("/?vista=panel", inquilino)).contains("1 por responder", enlacePropuesta)
+                .doesNotContain(enlaceAlquiler);
+        assertThat(pagina("/?vista=panel", otraCuenta)).doesNotContain(enlacePropuesta);
+
+        confirmar(propuesta, inquilino);
+        assertThat(pagina("/?vista=panel", inquilino)).contains("Alquileres en curso", enlaceAlquiler)
+                .doesNotContain(enlacePropuesta);
+        assertThat(pagina("/?vista=panel", otraCuenta)).doesNotContain(enlaceAlquiler);
+        assertThat(pagina("/?vista=miscitas", inquilino)).contains("Alquiler en curso");
+
+        navegarCierre(propuesta, propietario).andExpect(status().is3xxRedirection());
+        assertThat(pagina("/?vista=panel", inquilino)).doesNotContain("Alquileres en curso", enlaceAlquiler);
+        assertThat(pagina("/?vista=miscitas", inquilino)).contains("Alquiler finalizado", enlaceAlquiler);
+        assertThat(pagina("/?vista=agenda", propietario)).contains("Alquiler finalizado", enlaceAlquiler);
+
+        consultas.update("DELETE FROM alquileres WHERE id_propuesta = ?", propuesta);
+        assertThat(pagina("/?vista=miscitas", inquilino)).contains("Alquiler confirmado por ambas partes")
+                .doesNotContain("Alquiler finalizado", enlaceAlquiler);
+    }
+
+    @Test
     void exigeLasFechasYCondicionesAntesDeCrearUnaPropuestaNueva() throws Exception {
         navegador.perform(post("/alquileres/proponer").with(como(propietario)).with(csrf())
                         .param("idCita", visita.getIdCita().toString()).param("versionInmueble", actual().getVersion().toString()))

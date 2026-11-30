@@ -68,20 +68,20 @@ class VisitasProtegidasTest extends PruebasBackendBase {
 
         String propia = navegador.perform(get("/?vista=miscitas").with(como(visitante))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(propia).contains("visita-" + visita.getIdCita(), "Mostrar más detalles", titular.getNombreCompleto(),
+        assertThat(propia).contains("visita-" + visita.getIdCita(), "Ver costos y datos del anuncio", titular.getNombreCompleto(),
                 "Agua", "S/ 45.00", "Internet").doesNotContain(titular.getDni(), titular.getCorreo());
 
         var otraCuenta = cuenta("Otro visitante", "INQUILINO");
         String ajena = navegador.perform(get("/?vista=miscitas").with(como(otraCuenta))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(ajena).doesNotContain("Mostrar más detalles", titular.getNombreCompleto());
+        assertThat(ajena).doesNotContain("Ver costos y datos del anuncio", titular.getNombreCompleto());
 
         actuarComo(visitante);
         servicio.cancelar(visita.getIdCita());
         consultas.update("UPDATE inmuebles SET estado_disponibilidad = 'ALQUILADO' WHERE id_inmueble = ?", anuncio.getIdInmueble());
         String historial = navegador.perform(get("/?vista=miscitas").with(como(visitante))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(historial).contains("Historial de visitas", "Mostrar más detalles", titular.getNombreCompleto());
+        assertThat(historial).contains("Historial de visitas", "Ver costos y datos del anuncio", titular.getNombreCompleto());
     }
 
     @Test

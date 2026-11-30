@@ -9,7 +9,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.utp.myhome.archivos.ArchivosPreparados;
@@ -62,8 +64,14 @@ public class ServicioRegistrosAlquiler {
         return new Registro(alquiler, archivos, gestiona, archivos.size() < MAXIMO_VERSIONES);
     }
 
-    public Set<Long> identificarActivosRecibidos() {
-        return alquileres.propuestasActivasRecibidas(sesiones.exigirUsuario().getIdUsuario());
+    public Map<Long, String> estadosDeCuenta() {
+        return alquileres.estadosDeCuenta(sesiones.exigirUsuario().getIdUsuario()).stream()
+                .collect(Collectors.toUnmodifiableMap(RepositorioRegistrosAlquiler.EstadoPorPropuesta::getIdPropuesta,
+                        RepositorioRegistrosAlquiler.EstadoPorPropuesta::getEstado));
+    }
+
+    public List<Alquiler> resumirActivosRecibidos() {
+        return alquileres.resumirActivosRecibidos(sesiones.exigirUsuario().getIdUsuario(), PageRequest.of(0, 3));
     }
 
     void comprobarAcceso(Long propuesta) { parte(propuesta, sesiones.exigirUsuario().getIdUsuario()); }

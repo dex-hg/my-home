@@ -15,7 +15,7 @@
     <link th:if="${editorPublicacion or vistaActiva == 'ubicacion' or vistaActiva == 'buscar' or vistaActiva == 'ficha'}" rel="stylesheet" th:href="@{/css/mapas.css}">
     <link th:if="${vistaActiva == 'admin' or vistaActiva == 'activar' or #strings.startsWith(vistaActiva, 'codigo-') or #strings.startsWith(vistaActiva, 'recuperacion-') or (usuarioActual != null and usuarioActual.rol == 'ADMIN')}" rel="stylesheet" th:href="@{/css/administracion.css}">
     <link th:if="${vistaActiva == 'cuenta'}" rel="stylesheet" th:href="@{/css/cuenta.css}">
-    <link th:if="${vistaActiva == 'panel' or vistaActiva == 'favoritos' or vistaActiva == 'busquedas' or vistaActiva == 'comparar' or vistaActiva == 'alquiler'}" rel="stylesheet" th:href="@{/css/panel.css}">
+    <link th:if="${#lists.contains({'panel','favoritos','busquedas','comparar','alquiler','miscitas','agenda'}, vistaActiva)}" rel="stylesheet" th:href="@{/css/panel.css}">
     <link th:if="${vistaActiva == 'mensajes' or (vistaActiva == 'admin' and seccionAdmin == 'reportes-chat')}"
           rel="stylesheet" th:href="@{/css/mensajes.css}">
     <link th:if="${editorPublicacion or vistaActiva == 'datos-anuncio'}" rel="stylesheet" th:href="@{/css/publicacion.css}">

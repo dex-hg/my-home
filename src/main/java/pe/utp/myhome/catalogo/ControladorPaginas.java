@@ -396,9 +396,11 @@ public class ControladorPaginas {
         if (usuario == null) { return; }
         Long cuenta = usuario.getIdUsuario();
         modelo.addAttribute("ahora", ahora);
+        if ("miscitas".equals(vista) || "agenda".equals(vista)) {
+            modelo.addAttribute("estadosAlquiler", registrosAlquiler.estadosDeCuenta());
+        }
         if ("miscitas".equals(vista)) {
             modelo.addAttribute("propuestasAlquiler", alquileres.listarRecibidas());
-            modelo.addAttribute("alquileresActivosRecibidos", registrosAlquiler.identificarActivosRecibidos());
             var visitasPropias = visitas.listarPropias();
             var propias = visitasPropias.stream().map(ServicioVisitas.VisitaPropia::cita).toList();
             List<CitaVisita> activas = activas(propias, ahora);

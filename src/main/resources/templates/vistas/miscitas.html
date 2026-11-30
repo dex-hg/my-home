@@ -1,9 +1,8 @@
 <div th:fragment="contenido" th:if="${vistaActiva == 'miscitas'}" class="marco pagina panel-gestion">
     <header class="encabezado-pagina d-flex flex-wrap justify-content-between align-items-end gap-3">
         <div>
-            <p class="etiqueta">TU CUENTA</p>
             <h1 class="titulo-editorial titulo-pagina">Mis visitas</h1>
-            <p>Revisa el horario en Lima, la dirección y el estado de tus reservas.</p>
+            <p>Consulta el horario en Lima, la dirección de tus reservas y las propuestas que recibiste.</p>
         </div>
         <a th:href="@{/(vista='buscar')}" class="btn" th:classappend="${#lists.isEmpty(misCitasActivas) ? 'btn-primary' : 'btn-outline-primary'}">
             Explorar viviendas

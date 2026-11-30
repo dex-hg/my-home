@@ -75,9 +75,9 @@ class AlquileresWebTest extends PruebasBackendBase {
         navegador.perform(post("/alquileres/aceptar").with(como(inquilino)).with(csrf())
                         .param("idPropuesta", propuesta.getIdPropuesta().toString()))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/?vista=miscitas#propuestas-alquiler"));
-        assertThat(pagina("miscitas", inquilino)).contains("Alquiler confirmado por ambas partes")
+        assertThat(pagina("miscitas", inquilino)).contains("Alquiler en curso")
                 .contains("Ver registro del alquiler").doesNotContain("Aceptar propuesta de alquiler");
-        assertThat(pagina("agenda", propietario)).contains("Alquiler confirmado por ambas partes").doesNotContain("Retirar propuesta");
+        assertThat(pagina("agenda", propietario)).contains("Alquiler en curso").doesNotContain("Retirar propuesta");
         assertThat(pagina("publicar", propietario)).contains("Alquilado · sin nuevas visitas");
         String enlace = "/?vista=buscar&inmueble=" + inmueble.getIdInmueble();
         String catalogo = navegador.perform(get(enlace)).andExpect(status().isOk())
@@ -98,7 +98,7 @@ class AlquileresWebTest extends PruebasBackendBase {
         assertThat(panelInquilino).contains("vista=miscitas#visita-" + futura.getIdCita(),
                         "vista=miscitas#propuesta-" + propuesta.getIdPropuesta())
                 .doesNotContain("vista=miscitas#visita-" + cita.getIdCita() + "\"");
-        assertThat(pagina("panel", propietario)).contains("vista=agenda#visita-" + futura.getIdCita(), "Propuestas en espera")
+        assertThat(pagina("panel", propietario)).contains("vista=agenda#visita-" + futura.getIdCita(), "1 en espera")
                 .doesNotContain("vista=agenda#visita-" + cita.getIdCita() + "\"", inquilino.getDni());
         assertThat(pagina("panel", ajeno)).doesNotContain(inmueble.getTitulo(), "#propuesta-" + propuesta.getIdPropuesta());
         assertThat(pagina("panel", cuenta("Otro propietario", "PROPIETARIO"))).doesNotContain(inmueble.getTitulo());

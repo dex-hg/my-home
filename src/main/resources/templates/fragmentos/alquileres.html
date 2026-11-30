@@ -1,16 +1,19 @@
 <section th:fragment="propuestas(enviadas)" id="propuestas-alquiler" class="mt-4 mb-4" tabindex="-1" aria-labelledby="titulo-propuestas">
-    <h2 id="titulo-propuestas" class="h5" th:text="${enviadas ? 'Propuestas y alquileres confirmados' : 'Tus propuestas de alquiler'}"></h2>
+    <h2 id="titulo-propuestas" class="h5">Propuestas y alquileres</h2>
     <p class="text-body-secondary" th:text="${enviadas ?
        'Puedes enviar una propuesta desde la hora de inicio de una visita confirmada.' :
        'Revisa los importes, las fechas y las condiciones antes de responder.'}"></p>
     <p th:if="${#lists.isEmpty(propuestasAlquiler)}" class="estado-vacio"
        th:text="${enviadas ? 'Todavía no has enviado propuestas de alquiler.' : 'Todavía no has recibido propuestas de alquiler.'}"></p>
     <div class="d-grid gap-3" th:unless="${#lists.isEmpty(propuestasAlquiler)}">
-        <article th:each="propuesta : ${propuestasAlquiler}" class="superficie p-3 p-md-4" th:id="|propuesta-${propuesta.idPropuesta}|">
+        <article th:each="propuesta : ${propuestasAlquiler}" class="superficie propuesta-registro p-3 p-md-4"
+                 th:id="|propuesta-${propuesta.idPropuesta}|" tabindex="-1"
+                 th:with="estadoAlquiler=${estadosAlquiler.get(propuesta.idPropuesta)}">
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
                 <h3 class="h5 mb-0" th:text="${propuesta.tituloInmueble}"></h3>
-                <span class="badge text-wrap text-start" th:classappend="${propuesta.aceptada ? 'text-bg-success' : (propuesta.pendiente ? 'text-bg-warning' : 'text-bg-secondary')}"
-                      th:text="${propuesta.estadoVisible}"></span>
+                <span class="panel-estado"
+                      th:classappend="${propuesta.pendiente ? 'panel-estado-revision' : (estadoAlquiler == 'ACTIVO' ? 'panel-estado-aprobado' : '')}"
+                      th:text="${estadoAlquiler == 'ACTIVO' ? 'Alquiler en curso' : (estadoAlquiler == 'FINALIZADO' ? 'Alquiler finalizado' : propuesta.estadoVisible)}"></span>
             </div>
             <p class="mt-2 mb-2"><span th:text="${enviadas ? 'Inquilino: ' : 'Propietario: '}"></span>
                 <strong th:text="${enviadas ? propuesta.nombreInquilino : propuesta.nombrePropietario}"></strong></p>
@@ -32,10 +35,9 @@
                     <dd class="col-sm-8" th:text="${propuesta.fechaRespuestaVisible}"></dd>
                 </th:block>
             </dl>
-            <div th:if="${propuesta.aceptada}" class="d-flex flex-wrap gap-3 mt-2">
+            <div th:if="${estadoAlquiler != null}" class="d-flex flex-wrap gap-3 mt-2">
                 <a class="btn btn-primary" th:href="@{/(vista='alquiler',propuesta=${propuesta.idPropuesta})}">Ver registro del alquiler</a>
-                <a th:if="${!enviadas and alquileresActivosRecibidos.contains(propuesta.idPropuesta)
-                          and (usuarioActual.rol == 'INQUILINO' or usuarioActual.rol == 'PROPIETARIO')}"
+                <a th:if="${!enviadas and estadoAlquiler == 'ACTIVO' and (usuarioActual.rol == 'INQUILINO' or usuarioActual.rol == 'PROPIETARIO')}"
                    class="btn btn-outline-primary" th:href="@{/(vista='mensajes',inmueble=${propuesta.idInmueble})}">Consultar al propietario</a>
             </div>
             <div th:if="${propuesta.pendiente}" class="mt-3">

@@ -5,6 +5,7 @@ import java.util.Comparator;
 import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
 import pe.utp.myhome.alquileres.ServicioAlquileres;
+import pe.utp.myhome.alquileres.ServicioRegistrosAlquiler;
 import pe.utp.myhome.favoritos.ServicioFavoritos;
 import pe.utp.myhome.inmuebles.DatosInmuebleVista;
 import pe.utp.myhome.inmuebles.ServicioInmuebles;
@@ -14,12 +15,15 @@ import pe.utp.myhome.visitas.ServicioVisitas;
 class PreparadorPanel {
     private final ServicioVisitas visitas;
     private final ServicioAlquileres alquileres;
+    private final ServicioRegistrosAlquiler registrosAlquiler;
     private final ServicioInmuebles inmuebles;
     private final ServicioFavoritos favoritos;
 
-    PreparadorPanel(ServicioVisitas visitas, ServicioAlquileres alquileres, ServicioInmuebles inmuebles, ServicioFavoritos favoritos) {
+    PreparadorPanel(ServicioVisitas visitas, ServicioAlquileres alquileres, ServicioRegistrosAlquiler registrosAlquiler,
+                    ServicioInmuebles inmuebles, ServicioFavoritos favoritos) {
         this.visitas = visitas;
         this.alquileres = alquileres;
+        this.registrosAlquiler = registrosAlquiler;
         this.inmuebles = inmuebles;
         this.favoritos = favoritos;
     }
@@ -41,6 +45,7 @@ class PreparadorPanel {
             var recibidas = alquileres.resumirRecibidasPendientes();
             modelo.addAttribute("propuestasPendientesPanel", recibidas.getContent());
             modelo.addAttribute("totalPropuestasPendientesPanel", recibidas.getTotalElements());
+            modelo.addAttribute("alquileresActivosPanel", registrosAlquiler.resumirActivosRecibidos());
         }
     }
 }
