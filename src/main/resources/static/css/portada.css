@@ -1,11 +1,26 @@
 .portada { padding-block: clamp(1.5rem, 4vw, 3rem) 1.5rem; }
-.portada-marco { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); align-items: center; gap: clamp(1.5rem, 4vw, 3.5rem); }
-.portada-texto { padding-block: 1rem; }
+.portada-marco {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    gap: clamp(1rem, 3vw, 2.5rem);
+    padding: clamp(1rem, 2.7vw, 2rem);
+    border: 1px solid var(--portada-borde);
+    border-radius: calc(var(--radio) + .4rem);
+    background: var(--portada-fondo);
+}
+.portada-texto { align-self: center; padding-block: .65rem; }
 .portada-texto > .etiqueta { margin-bottom: 1.25rem; font-size: .7rem; }
-.portada h1 { font-size: clamp(2.35rem, 4.4vw, 4.1rem); margin-bottom: 1.25rem; line-height: 1.1; }
+.portada h1 { font-size: clamp(2.35rem, 4.4vw, 4.1rem); margin-bottom: 1rem; line-height: 1.1; text-wrap: balance; }
 .portada-intro { max-width: 43ch; font-size: clamp(1rem, 1.5vw, 1.13rem); color: var(--texto-secundario); margin-bottom: 1.75rem; }
-.portada-arte { min-width: 0; }
-.portada-arte img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radio); }
+.portada-arte { position: relative; min-inline-size: 0; min-block-size: clamp(16rem, 33vw, 29rem); }
+.portada-arte img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    border-radius: var(--radio);
+}
 .portada-buscador { padding: clamp(1rem, 2vw, 1.25rem); }
 .portada-buscador .enlace-icono { font-size: .9rem; min-height: 2.75rem; margin-top: .25rem; }
 .busqueda-portada { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: .75rem; }
@@ -81,7 +96,7 @@
     .portada-texto { padding: 0; }
     .portada h1 { font-size: clamp(2.25rem, 7vw, 3.1rem); }
     .portada-intro { margin-bottom: 1.25rem; }
-    .portada-arte img { aspect-ratio: 16 / 9; }
+    .portada-arte { min-block-size: 0; aspect-ratio: 16 / 9; }
     .recorrido-portada { gap: 2rem; }
     .propietarios-portada { gap: 0; }
     .propietarios-portada > img { min-height: 0; max-height: 14rem; object-position: center 58%; }

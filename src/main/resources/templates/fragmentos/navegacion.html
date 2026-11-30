@@ -9,7 +9,7 @@
             <span>My Home<small th:if="${rol == 'ADMIN'}" class="marca-contexto">Administración</small></span>
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal"
-                aria-controls="menuPrincipal" aria-expanded="false" aria-label="Abrir o cerrar menú">
+                aria-controls="menuPrincipal" aria-expanded="false" aria-label="Menú principal">
             <svg class="icono" aria-hidden="true"><use href="/images/iconos.svg#menu"></use></svg>
             Menú
         </button>
@@ -82,13 +82,16 @@
                 </button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <p class="dropdown-header" th:text="${#strings.capitalize(#strings.toLowerCase(rol))}"></p>
-                    <a class="dropdown-item" href="/?vista=cuenta">Mi cuenta y configuración</a>
+                    <a class="dropdown-item" href="/?vista=cuenta"
+                       th:attr="aria-current=${vistaActiva == 'cuenta' ? 'page' : null}">Mi cuenta y configuración</a>
                     <a th:if="${rol == 'PROPIETARIO'}" class="dropdown-item" href="/?vista=miscitas"
                        th:attr="aria-current=${vistaActiva == 'miscitas' ? 'page' : null}">
                         Mis visitas como inquilino <span class="cuenta-nav" th:if="${cantidadCitasPropias > 0}" th:text="${cantidadCitasPropias}"></span>
                     </a>
-                    <a th:if="${rol == 'ADMIN'}" class="dropdown-item" href="/?vista=notificaciones">Mis avisos</a>
-                    <a th:unless="${usaPanel}" class="dropdown-item" href="/?vista=favoritos">Favoritos</a>
+                    <a th:if="${rol == 'ADMIN'}" class="dropdown-item" href="/?vista=notificaciones"
+                       th:attr="aria-current=${vistaActiva == 'notificaciones' ? 'page' : null}">Mis avisos</a>
+                    <a th:unless="${usaPanel}" class="dropdown-item" href="/?vista=favoritos"
+                       th:attr="aria-current=${vistaActiva == 'favoritos' ? 'page' : null}">Favoritos</a>
                     <form method="post" th:action="@{/logout}">
                         <button type="submit" class="dropdown-item">Cerrar sesión</button>
                     </form>

@@ -94,30 +94,36 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
     white-space: nowrap;
 }
 .menu-principal { gap: 1rem; justify-content: space-between; }
-.enlaces-principales { margin-inline-start: clamp(.7rem, 4vw, 3.6rem); gap: .2rem; }
+.enlaces-principales { margin-inline-start: clamp(.7rem, 1.8vw, 1.6rem); gap: .15rem; }
 .cabecera .nav-link {
     display: flex;
     align-items: center;
     gap: .4rem;
-    padding: .55rem .75rem;
+    min-block-size: 2.75rem;
+    padding: .45rem .65rem;
     border-radius: .45rem;
     color: var(--texto-secundario);
     font-weight: 600;
     font-size: .92rem;
 }
 .cabecera .nav-link:hover, .cabecera .nav-link.active { background: var(--verde-suave); color: var(--verde); }
+.cabecera :is(.nav-link, .dropdown-item, .sesion-nav .btn)[aria-current] {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: .25em;
+}
 .cuenta-nav { border-radius: 2rem; padding: .03rem .4rem; background: var(--verde-suave); font-size: .75rem; }
 .sesion-nav { display: flex; align-items: center; gap: .5rem; }
-.sesion-nav .btn { font-size: .9rem; }
+.sesion-nav .btn { min-block-size: 2.75rem; font-size: .9rem; }
 .boton-cuenta { display: inline-flex; align-items: center; gap: .45rem; }
 .boton-cuenta span { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.navbar-toggler { font-size: .92rem; padding: .5rem .65rem; color: var(--verde); border-color: var(--borde-control); }
+.navbar-toggler { min-block-size: 2.75rem; font-size: .92rem; padding: .5rem .65rem; color: var(--verde); border-color: var(--borde-control); }
 .dropdown-menu {
     --bs-dropdown-link-active-bg: var(--verde);
     --bs-dropdown-link-active-color: var(--sobre-verde);
     --bs-dropdown-bg: var(--blanco);
 }
-.dropdown-item { min-height: 2.6rem; }
+.dropdown-item { min-block-size: 2.75rem; }
 .avisos { padding-top: 1rem; }
 .avisos .alert:last-child { margin-bottom: 0; }
 .registro-avisado, .superficie[id^="busqueda-"]:target { border-color: var(--verde); }
