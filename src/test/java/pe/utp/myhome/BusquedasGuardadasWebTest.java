@@ -95,6 +95,8 @@ class BusquedasGuardadasWebTest extends PruebasBackendBase {
                     .andExpect(redirectedUrl("/?vista=favoritos"));
         }
         assertThat(pagina(get("/").param("vista", "favoritos").with(como(inquilino)))).contains("Comparar anuncios");
+        assertThat(pagina(get("/").param("vista", "comparar").with(como(inquilino))))
+                .contains("data-comparacion-favoritos", "/js/comparacion.js", "Selecciona hasta tres favoritos distintos");
         segunda.setTitulo("Detalle retirado de la publicación");
         segunda.setPrecioMensualSoles(new BigDecimal("7432"));
         segunda.marcarAlquilado();
@@ -105,6 +107,10 @@ class BusquedasGuardadasWebTest extends PruebasBackendBase {
                 "Título guardado del anuncio", "No disponible", "Convivencia").doesNotContain("Detalle retirado", "7,432");
         navegador.perform(get("/").param("vista", "comparar").param("comparar", seleccion).with(como(ajeno)))
                 .andExpect(status().isNotFound());
+        String repetido = primera.getIdInmueble().toString();
+        navegador.perform(get("/").param("vista", "comparar").param("comparar", repetido, repetido, repetido)
+                .with(como(inquilino))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Selecciona hasta tres anuncios distintos."));
         navegador.perform(get("/").param("vista", "comparar").param("comparar", "1", "2", "3", "4").with(como(inquilino)))
                 .andExpect(status().isBadRequest());
     }

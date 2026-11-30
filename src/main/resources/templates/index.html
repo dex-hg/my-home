@@ -27,6 +27,7 @@
     <script defer th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
     <script th:if="${(vistaActiva == 'buscar' and modoMapa) or vistaActiva == 'ficha' or editorPublicacion or vistaActiva == 'ubicacion'}" defer th:src="@{/webjars/leaflet/1.9.4/dist/leaflet.js}"></script>
     <script defer th:src="@{/js/myhome.js}"></script>
+    <script th:if="${vistaActiva == 'comparar'}" defer th:src="@{/js/comparacion.js}"></script>
     <script th:if="${vistaActiva == 'recuperacion-enlace' or vistaActiva == 'activar'}" defer th:src="@{/js/enlaces-acceso.js}"></script>
     <script th:if="${vistaActiva == 'mensajes'}" defer th:src="@{/js/mensajes.js}"></script>
     <script th:if="${vistaActiva == 'ficha' or vistaActiva == 'disponibilidad'}" defer th:src="@{/js/disponibilidad.js}"></script>

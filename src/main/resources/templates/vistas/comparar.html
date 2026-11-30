@@ -5,10 +5,10 @@
     </header>
     <details th:unless="${#lists.isEmpty(opcionesComparar)}" th:open="${#lists.isEmpty(anunciosComparados)}" class="superficie p-3 mb-3">
         <summary class="fw-semibold text-primary" th:text="${#lists.isEmpty(anunciosComparados) ? 'Elegir favoritos' : 'Cambiar anuncios'}"></summary>
-        <form class="mt-3" th:action="@{/}" method="get">
+        <form class="mt-3" th:action="@{/}" method="get" data-comparacion-favoritos>
             <input type="hidden" name="vista" value="comparar">
             <fieldset>
-                <legend class="h5">Selecciona hasta tres favoritos disponibles</legend>
+                <legend class="h5">Selecciona hasta tres favoritos distintos</legend>
                 <div class="row g-3">
                     <div class="col-12 col-md-4" th:each="numero : ${#numbers.sequence(1, 3)}"
                          th:with="elegido=${numero <= #lists.size(anunciosComparados) ? anunciosComparados[numero - 1] : null}">
@@ -22,6 +22,7 @@
                         </select>
                     </div>
                 </div>
+                <p id="error-seleccion-comparacion" class="form-text text-danger mb-0" role="status"></p>
             </fieldset>
             <button type="submit" class="btn btn-primary mt-3">Comparar</button>
         </form>
