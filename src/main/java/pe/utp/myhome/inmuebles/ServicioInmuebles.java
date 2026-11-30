@@ -108,7 +108,7 @@ public class ServicioInmuebles {
         nuevo.setReglaAreasComunes(Validaciones.texto(datos.reglaAreasComunes(), 6, 220, "normas"));
         nuevo.setTipoOperacion(Validaciones.opcion(datos.tipoOperacion(), Set.of("Alquiler", "Alquiler Temporal"), "operación"));
         if (datos.imagenUrl() != null && !datos.imagenUrl().isBlank() && !datos.imagenUrl().equals(nuevo.getImagenUrl())) {
-            throw ExcepcionOperacion.datosInvalidos("Sube la fotografía del inmueble como archivo JPG o PNG.");
+            throw ExcepcionOperacion.datosInvalidos("Sube la fotografía del inmueble como archivo JPG, PNG o WebP.");
         }
         territorio.validar(datos.latitud(), datos.longitud(), datos.confirmarUbicacion());
         nuevo.setLatitud(datos.latitud());

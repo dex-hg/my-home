@@ -7,6 +7,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.Locale;
 import java.util.Set;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -18,6 +19,7 @@ import pe.utp.myhome.compartido.ExcepcionOperacion;
 
 @Component
 public class ProcesadorFotos {
+    private static final Set<String> FORMATOS_ADMITIDOS = Set.of("jpeg", "png", "webp");
     private static final int LADO_IMAGEN = 1600;
     private static final int LADO_MINIATURA = 640;
     private static final long MAXIMO_PIXELES = 20_000_000;
@@ -28,8 +30,8 @@ public class ProcesadorFotos {
             if (!lectores.hasNext()) { throw formato(nombre); }
             var lector = lectores.next();
             try {
-                String tipo = lector.getFormatName();
-                if (!Set.of("JPEG", "png").contains(tipo)) { throw formato(nombre); }
+                String tipo = lector.getFormatName().toLowerCase(Locale.ROOT);
+                if (!FORMATOS_ADMITIDOS.contains(tipo)) { throw formato(nombre); }
                 lector.setInput(entrada, true, true);
                 int ancho = lector.getWidth(0);
                 int alto = lector.getHeight(0);
@@ -42,7 +44,7 @@ public class ProcesadorFotos {
                 int muestreo = Math.max(1, Math.max(ancho, alto) / LADO_IMAGEN);
                 parametros.setSourceSubsampling(muestreo, muestreo, 0, 0);
                 var origen = lector.read(0, parametros);
-                int orientacion = "JPEG".equals(tipo) ? OrientacionJpeg.leer(contenido) : 1;
+                int orientacion = "jpeg".equals(tipo) ? OrientacionJpeg.leer(contenido) : 1;
                 var foto = ajustar(origen, LADO_IMAGEN, orientacion);
                 return new ArchivosPreparados.Foto(nombre, jpeg(foto), jpeg(ajustar(foto, LADO_MINIATURA, 1)));
             } finally {
@@ -54,7 +56,8 @@ public class ProcesadorFotos {
     }
 
     private ExcepcionOperacion formato(String nombre) {
-        return ExcepcionOperacion.datosInvalidos("No pudimos leer la fotografía «" + nombre + "». Usa un archivo JPG o PNG válido.");
+        return ExcepcionOperacion.datosInvalidos("No pudimos leer la fotografía «" + nombre
+                + "». Usa un archivo JPG, PNG o WebP válido.");
     }
 
     private BufferedImage ajustar(BufferedImage origen, int lado, int orientacion) {
