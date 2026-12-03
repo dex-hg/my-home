@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.apache.pdfbox.io.RandomAccessReadBufferedFile;
 import org.apache.pdfbox.pdfparser.PDFParser;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import pe.utp.myhome.compartido.ExcepcionOperacion;
@@ -17,6 +18,7 @@ import pe.utp.myhome.compartido.ExcepcionOperacion;
 public class ValidadorSustento {
     static final int MAXIMO_PAGINAS = 12;
     private static final int INVALIDO = 2;
+    private static final int LIMITE_SEGUNDOS = 20;
 
     public void validar(byte[] contenido, String nombre) {
         String error = "El archivo «" + nombre + "» debe ser un PDF válido, sin contraseña y de hasta 12 páginas.";
@@ -29,15 +31,21 @@ public class ValidadorSustento {
             temporal = Files.createTempFile("myhome-sustento-", ".pdf");
             Files.write(temporal, contenido);
             proceso = procesoPdf(temporal, ValidadorSustento.class).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
-            if (!proceso.waitFor(8, TimeUnit.SECONDS)) {
-                throw ExcepcionOperacion.datosInvalidos("El PDF tardó demasiado en validarse. Vuelve a exportarlo y reintenta.");
+            if (!esperarProceso(proceso, ValidadorSustento.class)) {
+                throw noDisponible();
             }
             if (proceso.exitValue() == INVALIDO) { throw ExcepcionOperacion.datosInvalidos(error); }
-            if (proceso.exitValue() != 0) { throw noDisponible(); }
+            if (proceso.exitValue() != 0) {
+                LoggerFactory.getLogger(ValidadorSustento.class)
+                        .warn("El validador de PDF terminó con el código {}.", proceso.exitValue());
+                throw noDisponible();
+            }
         } catch (InterruptedException excepcion) {
             Thread.currentThread().interrupt();
             throw noDisponible();
         } catch (IOException excepcion) {
+            LoggerFactory.getLogger(ValidadorSustento.class)
+                    .warn("No se pudo ejecutar el validador de PDF ({}).", excepcion.getClass().getSimpleName());
             throw noDisponible();
         } finally {
             limpiarProceso(proceso, temporal);
@@ -51,7 +59,9 @@ public class ValidadorSustento {
         String clase = tarea.getName();
         boolean empaquetado = tarea.getClassLoader().getClass().getName()
                 .equals("org.springframework.boot.loader.launch.LaunchedClassLoader");
-        List<String> comando = new ArrayList<>(List.of(java.toString(), "-Xmx64m", "-XX:+ExitOnOutOfMemoryError"));
+        // Cada PDF inicia una JVM de vida corta, incluso en servidores con una fracción de CPU.
+        List<String> comando = new ArrayList<>(List.of(java.toString(), "-Xmx64m", "-XX:+ExitOnOutOfMemoryError",
+                "-XX:ActiveProcessorCount=1", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1"));
         if (empaquetado) { comando.add("-Dloader.main=" + clase); }
         comando.addAll(List.of("-cp", System.getProperty("java.class.path"),
                 empaquetado ? "org.springframework.boot.loader.launch.PropertiesLauncher" : clase, archivo.toString()));
@@ -61,6 +71,13 @@ public class ValidadorSustento {
         entorno.clear();
         if (sistemaWindows != null) { entorno.put("SystemRoot", sistemaWindows); }
         return proceso;
+    }
+
+    static boolean esperarProceso(Process proceso, Class<?> tarea) throws InterruptedException {
+        if (proceso.waitFor(LIMITE_SEGUNDOS, TimeUnit.SECONDS)) { return true; }
+        LoggerFactory.getLogger(ValidadorSustento.class)
+                .warn("El proceso {} superó el límite de {} segundos.", tarea.getSimpleName(), LIMITE_SEGUNDOS);
+        return false;
     }
 
     static void limpiarProceso(Process proceso, Path... archivos) {
