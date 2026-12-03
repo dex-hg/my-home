@@ -1,6 +1,5 @@
 package pe.utp.myhome.archivos;
 
-import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -20,6 +19,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import static pe.utp.myhome.archivos.LectorPartidaRegistral.normalizar;
 import static pe.utp.myhome.archivos.LectorPartidaRegistral.normalizarDireccion;
+import static pe.utp.myhome.archivos.LectorPartidaRegistral.normalizarSuperficie;
 
 @Component
 class AnalizadorPartidaRegistral {
@@ -118,7 +118,7 @@ class AnalizadorPartidaRegistral {
             case PARTIDA -> normalizar(texto).replace(" ", "");
             case TITULAR -> String.join(" ", Arrays.stream(normalizar(texto).split(" ")).sorted().toList());
             case DIRECCION -> normalizarDireccion(texto);
-            case SUPERFICIE -> new BigDecimal(texto.replace(',', '.')).stripTrailingZeros().toPlainString();
+            case SUPERFICIE -> normalizarSuperficie(texto);
         };
     }
 

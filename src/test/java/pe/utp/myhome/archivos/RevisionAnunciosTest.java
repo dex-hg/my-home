@@ -49,6 +49,7 @@ class RevisionAnunciosTest extends PruebasBackendBase {
     @Autowired ProcesadorModeracionFotos procesadorFotos;
     @Autowired ProcesadorCotejoSustento procesadorCotejo;
     @Autowired ServicioCotejoSustento cotejo;
+    @Autowired AnalizadorPartidaRegistral analizadorPartida;
 
     @DynamicPropertySource
     static void configurarCaptura(DynamicPropertyRegistry propiedades) throws IOException {
@@ -165,6 +166,34 @@ class RevisionAnunciosTest extends PruebasBackendBase {
         var actual = actual(inmueble);
         navegador.perform(get("/inmuebles/" + inmueble.getIdInmueble() + "/sustentos/" + actual.getIdSustentoActual())
                         .with(como(propietario))).andExpect(content().bytes(original));
+    }
+
+    @Test
+    void cotejaLaDescripcionYElUltimoTitularExplicitoDeUnaPartidaNarrativa() throws IOException {
+        String direccion = "Sub Lote Z, ubicado a la altura del Km 6 de la carretera Ficticia.";
+        byte[] partida = pdfConCampos(List.of("Partida N.° 10987654",
+                "RUBRO: ANTECEDENTE DOMINIAL", "A00001 - P.E. N.° 00020249", "Área: 60 m²",
+                "RUBRO: DESCRIPCIÓN DEL INMUEBLE", "B00001 — " + direccion,
+                "Linderos: frente, 20 ml. Área: 1,250.00 m². Perímetro: 80 ml.",
+                "Superficie del predio: 1.250,00 m²",
+                "RUBRO: TÍTULOS DE DOMINIO", "C00001. Compró el predio TITULAR ANTERIOR.",
+                "C00002. Último titular de dominio que aparece en los",
+                "asientos de la partida adjunta: TITULAR VIGENTE S.A. DNI 99001122",
+                "RUBRO: CARGAS Y GRAVÁMENES", "Área: 20 m²"));
+        RESPUESTAS.add("{\"indices\":[0,1,2]}");
+
+        var resultado = analizadorPartida.cotejar(new AnalizadorPartidaRegistral.Datos("10987654",
+                "Titular Vigente S.A.", direccion, 1250, null, null, true, partida));
+
+        assertThat(resultado.campos().subList(0, 4)).allSatisfy(campo -> {
+            assertThat(campo.estado()).isEqualTo(AnalizadorPartidaRegistral.Estado.COINCIDE);
+            assertThat(campo.pagina()).isEqualTo(2);
+        });
+        assertThat(resultado.campos().get(1).valor()).isEqualTo("TITULAR VIGENTE S.A.");
+        var fragmentos = JSON.readTree(PETICIONES.remove().path("input").get(0).path("text").stringValue());
+        assertThat(fragmentos).hasSize(3);
+        assertThat(fragmentos.toString()).contains("10987654", direccion)
+                .doesNotContain("20249", "TITULAR", "99001122", "Linderos", "Perímetro");
     }
 
     @Test
