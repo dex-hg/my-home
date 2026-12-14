@@ -192,7 +192,7 @@ Los proveedores predeterminados de mapas funcionan sin una clave de API propia. 
 
 ## Mantenimiento y pruebas
 
-Usa las variables de cuentas en la terminal cuando ejecutes el perfil Spring `mantenimiento` con `--spring.main.web-application-type=none`. Introduce la contraseña de forma interactiva, como indica el ejemplo de mantenimiento. [Crear el administrador o restablecer una cuenta](../README.md#crear-el-administrador-o-restablecer-una-cuenta)
+Usa las variables de cuentas en la terminal cuando ejecutes el perfil Spring `mantenimiento` con `--spring.main.web-application-type=none`. Introduce la contraseña de forma interactiva, como indica el ejemplo de mantenimiento. [Crear el administrador o restablecer una cuenta](../src/main/README.md#crear-el-administrador-o-restablecer-una-cuenta)
 
 | Variable | Cuándo usarla |
 | --- | --- |
@@ -202,4 +202,4 @@ Usa las variables de cuentas en la terminal cuando ejecutes el perfil Spring `ma
 | `MYHOME_CUENTA_DNI` | DNI de ocho dígitos para `crear-admin`. Conserva los ceros iniciales y configura también `INTIFACT_API_KEY`. |
 | `MYHOME_CUENTA_ID` | Identificador interno de una cuenta administrativa activa para `designar-principal`. |
 
-`MYHOME_PRUEBAS_URL` y `MYHOME_LEGADO_URL` son las direcciones JDBC temporales que genera el verificador de PostgreSQL en cada ejecución para las pruebas del esquema vigente y del heredado. [Ejecutar las pruebas de My Home](../README.md#pruebas)
+`MYHOME_PRUEBAS_URL` y `MYHOME_LEGADO_URL` son las direcciones JDBC temporales que genera el verificador de PostgreSQL en cada ejecución para las pruebas del esquema vigente y del heredado. [Ejecutar las pruebas de My Home](../src/test/GUIA-DE-PRUEBAS.md)

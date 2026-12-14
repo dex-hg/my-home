@@ -52,9 +52,9 @@ CREATE DATABASE myhome_sjl OWNER myhome_app ENCODING 'UTF8' TEMPLATE template0;
 \q
 ```
 
-Completa [la conexión local](../README.md#configurar-la-conexión) con la clave del rol. Si elegiste otro puerto al instalar PostgreSQL, usa el mismo puerto en `psql` y en la URL JDBC. El rol dueño de la base puede aplicar las migraciones.
+Completa [la conexión local](../config/README.md#postgresql-y-arranque) con la clave del rol. Si elegiste otro puerto al instalar PostgreSQL, usa el mismo puerto en `psql` y en la URL JDBC. El rol dueño de la base puede aplicar las migraciones.
 
-Inicia desde la [terminal de VS Code](../README.md#arranque-local) con el perfil `desarrollo`. Flyway prepara las tablas y registra cada versión en `flyway_schema_history` antes de que se abra el servidor web. El catálogo inicia vacío. Crea cuentas desde el registro y [crea un administrador](../README.md#crear-el-administrador-o-restablecer-una-cuenta) cuando necesites revisar publicaciones.
+Inicia desde la [raíz del repositorio](../README.md#ejecución-local) con el perfil `desarrollo`. Flyway prepara las tablas y registra cada versión en `flyway_schema_history` antes de que se abra el servidor web. El catálogo inicia vacío. Crea cuentas desde el registro y [crea un administrador](../src/main/README.md#crear-el-administrador-o-restablecer-una-cuenta) cuando necesites revisar publicaciones.
 
 ## Actualizar una base que ya usa Flyway
 
@@ -100,4 +100,8 @@ Al ensayar V11 → V12 sobre una copia, ejecuta [la consulta de solapamientos](a
 
 ## Recuperar un administrador heredado
 
-Para recuperar una cuenta administrativa marcada como `REQUIERE_RESTABLECIMIENTO`, usa `MYHOME_CUENTA_ACCION=recuperar-admin` con el correo de la cuenta existente y una nueva contraseña. Puedes seguir el ejemplo de [mantenimiento local](../README.md#crear-el-administrador-o-restablecer-una-cuenta) y omitir las variables de nombre y DNI. La operación comprueba el rol y el estado antes de actualizar la contraseña y activar la cuenta.
+Para recuperar una cuenta administrativa marcada como `REQUIERE_RESTABLECIMIENTO`, usa `MYHOME_CUENTA_ACCION=recuperar-admin` con el correo de la cuenta existente y una nueva contraseña. Puedes seguir el ejemplo de [mantenimiento local](../src/main/README.md#crear-el-administrador-o-restablecer-una-cuenta) y omitir la variable de DNI. La operación comprueba el rol y el estado antes de actualizar la contraseña y activar la cuenta.
+
+## Comprobar las migraciones en PostgreSQL temporal
+
+El [verificador de PostgreSQL](../scripts/pruebas_postgresql.py) crea un clúster temporal en el equipo, ejecuta la suite de integración y lo detiene al terminar. Usa Python 3, JDK 21 y los binarios de PostgreSQL 18. [Instrucciones de ejecución](../src/test/GUIA-DE-PRUEBAS.md#suite-completa-con-postgresql-18)

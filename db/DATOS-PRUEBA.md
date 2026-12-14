@@ -16,7 +16,7 @@ No pertenece a las migraciones: My Home no lo ejecuta al arrancar.
 
 Adapta la ruta, el puerto, el usuario y el nombre de la base a tu instalación. `-W` solicita la contraseña de PostgreSQL sin guardarla en el archivo. También puedes abrir el SQL en Query Tool de pgAdmin, seleccionar la base de pruebas y ejecutar todo el contenido.
 
-Inicia My Home con esa misma conexión y entra por el formulario habitual. Las cuentas siguientes comparten la contraseña **`MyHome-Demo2026!`**. Úsalas en esta base de demostración. Si cargaste las cuentas después de V15 y la instalación carece de principal, [designa por ID al administrador de demostración](../README.md#crear-el-administrador-o-restablecer-una-cuenta).
+Inicia My Home con esa misma conexión y entra por el formulario habitual. Las cuentas siguientes comparten la contraseña **`MyHome-Demo2026!`**. Reserva estas cuentas para una base local de ensayo. Si cargaste las cuentas después de V15 y la instalación carece de principal, [designa por ID al administrador de demostración](../src/main/README.md#crear-el-administrador-o-restablecer-una-cuenta).
 
 | Correo | Perfil | Recorrido sugerido |
 | --- | --- | --- |
